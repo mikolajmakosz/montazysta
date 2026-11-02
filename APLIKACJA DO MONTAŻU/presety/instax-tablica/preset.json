@@ -1,0 +1,36 @@
+{
+ "nazwa": "Instax na tablicy",
+ "opis": "Gotowa animacja: szablon.html w folderze stylu (zbudowana i sprawdzona klatka po klatce ze wzorem). Claude tylko wstawia zdjęcia i hasło.\nZdjęcia jak z Instaxa przypięte do tablicy korkowej i połączone czerwonymi sznurkami. Wzór: Pinterest, fragment 0:35–0:48 (arkusz klatek i fragment filmu w inspiracjach).\nPrzebieg: najpierw blisko jedno małe zdjęcie, potem kamera jedzie po tablicy wzdłuż sznurka do następnego (zdjęcie albo karteczka z hasłem), po kilku takich ujęciach oddala się i pokazuje całą tablicę.\nWygląd: zdjęcia w białej ramce Instax (szerszy dół), lekko obrócone, raster na zdjęciach; czerwone pinezki z połyskiem; czerwone sznurki między pinezkami; ukośne cienie jak światło z okna; prawdziwe, ciemne zdjęcie korka.\nNapisy (captions) jak na każdym B-rollu; na samej tablicy nie ma tekstu (zasada Mikołaja, STYLE ANIMACJI/ZASADY.md). Wszystko połączone siecią czerwonych sznurków.\nAkcenty: czerwone odręczne kółko markerem wokół twarzy na zdjęciu, żółto-zielona strzałka.\nWytyczne Mikołaja (Word): /Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/STYLE ANIMACJI/INSTAX TABLICA/Instax na tablicy.docx",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://pl.pinterest.com/pin/1138636718319647851/ (0:35–0:48)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/wzor_instax-tablica.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/wzor_instax-tablica_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/wzor_instax-tablica_klatki.jpg"
+  },
+  {
+   "id": "r2",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image1.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image1.png",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r3",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image2.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image2.png",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r4",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image3.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/instax-tablica/stopklatka_image3.png",
+   "stan": "gotowe"
+  }
+ ]
+}

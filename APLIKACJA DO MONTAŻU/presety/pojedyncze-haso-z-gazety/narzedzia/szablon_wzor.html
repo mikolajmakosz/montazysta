@@ -1,0 +1,139 @@
+<!-- STYL: POJEDYNCZE HASŁO Z GAZETY. Gotowy szablon przebitki (1.11).
+     Wzór: Pinterest pin 926897167079011015, 0,0–3,0 s, 720×1280 30 kl/s.
+     Co ~0,11 s inna strona tej samej pomiętej kartki (10 stron, 7 krojów jak we wzorze), a JEDNO słowo stoi
+     zawsze w tym samym miejscu: żółty marker 564 px szerokości, środek 540/788 px, słowo wypełnia marker.
+     Słowo jest w środku zdania: tekst po lewej i prawej ucięty krawędzią kadru, linie nad i pod nim
+     (nagłówek, ścieżka strony, gęsty akapit), coraz bardziej rozmyte pionowo z odległością od słowa.
+     Papier to prawdziwa kartka ze wzoru bez tekstu (assets/style/gazeta-slowo/papier.jpg, zgoda autora).
+     Przy montażu zmieniaj TYLKO blok USTAWIENIA. -->
+<template>
+  <style>
+/*FONTY*/
+    .g-root { position:absolute; inset:0; overflow:hidden; background:#e2e2de; }
+    .g-scena { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:0 0; }
+    .g-papier { position:absolute; left:0; top:0; width:1080px; height:1920px; }
+    .g-strona { position:absolute; inset:0; visibility:hidden; }
+    .g-l { position:absolute; white-space:nowrap; line-height:1; mix-blend-mode:multiply; }
+    .g-marker { position:absolute; mix-blend-mode:multiply; }
+  </style>
+  <div id="root" class="g-root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute"><defs id="filtry"></defs></svg>
+    <div id="scena" class="g-scena">
+      <img class="g-papier" src="assets/style/gazeta-slowo/papier.jpg" alt="" />
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "broll";                 // "broll" (cały kadr) albo "division" (górna połowa)
+      const haslo = "SŁOWO";                 // JEDNO słowo z wypowiedzi, pisownia jak w zdaniu (np. "Kontuzja", "milionów")
+      const kolor_markera = "#FCF579";       // żółty zakreślacz ze wzoru (mnożony z papierem)
+      // tekst wokół słowa (po polsku, w temacie filmu); każda strona bierze inne kawałki
+      const przed = ["sposób, aby", "co pozwala", "nowy plan, który", "a wszystko to", "pierwszy raz, gdy",
+                     "właśnie dlatego", "kluczem jest", "trener mówi o", "w tym sezonie", "za każdym razem"];
+      const po = ["zespołu i całego klubu", "w każdym meczu sezonu", "dla młodych zawodników", "na najwyższym poziomie",
+                  "bez względu na wynik", "w nowej rzeczywistości", "od pierwszej minuty", "z myślą o przyszłości",
+                  "na boisku i poza nim", "wśród kibiców i ekspertów"];
+      const naglowki = ["Wielkie zmiany w klubie", "Nowy rozdział", "Sukces w praktyce", "Kulisy sezonu", "Analiza tygodnia",
+                        "Droga na szczyt", "Ludzie i liczby", "Taktyka od kuchni", "Przyszłość futbolu", "Rok przełomu"];
+      const meta = ["Sport / Piłka / Start", "Wiadomości / Sport", "Strona główna / Sport", "Felieton / Liga", "Raport / Sport"];
+      const akapit = "W ostatnich latach coraz więcej klubów stawia na młodych zawodników z własnej akademii, a eksperci podkreślają, że o wyniku decydują detale, cierpliwość i dobrze przygotowany plan. Kibice od miesięcy czekali na zmiany, które w końcu przyniosły pierwsze efekty na boisku. Trener zwraca uwagę na rolę doświadczenia w szatni oraz na to, jak ważna jest regularność w treningu i w meczach. Nowe przepisy mogą zmienić sposób, w jaki zespoły budują swoje kadry przed sezonem, a według analityków to dopiero początek dłuższego procesu, który potrwa kilka lat. ";
+      // ===========================================
+
+      const root = document.getElementById("root");
+      const scena = root.querySelector("#scena"), defs = root.querySelector("#filtry");
+      const STRONY = /*STRONY*/;
+      const MX = 540, MY = 788, MSZER = 564, PAD = 42;     // marker ze wzoru (kadr 1080)
+      if (uklad === "division") {
+        scena.style.transform = "translateY(-308px)";     // słowo w środku górnej połowy
+        root.style.clipPath = "inset(0 0 50% 0)";
+      }
+      // rozmycie: tym mocniejsze, im dalej od słowa; pod słowem pionowe smugi jak we wzorze
+      const filtry = {};
+      const filtr = (sx, sy) => {
+        const k = sx.toFixed(1) + "_" + sy.toFixed(1);
+        if (!filtry[k]) {
+          const id = "gb" + Object.keys(filtry).length + "-{{id}}";
+          const f = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+          f.setAttribute("id", id); f.setAttribute("x", "-20%"); f.setAttribute("y", "-60%");
+          f.setAttribute("width", "140%"); f.setAttribute("height", "220%");
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "feGaussianBlur");
+          g.setAttribute("stdDeviation", sx.toFixed(1) + " " + sy.toFixed(1));
+          f.appendChild(g); defs.appendChild(f); filtry[k] = id;
+        }
+        return "url(#" + filtry[k] + ")";
+      };
+      const rozmycie = (y) => {
+        const d = y - MY;
+        if (d > 0) { const sy = Math.min(18, Math.max(0.6, (d - 120) / 38)); return filtr(0.5 + sy * 0.12, sy); }
+        const sy = Math.min(10, Math.max(0.4, (-d - 120) / 70)); return filtr(sy * 0.75, sy);
+      };
+      const szer = (s, txt) => { let w = 0; for (const c of txt) w += (s.adv[c] !== undefined ? s.adv[c] : s.adv["n"]); return w / 100; };
+      const linia = (strona, txt, rodz, wag, fs, base, x, yc, kolor, filtrCss) => {
+        const el = document.createElement("div");
+        el.className = "g-l"; el.textContent = txt;
+        el.style.fontFamily = rodz; el.style.fontWeight = wag; el.style.fontSize = fs.toFixed(1) + "px";
+        el.style.color = kolor; el.style.left = x.toFixed(1) + "px";
+        // yc = środek małych liter; linia bazowa ok. 0,26 em pod nim
+        el.style.top = (yc + 0.26 * fs - base * fs).toFixed(1) + "px";
+        if (filtrCss) el.style.filter = filtrCss;
+        strona.appendChild(el); return el;
+      };
+      let poz = 0;
+      const kawalek = (n) => { const a = akapit + akapit; const t = a.substr(poz % akapit.length, n); poz += n + 7; return t; };
+      const strony = STRONY.map((s, i) => {
+        const el = document.createElement("div"); el.className = "g-strona"; scena.appendChild(el);
+        // słowo wypełnia marker jak „Create” we wzorze; długie słowo: mniejsze litery i szerszy marker (max kadr)
+        const w100 = szer(s, haslo);
+        let fs = Math.min(s.ref * 1.15, 480 / w100);
+        fs = Math.max(fs, s.ref * 0.72);
+        let mszer = Math.max(MSZER, w100 * fs + 2 * PAD);
+        if (mszer > 1040) { fs = (1040 - 2 * PAD) / w100; mszer = 1040; }
+        const cap = s.cap * fs, mwys = Math.max(1.83 * cap, 0.95 * 1.83 * s.cap * s.ref);
+        const mlewo = s.kol ? 258 : MX - mszer / 2;
+        const m = document.createElement("div"); m.className = "g-marker";
+        Object.assign(m.style, { left: mlewo + "px", top: (MY - mwys / 2) + "px", width: mszer + "px", height: mwys + "px", background: kolor_markera });
+        el.appendChild(m);
+        const sw = w100 * fs, bs = MY + cap / 2;            // linia bazowa słowa
+        const sl = linia(el, haslo, s.f, s.w, fs, s.base, mlewo + (mszer - sw) / 2, 0, "#151515", null);
+        sl.style.top = (bs - s.base * fs).toFixed(1) + "px";
+        // ta sama linia: tekst przed (ucięty z lewej) i po (ucięty z prawej)
+        const fsr = s.ref, gap = 0.33 * fsr;
+        if (!s.kol) {
+          const p = przed[i % przed.length];
+          const e = linia(el, p, s.bf, s.cw, fsr, s.bbase, 0, 0, "#1d1d1d", null);
+          e.style.left = "auto"; e.style.right = (1080 - mlewo + gap).toFixed(1) + "px";
+          e.style.top = (bs - s.bbase * fsr).toFixed(1) + "px";
+        }
+        const e2 = linia(el, po[i % po.length], s.bf, s.cw, fsr, s.bbase, mlewo + mszer + gap, 0, "#1d1d1d", null);
+        e2.style.top = (bs - s.bbase * fsr).toFixed(1) + "px";
+        // linie nad i pod słowem
+        s.linie.forEach((L, j) => {
+          const fsl = fsr * L.s;
+          const x = s.kol ? 258 : -((i * 37 + j * 53) % 110) - 20;
+          const txt = L.typ === "n" || L.typ === "n0" ? naglowki[(i + j) % naglowki.length]
+                    : L.typ === "m" ? meta[(i + j) % meta.length] : kawalek(60);
+          const rodz = L.typ === "t" ? s.bf : s.f;
+          const kolor = L.typ === "m" ? "#5a5a5a" : (L.w <= 400 ? "#3a3a3a" : "#262626");
+          linia(el, txt, rodz, L.w, fsl, (rodz === s.f ? s.base : s.bbase), x, L.y, kolor, rozmycie(L.y));
+        });
+        return el;
+      });
+
+      const tl = gsap.timeline({ paused: true });
+      const D = Math.max(KONIEC - START, 0.2), F = 1 / 30;
+      const RYTM = [4, 4, 3, 3, 4, 3, 3, 3, 3, 4];      // klatki na stronę, jak we wzorze
+      let t = 0, k = 0, prev = null;
+      while (t < D) {
+        const el = strony[k % strony.length];
+        if (prev) tl.set(prev, { visibility: "hidden" }, t);
+        tl.set(el, { visibility: "visible" }, t);
+        prev = el; t += RYTM[k % RYTM.length] * F; k++;
+      }
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,15 @@
+{
+ "nazwa": "Migawki (szybkie zdjęcia + nametag)",
+ "opis": "Gotowa animacja: szablon.html + skrypt zbuduj.py w folderze stylu (zmierzone klatka po klatce ze wzorem, sprawdzone renderem). Claude tylko wybiera zdjęcia i uruchamia skrypt.\nSzybki montaż zdjęć jednej postaci: biały błysk, zdjęcia przeskakują co 1/6 s (4 klatki przy 24 kl/s), twarz na każdym w tym samym miejscu i tej samej wielkości, nad głową pikselowy nametag jak w Minecrafcie (na 1. zdjęciu sam napis z kursorem, potem na ciemnym tle). Potem błysk i zatrzymanie na głównym zdjęciu: szarpany najazd o 22% i przyspieszająca jazda w lewo. Tiki pod przeskoki i whoosh na zatrzymaniu.\nWzór: Pinterest, fragment 0:02,5–0:05,7 (wstęp „Samir”). Pierwsze użycie: wstęp KANE VS LEWY (zdjęcia Lewego z Bayernu).\nZdjęcia: najlepiej pionowe albo zbliżenia, sama postać, twarz dobrze widoczna, min. ok. 1000 px wysokości. Skrypt sam kadruje pod twarz i odrzuca te, które psułyby efekt.",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://pl.pinterest.com/pin/1138636718319647851/ (0:02,5–0:05,7)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/migawki/wzor_migawki.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/migawki/wzor_migawki_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/migawki/wzor_migawki_klatki.jpg"
+  }
+ ]
+}

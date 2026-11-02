@@ -1,0 +1,127 @@
+<!-- Nakładka na cały film ZŁOTA PIŁKA: porównania „piłkarz vs sytuacja" i karta subskrypcji.
+     - Karty (piłkarz po lewej, sytuacja po prawej) stoją na klatce piersiowej; twarz ma
+       zostać wolna (sprawdzane na podglądzie).
+     - Karta wchodzi na słowie, które ją przywołuje.
+     - Procenty wchodzą na werdykcie; wygrywający świeci zielenią TFF (#60FC08), przegrany
+       przygasa. Przy remisie („w obu sytuacjach szansa jest dosyć spora") świecą oba.
+     - Procenty piłkarzy: Polymarket „Ballon d'Or Winner 2026", 26.10.2026 ok. 20:12.
+     - Procenty sytuacji: notatka użytkownika („na oko"). Leworęczność ~10% populacji.
+     Czasy {{t:…}} są w czasie NAGRANIA (z przesunięciem klipu) — generator je przelicza. -->
+<template>
+  <style>
+    @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf") format("truetype"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .por { position: absolute; inset: 0; opacity: 0; }
+    .karta { position: absolute; top: 1300px; width: 380px; height: 380px; }
+    .karta.l { left: 120px; } .karta.r { left: 580px; }
+    .karta .wn { position: absolute; inset: 0; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 8px 30px rgba(0,0,0,.5); opacity: 0; }
+    .karta img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .proc { position: absolute; left: 0; right: 0; top: 330px; text-align: center;
+      font: 112px/1 "Anton"; letter-spacing: .02em; color: #fff; opacity: 0;
+      text-shadow: 0 0 2px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.85), 0 3px 14px rgba(0,0,0,.65); }
+    .vs { position: absolute; left: 0; right: 0; top: 1445px; text-align: center; font: 64px/1 "Anton";
+      color: #DA80FA; opacity: 0;
+      text-shadow: 0 0 2px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.85), 0 3px 14px rgba(0,0,0,.65); }
+
+    /* karta „Czas oglądania przez subskrybentów" — jak w YouTube Studio, liczby 99 / 1 */
+    #sub { position: absolute; left: 70px; top: 1290px; width: 940px; padding: 46px 50px 44px;
+      background: #0f0f0f; border: 2px solid #3a3a3a; border-radius: 34px; opacity: 0;
+      font-family: "Roboto", sans-serif; color: #f1f1f1; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+    #sub h3 { font-size: 38px; font-weight: 700; margin-bottom: 8px; }
+    #sub .pod { font-size: 29px; color: #aaa; margin-bottom: 40px; }
+    #sub .wiersz { display: flex; align-items: center; height: 76px; font-size: 32px; }
+    #sub .naz { flex: 0 0 300px; }
+    #sub .tor { flex: 1; display: flex; justify-content: flex-end; padding-right: 26px; }
+    #sub .pas { height: 18px; border-radius: 9px; background: #B57EF2; width: 0; }
+    #sub .lic { flex: 0 0 130px; text-align: right; font-variant-numeric: tabular-nums; }
+    #sub .btn { display: inline-block; margin-top: 30px; font-size: 29px; font-weight: 500;
+      background: #272727; border-radius: 999px; padding: 20px 34px; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <div id="p1" class="por">
+      <div class="karta l"><div class="wn"><img src="assets/porownania/kane.jpg" alt="" /></div><div class="proc">74%</div></div>
+      <div class="karta r"><div class="wn"><img src="assets/porownania/usb.jpg" alt="" /></div><div class="proc">75%</div></div>
+      <div class="vs">VS</div>
+    </div>
+    <div id="p2" class="por">
+      <div class="karta l"><div class="wn"><img src="assets/porownania/mbappe.jpg" alt="" /></div><div class="proc">19%</div></div>
+      <div class="karta r"><div class="wn"><img src="assets/porownania/kurier.jpg" alt="" /></div><div class="proc">15%</div></div>
+      <div class="vs">VS</div>
+    </div>
+    <div id="p3" class="por">
+      <div class="karta l"><div class="wn"><img src="assets/porownania/yamal.jpg" alt="" /></div><div class="proc">6%</div></div>
+      <div class="karta r"><div class="wn"><img src="assets/porownania/leworeczny.jpg" alt="" /></div><div class="proc">10%</div></div>
+      <div class="vs">VS</div>
+    </div>
+    <div id="p4" class="por">
+      <div class="karta l"><div class="wn"><img src="assets/porownania/messi.jpg" alt="" /></div><div class="proc">0,4%</div></div>
+      <div class="karta r"><div class="wn"><img src="assets/porownania/kumpel.jpg" alt="" /></div><div class="proc">2%</div></div>
+      <div class="vs">VS</div>
+    </div>
+
+    <div id="sub">
+      <h3>Czas oglądania przez subskrybentów</h3>
+      <div class="pod">Czas oglądania · Ostatnie 28 dni</div>
+      <div class="wiersz"><div class="naz">Brak subskrypcji</div><div class="tor"><div class="pas" id="pas-nie"></div></div><div class="lic" id="lic-nie">99,0%</div></div>
+      <div class="wiersz"><div class="naz">Subskrybowane</div><div class="tor"><div class="pas" id="pas-tak"></div></div><div class="lic" id="lic-tak">1,0%</div></div>
+      <div class="btn">Pokaż więcej</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const W = 0.02;               // jak napisy TFF: tuż przed głosem
+    // GSAP 3 nie animuje className — podświetlenie ustawiane wprost
+    const ZIELEN = { color: "#60FC08",
+      textShadow: "0 0 2px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.85), 0 0 26px rgba(96,252,8,.75), 0 0 60px rgba(96,252,8,.45)" };
+    const WEJ = 0.45, WYJ = 0.3;  // płynne wejście / wyjście (feedback z CLAUDE W 4 KROKACH)
+
+    // [id, wejście lewej, wejście prawej, procenty, podświetlenie, kto wygrywa, koniec]
+    const por = [
+      ["#p1", {{t:2001.36}}, {{t:2004.56}}, {{t:2015.28}}, {{t:2017.06}}, "oba", {{t:2017.45}}],
+      ["#p2", {{t:3017.08}}, {{t:3019.26}}, {{t:3024.77}}, {{t:3025.60}}, "l",   {{t:3027.35}}],
+      ["#p3", {{t:4019.52}}, {{t:4022.37}}, {{t:4025.27}}, {{t:4027.32}}, "r",   {{t:4027.94}}],
+      ["#p4", {{t:5002.51}}, {{t:5005.00}}, {{t:5008.31}}, {{t:5010.63}}, "r",   {{t:5013.03}}],
+    ];
+    for (const [id, tl_, tr, tp, th, kto, koniec] of por) {
+      tl.set(id, { opacity: 1 }, tl_ - W);
+      for (const [strona, t] of [["l", tl_], ["r", tr]]) {
+        tl.fromTo(`${id} .karta.${strona} .wn`, { opacity: 0, scale: 0.55, filter: "blur(14px)" },
+          { opacity: 1, scale: 1, filter: "blur(0px)", duration: WEJ, ease: "power3.out" }, t - W);
+      }
+      tl.fromTo(`${id} .vs`, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, tr - W);
+      tl.fromTo(`${id} .proc`, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", stagger: 0.08 }, tp - W);
+      const wygrani = kto === "oba" ? [`${id} .karta.l .proc`, `${id} .karta.r .proc`] : [`${id} .karta.${kto} .proc`];
+      const przegrany = kto === "oba" ? null : `${id} .karta.${kto === "l" ? "r" : "l"}`;
+      for (const w of wygrani) {
+        tl.set(w, ZIELEN, th - W);
+        tl.fromTo(w, { scale: 1 }, { scale: 1.22, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 }, th - W);
+      }
+      if (przegrany) tl.to(przegrany, { opacity: 0.45, duration: 0.25 }, th - W);
+      // wyjście kończy się na cięciu
+      tl.to(`${id} .karta`, { scale: 0.6, opacity: 0, duration: WYJ, ease: "power2.in" }, koniec - WYJ);
+      tl.to(`${id} .vs`, { opacity: 0, duration: WYJ }, koniec - WYJ);
+      tl.set(id, { opacity: 0 }, koniec);
+    }
+
+    // karta subskrypcji: 99 / 1 → na „setka" subskrybowane rośnie do 100%
+    const TOR = 330;
+    const tS = {{t:6023.01}}, t1 = {{t:6024.40}}, tSetka = {{t:6027.20}};
+    tl.fromTo("#sub", { opacity: 0, scale: 0.6, filter: "blur(14px)" },
+      { opacity: 1, scale: 1, filter: "blur(0px)", duration: WEJ, ease: "power3.out" }, tS - W);
+    tl.fromTo("#pas-nie", { width: 0 }, { width: TOR * 0.99, duration: 0.6, ease: "power2.out" }, tS + 0.2);
+    tl.fromTo("#pas-tak", { width: 0 }, { width: 18, duration: 0.6, ease: "power2.out" }, tS + 0.2);
+    tl.set("#lic-tak", { color: "#60FC08", textShadow: "0 0 18px rgba(96,252,8,.7)" }, t1 - W);
+    tl.fromTo("#lic-tak", { scale: 1 }, { scale: 1.25, duration: 0.16, yoyo: true, repeat: 1, ease: "power2.out" }, t1 - W);
+    const licz = { v: 1 };
+    tl.to("#pas-tak", { width: TOR, duration: 0.7, ease: "power3.out" }, tSetka - W);
+    tl.to("#pas-nie", { width: 0, duration: 0.7, ease: "power3.out" }, tSetka - W);
+    tl.to(licz, { v: 100, duration: 0.7, ease: "power3.out",
+      onUpdate: () => {
+        document.querySelector("#lic-tak").textContent = (Math.round(licz.v * 10) / 10).toFixed(1).replace(".", ",") + "%";
+        document.querySelector("#lic-nie").textContent = (Math.round((100 - licz.v) * 10) / 10).toFixed(1).replace(".", ",") + "%";
+      } }, tSetka - W);
+    window.__timelines["{{id}}"] = tl;
+  </script>
+</template>

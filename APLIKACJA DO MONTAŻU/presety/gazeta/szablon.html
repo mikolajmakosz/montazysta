@@ -1,0 +1,216 @@
+<!-- STYL „GAZETA” — gotowy szablon przebitki (wzór: Pinterest 0:00–0:02, presety/gazeta).
+     Skopiuj do MONTAZ_HF/przebitki/<nazwa>.html i zmień TYLKO blok USTAWIENIA niżej:
+       START / KONIEC  czasy NAGRANIA początku i końca przebitki ({{t:…}}, jak w planie)
+       uklad           "broll" (cały kadr) albo "division" (górna połowa, nagranie pod spodem)
+       zdjecie         ścieżka od MONTAZ_HF, np. "assets/materialy/foto.jpg": zwykłe, KOLOROWE zdjęcie z tłem,
+                       nie wycinka, BEZ znaków wodnych i logo agencji (zasady: STYLE ANIMACJI/ZASADY.md)
+       kadr            object-position zdjęcia w ramce (np. "50% 30%"), żeby twarz była w kadrze
+       kadr + twarz    NIE na oko: python3 "<APLIKACJA>/presety/gazeta/twarz.py" zdjecie.jpg wypisze gotowe linie
+                       (1.11 kółko wpisane na oko leżało obok twarzy). twarz = środek i pół szerokości twarzy, ułamki ramki;
+                       szablon sam rysuje kółko z zapasem wokół, więc podaj rozmiar twarzy, nie kółka
+     Napisy (captions) na Gazecie: niżej, pod zdjęciem ({"srodek_y_px": 1480}), żeby nie zasłaniały twarzy.
+       tytul           tytuł gazety = JEDNO kluczowe hasło z tego fragmentu (1–3 słowa, np. „985 bramek”);
+                       szablon sam rozciąga je na całą szerokość. Bez nazw gazet i dopisków („edycja specjalna”)
+       podkresl        słowo z tytułu podkreślane markerem na końcu
+       tekst           kilka zdań o temacie filmu: wypełniacz kolumn (drobny druk)
+     Ruch kamery, marker, światło i faktury są gotowe: nie przerabiaj ich. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #scena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: #2b2925; perspective: 2600px; }
+    #swiat { position: absolute; left: 0; top: 0; width: 1400px; height: 2050px; transform-origin: 0 0; will-change: transform; }
+    #strona { position: absolute; inset: 0; background: #d6d3cb; overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    #strona .ziarno, #kartka .ziarno { position: absolute; inset: 0; opacity: .5; mix-blend-mode: multiply; }
+    #strona .fale { position: absolute; inset: 0; opacity: .32; mix-blend-mode: multiply; }
+    .linia { position: absolute; left: 60px; right: 60px; height: 0; border-top: 4px solid #1b1b1b; }
+    #tytul { position: absolute; left: 60px; top: 175px; width: 1280px; height: 250px; white-space: nowrap;
+      font-family: "Playfair Display", "Times New Roman", serif; font-weight: 400; color: #141414;
+      font-size: 230px; line-height: 250px; letter-spacing: -.01em; }
+    #tytul .lit { opacity: 0; }
+    #ramka { position: absolute; left: 60px; top: 490px; width: 720px; height: 840px; overflow: hidden; background: #444; }
+    #ramka img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      filter: contrast(1.06) saturate(1.08) brightness(.98); }
+    #ramka .fale { position: absolute; inset: 0; opacity: .38; mix-blend-mode: multiply; }
+    .kol { position: absolute; font-family: "Times New Roman", Times, serif; font-size: 31px; line-height: 1.24;
+      color: #262422; text-align: justify; hyphens: auto; overflow: hidden; }
+    #k1 { left: 820px; top: 490px; width: 520px; height: 840px; }
+    #k2 { left: 60px; top: 1380px; width: 400px; height: 640px; }
+    #k3 { left: 500px; top: 1380px; width: 400px; height: 640px; }
+    #k4 { left: 940px; top: 1380px; width: 400px; height: 640px; }
+    #marker { position: absolute; inset: 0; overflow: visible; }
+    #marker path { fill: none; stroke: #e8202a; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+    #kartka { position: absolute; inset: -40px; background: #dcd9d2; transform-origin: 0% 50%; }
+    #swiatlo { position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(118deg, rgba(255,250,240,.20) 0%, rgba(255,250,240,0) 38%, rgba(0,0,0,0) 60%, rgba(0,0,0,.30) 100%),
+                  radial-gradient(ellipse 85% 70% at 45% 40%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="g-ziarno" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" />
+          <feColorMatrix values="0 0 0 0 .45  0 0 0 0 .44  0 0 0 0 .42  0 0 0 -1.1 1.05" />
+        </filter>
+        <pattern id="g-fala" width="64" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+          <path d="M0 4.5 Q16 1 32 4.5 T64 4.5" fill="none" stroke="#1d1d1d" stroke-width="1.6" />
+        </pattern>
+        <pattern id="g-fala-gesta" width="40" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
+          <path d="M0 3 Q10 .6 20 3 T40 3" fill="none" stroke="#111" stroke-width="1.9" />
+        </pattern>
+        <filter id="g-marker" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="scena">
+      <div id="swiat">
+        <div id="strona">
+          <svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#g-ziarno)" /></svg>
+          <svg class="fale" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#g-fala)" /></svg>
+          <div class="linia" style="top:150px"></div>
+          <div class="linia" style="top:450px; border-top-width:3px"></div>
+          <div id="tytul"></div>
+          <div id="ramka">
+            <img id="foto" src="" alt="" />
+            <svg class="fale" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#g-fala-gesta)" /></svg>
+          </div>
+          <div class="kol" id="k1"></div>
+          <div class="kol" id="k2"></div>
+          <div class="kol" id="k3"></div>
+          <div class="kol" id="k4"></div>
+          <svg id="marker" width="1400" height="2050" viewBox="0 0 1400 2050">
+            <g filter="url(#g-marker)">
+              <path id="m-kreska" stroke-width="42" />
+              <path id="m-kolko" stroke-width="30" />
+              <path id="m-podkr" stroke-width="38" />
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div id="kartka"><svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#g-ziarno)" /></svg></div>
+      <div id="swiatlo"></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "broll";
+      const zdjecie = "assets/foto/al-nassr-v-al-kholood-saudi-pro-league.png";
+      const kadr = "52% 30%";
+      const twarz = { x: 0.50, y: 0.27, r: 0.27 };
+      const tytul = "985 bramek";
+      const podkresl = "bramek";
+      const tekst = "Cristiano Ronaldo znów trafił trzy razy w jednym meczu i ma już 985 bramek w karierze. "
+        + "Do tysiąca brakuje mu piętnastu goli, a sezon dopiero się rozkręca. Krytycy mówili, że to koniec, "
+        + "że jest za stary i zbyt arogancki. On odpowiada na boisku, jak zawsze. ";
+      // ===========================================
+
+      const D = Math.max(KONIEC - START, 0.5);
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const W = 1080, H = uklad === "division" ? 960 : 1920;
+      if (uklad === "division") { root.style.clipPath = "inset(0 0 50% 0)"; $("#scena").style.height = H + "px"; }
+
+      // treść strony
+      $("#foto").src = zdjecie;
+      $("#foto").style.objectPosition = kadr;
+      const tyt = $("#tytul");
+      for (const ch of tytul) {
+        const s = document.createElement("span");
+        s.className = "lit"; s.textContent = ch === " " ? " " : ch;
+        tyt.appendChild(s);
+      }
+      const dlugi = (tekst + " ").repeat(8);
+      for (const id of ["#k1", "#k2", "#k3", "#k4"]) $(id).textContent = dlugi;
+
+      // geometria: tytuł dopasowany do szerokości, marker liczony z położenia słów
+      let gotowe = false;
+      const ramka = { x: 60, y: 490, w: 720, h: 840 };
+      function uloz() {
+        if (gotowe) return; gotowe = true;
+        // tytuł zawsze na całą szerokość strony (Mikołaj: „ma wypełniać całą część”), najwyżej 300 px
+        // pomiar na canvasie, nie z układu strony: przed wstawieniem szablonu do dokumentu
+        // scrollWidth bywa 0 i tytuł dostawał 300 px („REPREZENTACJA BELGII” wychodziło za stronę)
+        const ctx = document.createElement("canvas").getContext("2d");
+        // Playfair Display (Didot/Bodoni oblewały hyperframes check); gdy jeszcze się nie wczytał,
+        // mierzymy Times New Roman i doliczamy różnicę szerokości (Playfair jest ~15% szerszy)
+        const jest = document.fonts && document.fonts.check('230px "Playfair Display"');
+        ctx.font = jest ? '230px "Playfair Display"' : '230px "Times New Roman"';
+        const szer = ctx.measureText(tytul).width * (jest ? 1 : 1.15) - 2.3 * tytul.length + 20;
+        tyt.style.fontSize = Math.min(230 * 1280 / Math.max(szer, 1), 300) + "px";
+        tyt.style.lineHeight = "250px";
+        // kreska nad zdjęciem
+        $("#m-kreska").setAttribute("d",
+          `M ${ramka.x + 30} ${ramka.y - 6} C ${ramka.x + 200} ${ramka.y - 22}, ${ramka.x + 420} ${ramka.y - 4}, ${ramka.x + 600} ${ramka.y - 30}`);
+        // kółko wokół twarzy: odręczne, z zakładką na końcu
+        const cx = ramka.x + twarz.x * ramka.w, cy = ramka.y + twarz.y * ramka.h, r = twarz.r * ramka.w;
+        let d = "", n = 90;
+        for (let i = 0; i <= n; i++) {
+          const a = -1.2 + (i / n) * Math.PI * 2.25;
+          const rr = r * (1 + 0.03 * Math.sin(i * 0.21) + 0.07 * (i / n));
+          // szerokie kółko z zapasem: twarz ma być w środku, nie pod kreską (Mikołaj, 31.10)
+          const x = cx + Math.cos(a) * rr * 1.25, y = cy + Math.sin(a) * rr * 1.6;
+          d += (i ? " L " : "M ") + x.toFixed(1) + " " + y.toFixed(1);
+        }
+        $("#m-kolko").setAttribute("d", d);
+        // podkreślenie słowa z tytułu
+        const pozycja = tytul.lastIndexOf(podkresl);
+        const litery = tyt.querySelectorAll(".lit");
+        const a = litery[Math.max(pozycja, 0)], b = litery[Math.max(pozycja, 0) + Math.max(podkresl.length, 1) - 1];
+        const fs = parseFloat(tyt.style.fontSize || 230);
+        const x0 = 60 + a.offsetLeft - 10, x1 = 60 + b.offsetLeft + b.offsetWidth + 14, y = 175 + 125 + fs * 0.36;
+        $("#m-podkr").setAttribute("d", `M ${x0} ${y + 6} C ${x0 + (x1 - x0) * 0.35} ${y - 4}, ${x0 + (x1 - x0) * 0.7} ${y + 2}, ${x1} ${y - 10}`);
+        for (const p of root.querySelectorAll("#marker path")) {
+          const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p.dataset.l = L;
+        }
+      }
+
+      // kamera: punkt strony w środku kadru, skala, obrót
+      const fx = ramka.x + twarz.x * ramka.w, fy = ramka.y + twarz.y * ramka.h;
+      const blisko = { x: fx, y: fy + 40, s: uklad === "division" ? 1.7 : 2.5, r: -1.5, rx: 0, ry: 0 };
+      const daleko = uklad === "division" ? { x: 640, y: 760, s: 0.70, r: -4.5, rx: 7, ry: -5 } : { x: 730, y: 1010, s: 0.72, r: -4.5, rx: 9, ry: -7 };   // cały tytuł w kadrze
+      const kam = { ...blisko };
+      const swiat = $("#swiat");
+      function ustaw() {
+        uloz();
+        swiat.style.transform = `translate(${W / 2}px, ${H / 2}px) rotateX(${kam.rx}deg) rotateY(${kam.ry}deg) rotate(${kam.r}deg) scale(${kam.s}) translate(${-kam.x}px, ${-kam.y}px)`;
+      }
+
+      uloz();   // fonty systemowe są od razu, więc pomiar słów działa przed budową osi czasu
+      const tl = gsap.timeline({ paused: true, onUpdate: ustaw });
+      const k = Math.min(1, D / 2.4);           // krótki fragment: wszystko szybciej
+      tl.set(kam, { ...blisko }, 0);
+      tl.call(ustaw, null, 0);
+      // 1. przewrócenie kartki
+      tl.fromTo("#kartka", { xPercent: 0, skewY: 0, filter: "blur(0px)", opacity: 1 },
+        { xPercent: -112, skewY: -6, filter: "blur(14px)", duration: 0.34 * k, ease: "power2.in" }, 0.04 * k);
+      tl.set("#kartka", { opacity: 0 }, 0.4 * k);
+      tl.fromTo(swiat, { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.32 * k, ease: "power2.out" }, 0.14 * k);
+      // 2. blisko zdjęcia, potem płynne oddalenie z obrotem
+      tl.to(kam, { y: blisko.y - 30, s: blisko.s * 0.96, duration: 0.3 * k, ease: "none" }, 0.1 * k);
+      tl.to(kam, { ...daleko, duration: 1.25 * k, ease: "power2.inOut" }, 0.4 * k);
+      if (D > 1.65 * k + 0.2) tl.to(kam, { s: daleko.s * 1.035, y: daleko.y + 10, r: daleko.r - 0.6,
+        duration: D - 1.65 * k, ease: "none" }, 1.65 * k);
+      // 3. tytuł pisany litera po literze
+      const litery = root.querySelectorAll("#tytul .lit");
+      litery.forEach((l, i) => tl.set(l, { opacity: 1 }, 0.62 * k + (i / litery.length) * 0.7 * k));
+      // 4. marker: kreska, kółko, podkreślenie
+      // linia ukryta do chwili rysowania: zaokrąglony koniec pustej kreski dawał czerwoną kropkę
+      for (const p of root.querySelectorAll("#marker path")) tl.set(p, { opacity: 0 }, 0);
+      const rysuj = (sel, od, ile) => {
+        tl.set(sel, { opacity: 0.9 }, od + 0.01);
+        tl.fromTo(sel, { strokeDashoffset: () => +$(sel).dataset.l || 4000 },
+          { strokeDashoffset: 0, duration: ile, ease: "power1.inOut" }, od);
+      };
+      rysuj("#m-kreska", 0.98 * k, 0.22 * k);
+      rysuj("#m-kolko", 1.12 * k, 0.42 * k);
+      rysuj("#m-podkr", 1.45 * k, 0.24 * k);
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

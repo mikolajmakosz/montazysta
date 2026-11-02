@@ -1,0 +1,324 @@
+{
+  "_opis": "CLAUDE 4 KROKI _2 — rolka kanału Time for Marketing, wersja 4. Dwa układy napisów: nad ujęciem z Mikołajem napis jest BIAŁY i stoi POD twarzą (na bluzie), nad b-rollem jest ATRAMENTOWY, wyśrodkowany, z blokiem na wysokości ~37% od dołu, a grafika dzieje się nad nim. Mikołaj w kadrze tylko tam, gdzie wskazał — „takimi jak canva na przykład” też jest już na jego ujęciu, bez logo i bez animacji. Kolory z awatara: atrament #121225, indygo #3130BB, denim #324761. Kolor nagrania bez zmian (LEKCJE §15).",
+  "zrodlo": "../IMG_3236.MOV",
+  "wynik": "../CLAUDE_4_KROKI_2_9x16.mp4",
+  "fps": 60,
+  "glosnosc_lufs": -16,
+
+  "styl": {
+    "_dlaczego": "Napisy nad Mikołajem zaczynają się poniżej górnej krawędzi bluzy, zmierzonej przy największym przybliżeniu w oknie: seg1 1140, seg2 1170, seg3 1191, seg4 1212, seg5 1198, seg6 1239 px. Napisy na b-rollach mają blok wyśrodkowany w okolicach 1200 px.",
+    "edytorski": {
+      "kolor": "#121225",
+      "kolor_jasny": "#F7F4EE",
+      "akcent": "#3130BB",
+      "kroje": {
+        "garamond": { "plik": "fonts/EBGaramond-Regular.ttf", "pil": ["fonts/EBGaramond-Regular.ttf", 0], "waga": 400 }
+      },
+      "style": {
+        "k":  { "krój": "garamond",         "px": 215, "ls": -0.015, "lh": 0.9 },
+        "ki": { "krój": "garamond-italic",  "px": 215, "ls": -0.01,  "lh": 0.9 },
+        "kk": { "krój": "helvetica-medium", "px": 185, "ls": -0.045, "lh": 0.92 },
+        "m":  { "krój": "helvetica",        "px": 54,  "ls": -0.01,  "lh": 1.05 },
+        "s":  { "krój": "helvetica",        "px": 88,  "ls": -0.025, "lh": 1.0 }
+      }
+    }
+  },
+
+  "segmenty": [
+    {
+      "zrodlo": "../IMG_3236.MOV", "przesuniecie": 1000,
+      "od": 1021.10, "do": 1026.76,
+      "_tresc": "b-roll do 1024.30, potem Mikołaj: „to wytłumaczę ci to na chłopski rozum”",
+      "kadry": [[1021.10, 1.0], [1024.30, 1.0], [1025.16, 1.10], [1025.78, 1.03], [1026.14, 1.12]]
+    },
+    {
+      "zrodlo": "../IMG_3237.MOV", "przesuniecie": 2000,
+      "od": 2017.87, "do": 2024.31,
+      "_tresc": "b-roll skill do 2022.29, potem Mikołaj: „bez wpisywania jej za każdym razem”",
+      "kadry": [[2017.87, 1.0], [2022.29, 1.0], [2022.66, 1.11], [2023.12, 1.03], [2023.92, 1.12]]
+    },
+    {
+      "zrodlo": "../IMG_3238.MOV", "przesuniecie": 3000,
+      "od": 3001.27, "do": 3007.38,
+      "_tresc": "b-roll cowork do 3004.83, potem Mikołaj: „który ma dostęp do twojego komputera”",
+      "kadry": [[3001.27, 1.0], [3004.83, 1.0], [3005.53, 1.10], [3005.92, 1.03], [3006.69, 1.12]]
+    },
+    {
+      "zrodlo": "../IMG_3240.MOV", "przesuniecie": 4000,
+      "od": 4028.01, "do": 4035.76,
+      "_tresc": "b-roll code do 4032.35, potem Mikołaj: „a nie tak jak claude cowork, tylko przeglądać i dodawać pliki”",
+      "kadry": [[4028.01, 1.0], [4032.35, 1.0], [4032.98, 1.10], [4033.89, 1.03], [4034.16, 1.12], [4034.98, 1.04], [4035.31, 1.13]]
+    },
+    {
+      "zrodlo": "../IMG_3239.MOV", "przesuniecie": 5000,
+      "od": 5005.32, "do": 5015.02,
+      "_tresc": "b-roll MCP do 5011.17, potem Mikołaj do końca — razem z „takimi jak canva na przykład” (bez b-rolla)",
+      "kadry": [[5005.32, 1.0], [5011.17, 1.0], [5011.44, 1.10], [5012.08, 1.03], [5012.72, 1.12], [5013.65, 1.02], [5014.21, 1.11], [5014.71, 1.04]]
+    },
+    {
+      "zrodlo": "../IMG_3241.MOV", "przesuniecie": 6000,
+      "od": 6005.37, "do": 6009.36,
+      "_tresc": "outro — Mikołaj + animacja obserwowania",
+      "kadry": [[6005.37, 1.0], [6006.00, 1.07], [6006.69, 1.0], [6007.36, 1.09], [6008.00, 1.03]]
+    }
+  ],
+
+  "frazy_edytorskie": [
+    {
+      "_": "b-roll 1 — całe zdanie hooka na środku; logo Claude wjeżdża nad nim na „claude'a”",
+      "y": 1047,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["jeżeli", 1021.14], ["nie", 1021.44], ["czaisz", 1021.70]] },
+        { "s": "m", "x": "srodek", "slowa": [["tej", 1022.08], ["całej", 1022.32], ["nomenklatury", 1022.64]] },
+        { "s": "k", "x": "srodek", "slowa": [["claude’a", 1023.52]] }
+      ]
+    },
+
+    {
+      "_": "Mikołaj 1 — biały napis pod twarzą (bluza od 1140 px)",
+      "y": 1170, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["to", 1024.30], ["wytłumaczę", 1024.56], ["ci", 1025.16], ["to", 1025.32], ["na", 1025.52]] },
+        { "s": "ki", "x": 95, "slowa": [["chłopski", 1025.78]] }
+      ]
+    },
+    {
+      "y": 1170, "kolor": "jasny",
+      "linie": [
+        { "s": "k", "x": 95, "slowa": [["rozum.", 1026.14]] }
+      ]
+    },
+
+    {
+      "_": "b-roll 2 — skill",
+      "y": 1103,
+      "linie": [
+        { "s": "k", "x": "srodek", "slowa": [["skill", 2017.91]] }
+      ]
+    },
+    {
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["to", 2018.40], ["po", 2018.64], ["prostu", 2018.80]] },
+        { "s": "ki", "x": "srodek", "slowa": [["wgrana", 2019.12]] }
+      ]
+    },
+    {
+      "y": 1103,
+      "linie": [
+        { "s": "k", "x": "srodek", "slowa": [["instrukcja,", 2019.88]] }
+      ]
+    },
+    {
+      "y": 1086,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["żebyś", 2020.62], ["mógł", 2020.88], ["z", 2021.28], ["niej", 2021.36]] },
+        { "s": "kk", "x": "srodek", "slowa": [["korzystać", 2021.60]] }
+      ]
+    },
+
+    {
+      "_": "Mikołaj 2 — bluza od 1170 px",
+      "y": 1200, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["bez", 2022.29]] },
+        { "s": "ki", "x": 95, "slowa": [["wpisywania", 2022.66]] }
+      ]
+    },
+    {
+      "y": 1200, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["jej", 2023.12], ["za", 2023.49], ["każdym", 2023.67]] },
+        { "s": "kk", "x": 95, "slowa": [["razem.", 2023.92]] }
+      ]
+    },
+
+    {
+      "_": "b-roll 3 — cowork",
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["claude", 3001.31]] },
+        { "s": "ki", "x": "srodek", "slowa": [["cowork", 3001.72]] }
+      ]
+    },
+    {
+      "y": 1143,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["to", 3002.18], ["po", 3002.40], ["prostu", 3002.48]] },
+        { "s": "m", "x": "srodek", "slowa": [["zwykły", 3003.01]] }
+      ]
+    },
+    {
+      "y": 1070,
+      "linie": [
+        { "s": "k", "x": "srodek", "slowa": [["czat", 3003.44]] },
+        { "s": "m", "x": "srodek", "dy": 10, "slowa": [["AI-owy,", 3003.83]] }
+      ]
+    },
+
+    {
+      "_": "Mikołaj 3 — bluza od 1191 px",
+      "y": 1221, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["który", 3004.83], ["ma", 3005.12]] },
+        { "s": "k", "x": 95, "slowa": [["dostęp", 3005.53]] }
+      ]
+    },
+    {
+      "y": 1221, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["do", 3005.92], ["twojego", 3006.17]] },
+        { "s": "kk", "x": 95, "slowa": [["komputera.", 3006.69]] }
+      ]
+    },
+
+    {
+      "_": "b-roll 4 — claude code",
+      "y": 1058,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["no", 4028.05], ["i", 4028.14], ["ten", 4028.24], ["cały", 4028.40]] },
+        { "s": "m", "x": "srodek", "slowa": [["claude", 4028.82]] },
+        { "s": "kk", "x": "srodek", "slowa": [["code", 4029.16]] }
+      ]
+    },
+    {
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["pozwala", 4029.62]] },
+        { "s": "k", "x": "srodek", "slowa": [["sterować", 4030.29]] }
+      ]
+    },
+    {
+      "y": 1086,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["twoim", 4031.08]] },
+        { "s": "kk", "x": "srodek", "slowa": [["komputerem.", 4031.50]] }
+      ]
+    },
+
+    {
+      "_": "Mikołaj 4 — bluza od 1212 px",
+      "y": 1242, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["a", 4032.35], ["nie", 4032.42], ["tak", 4032.52], ["jak", 4032.72]] },
+        { "s": "ki", "x": 95, "slowa": [["claude", 4032.98], ["cowork,", 4033.26]] }
+      ]
+    },
+    {
+      "y": 1242, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["tylko", 4033.89]] },
+        { "s": "kk", "x": 95, "slowa": [["przeglądać", 4034.16]] }
+      ]
+    },
+    {
+      "y": 1242, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["i", 4034.79], ["dodawać", 4034.88]] },
+        { "s": "k", "x": 95, "slowa": [["pliki.", 4035.31]] }
+      ]
+    },
+
+    {
+      "_": "b-roll 5 — MCP",
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["model", 5005.38], ["context", 5005.66]] },
+        { "s": "ki", "x": "srodek", "slowa": [["protocol,", 5006.29]] }
+      ]
+    },
+    {
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["czyli", 5006.80], ["tak", 5007.04], ["zwane", 5007.20]] },
+        { "s": "k", "x": "srodek", "slowa": [["MCP,", 5007.60]] }
+      ]
+    },
+    {
+      "y": 1086,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["to", 5008.62], ["po", 5008.72], ["prostu", 5008.88]] },
+        { "s": "kk", "x": "srodek", "slowa": [["metoda,", 5009.28]] }
+      ]
+    },
+    {
+      "y": 1075,
+      "linie": [
+        { "s": "m", "x": "srodek", "slowa": [["dzięki", 5010.00], ["której", 5010.39]] },
+        { "s": "k", "x": "srodek", "slowa": [["claude", 5010.64]] }
+      ]
+    },
+
+    {
+      "_": "Mikołaj 5 — bluza od 1198 px; tu też „takimi jak canva na przykład”",
+      "y": 1228, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["może", 5011.17]] },
+        { "s": "k", "x": 95, "slowa": [["komunikować", 5011.44]] }
+      ]
+    },
+    {
+      "y": 1228, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["się", 5012.08], ["z", 5012.35], ["innymi", 5012.40]] },
+        { "s": "ki", "x": 95, "slowa": [["narzędziami,", 5012.72]] }
+      ]
+    },
+    {
+      "y": 1228, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["takimi", 5013.65], ["jak", 5014.09]] },
+        { "s": "ki", "x": 95, "slowa": [["canva", 5014.21]] },
+        { "s": "m", "x": 110, "dy": 16, "slowa": [["na", 5014.59], ["przykład.", 5014.71]] }
+      ]
+    },
+
+    {
+      "_": "outro — bluza od 1239 px; awatar niżej, żeby nie wchodził w napis",
+      "y": 1259, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 120, "slowa": [["a", 6005.41]] },
+        { "s": "kp", "x": 110, "px": 118, "dy": 18, "slowa": [["time", 6005.60], ["for", 6005.76]] },
+        { "s": "k", "x": 95, "px": 140, "dy": 24, "slowa": [["marketing", 6006.00]] }
+      ]
+    },
+    {
+      "y": 1259, "kolor": "jasny",
+      "linie": [
+        { "s": "m", "x": 110, "slowa": [["to", 6006.69], ["najlepszy", 6006.88]] },
+        { "s": "ki", "x": 95, "px": 180, "slowa": [["profil", 6007.36]] },
+        { "s": "m", "x": 110, "dy": 40, "slowa": [["o", 6007.82], ["AI", 6008.00, "akcent"], ["i", 6008.57], ["marketingu.", 6008.88]] }
+      ]
+    }
+  ],
+
+  "obserwuj": {
+    "awatar": "../Screenshot 2026-10-28 at 13.35.55.png",
+    "od": 6005.60,
+    "klik": 6007.36,
+    "srodek_y_px": 350,
+    "srednica_px": 220,
+    "kolor": "#3130BB",
+    "_kiedy": "awatar wchodzi na „time”, klik na „profil”; nad głową — czubek przy przybliżeniu 1,09 jest na 542 px, a odznaka sięga ok. 150 px poniżej środka awatara"
+  },
+
+  "przebitki": [
+    { "od": 1021.10, "do": 1024.30, "html": "przebitki/broll1.html", "z": 2, "_": "logo Claude wjeżdża na „claude'a”" },
+    { "od": 2017.87, "do": 2022.29, "html": "przebitki/broll2.html", "z": 2, "_": "kartka wjeżdża w szczelinę" },
+    { "od": 3001.27, "do": 3004.83, "html": "przebitki/broll3.html", "z": 2, "_": "dymki czatu" },
+    { "od": 4028.01, "do": 4032.35, "html": "przebitki/broll4.html", "z": 2, "_": "terminal i kursor" },
+    { "od": 5005.32, "do": 5011.17, "html": "przebitki/broll5.html", "z": 2, "_": "graf połączeń" }
+  ],
+
+  "dzwieki": [
+    { "plik": "sfx/riser_hook.wav", "od": 1022.37, "glosnosc": 0.12, "_": "riser; spadek w 1,93 s pliku wypada na pierwszym cięciu z b-rolla na ujęcie (film 3,20 s)" },
+    { "plik": "sfx/ping_krok1.wav", "od": 2017.91, "przesuniecie_s": -0.03, "glosnosc": 1.4, "_": "słowo „skill” (+0 półtonów)" },
+    { "plik": "sfx/ping_krok2.wav", "od": 3001.72, "przesuniecie_s": -0.03, "glosnosc": 1.4, "_": "słowo „cowork” (+2)" },
+    { "plik": "sfx/ping_krok3.wav", "od": 4029.16, "przesuniecie_s": -0.03, "glosnosc": 1.4, "_": "słowo „code” (+4)" },
+    { "plik": "sfx/ping_krok4.wav", "od": 5007.60, "przesuniecie_s": -0.03, "glosnosc": 1.4, "_": "słowo „MCP” (+7)" },
+    { "plik": "sfx/papier_whoosh.wav", "od": 2017.87, "przesuniecie_s": -0.10, "glosnosc": 0.20, "_": "cięcie w b-roll skill" },
+    { "plik": "sfx/papier_whoosh.wav", "od": 3001.27, "przesuniecie_s": -0.10, "glosnosc": 0.20, "_": "cięcie w b-roll cowork" },
+    { "plik": "sfx/papier_whoosh.wav", "od": 4028.01, "przesuniecie_s": -0.10, "glosnosc": 0.20, "_": "cięcie w b-roll code" },
+    { "plik": "sfx/papier_whoosh.wav", "od": 5005.32, "przesuniecie_s": -0.10, "glosnosc": 0.20, "_": "cięcie w b-roll MCP" }
+  ]
+}

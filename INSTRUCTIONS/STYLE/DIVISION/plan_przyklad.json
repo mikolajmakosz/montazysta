@@ -1,0 +1,877 @@
+{
+  "_opis": "ZŁOTA PIŁKA LEWY EWA — podobieństwa 2. miejsc Lewego (2021) i Ewy Pajor (2026). Styl DIVISION: u góry animacje wycinków na papierze, na dole nagranie, jedno białe słowo na szwie. Czasy: 3213 +0, 3214 +1000, 3215 +2000.",
+  "_fakty": "Złota Piłka 2021: 1. Messi, 2. Lewandowski. Złota Piłka kobiet 2026 (gala 26.10.2026): 1. Putellas, 2. Pajor, 3. Shaw (UEFA, ESPN). Copa América 2021 — Argentyna; Liga Narodów kobiet 2025 — Hiszpania.",
+  "zrodlo": "../IMG_3213.MOV",
+  "wynik": "../ZLOTA_PILKA_LEWY_EWA_9x16.mp4",
+  "fps": 60,
+  "glosnosc_lufs": -16,
+  "styl": {
+    "uklad": "division",
+    "division": {
+      "panel_y": 960,
+      "panel_h": 960,
+      "zrodlo_y0": 260
+    },
+    "font": {
+      "plik": "fonts/BebasNeue-Regular.ttf",
+      "rodzina": "Bebas Neue",
+      "wysokosc_wersalika_px": 60,
+      "letter_spacing_em": 0.01
+    },
+    "napis": {
+      "srodek_pierwszej_linii_px": 960,
+      "max_szerokosc_linii_px": 900,
+      "wejscie_slowa_s": 0.0001,
+      "wyprzedzenie_slowa_s": 0.02,
+      "poswiata": "0 0 3px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8), 0 5px 24px rgba(0,0,0,.6)"
+    }
+  },
+  "segmenty": [
+    {
+      "zrodlo": "../IMG_3213.MOV",
+      "przesuniecie": 0,
+      "od": 12.96,
+      "do": 18.67,
+      "_tresc": "hook — ostatni take; pierwsze ~1,9 s przebitka na cały kadr (zdjęcie z gali)"
+    },
+    {
+      "zrodlo": "../IMG_3213.MOV",
+      "przesuniecie": 0,
+      "od": 42.89,
+      "do": 51.8,
+      "_tresc": "2. miejsce obojga — ostatni take",
+      "kadry": [
+        [
+          42.89,
+          1.0
+        ],
+        [
+          47.12,
+          1.06
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3213.MOV",
+      "przesuniecie": 0,
+      "od": 67.02,
+      "do": 69.85,
+      "_tresc": "oboje są napastnikami — ostatni take",
+      "kadry": [
+        [
+          67.02,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3213.MOV",
+      "przesuniecie": 0,
+      "od": 82.46,
+      "do": 89.89,
+      "_tresc": "przed nimi tylko gwiazdy: Messi i Putellas",
+      "kadry": [
+        [
+          82.46,
+          1.06
+        ],
+        [
+          85.5,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3214.MOV",
+      "przesuniecie": 1000,
+      "od": 1019.62,
+      "do": 1029.1,
+      "_tresc": "odeszli z Barcelony; PSG i London City Lionesses (take z celami transferów)",
+      "kadry": [
+        [
+          1019.62,
+          1.0
+        ],
+        [
+          1026.28,
+          1.06
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3214.MOV",
+      "przesuniecie": 1000,
+      "od": 1079.07,
+      "do": 1088.42,
+      "_tresc": "zadecydowały mecze reprezentacji — ostatni take",
+      "kadry": [
+        [
+          1079.07,
+          1.06
+        ],
+        [
+          1083.01,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3215.MOV",
+      "przesuniecie": 2000,
+      "od": 2011.93,
+      "do": 2014.19,
+      "_tresc": "outro: 'A skąd ja to wiem, obserwuję'",
+      "kadry": [
+        [
+          2011.93,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3215.MOV",
+      "przesuniecie": 2000,
+      "od": 2014.58,
+      "do": 2016.2,
+      "_tresc": "outro: 'tu tego gościa' + chwila na kliknięcie",
+      "kadry": [
+        [
+          2014.58,
+          1.06
+        ]
+      ]
+    }
+  ],
+  "frazy": [
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "To",
+        13.02
+      ],
+      [
+        "zdjęcie",
+        13.07
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Lewego",
+        13.52
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "i",
+        13.92
+      ],
+      [
+        "Ewy",
+        14.08
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Pajor",
+        14.4
+      ]
+    ],
+    [
+      [
+        "przejdzie",
+        14.79
+      ]
+    ],
+    [
+      [
+        "do",
+        15.36
+      ],
+      [
+        "historii,",
+        15.7
+      ]
+    ],
+    [
+      [
+        "a",
+        16.0
+      ],
+      [
+        "tak",
+        16.16
+      ]
+    ],
+    [
+      [
+        "właściwie",
+        16.32
+      ]
+    ],
+    [
+      [
+        "to",
+        16.88
+      ],
+      [
+        "już",
+        17.12
+      ]
+    ],
+    [
+      [
+        "przeszło",
+        17.52
+      ]
+    ],
+    [
+      [
+        "do",
+        18.09
+      ],
+      [
+        "historii.",
+        18.14
+      ]
+    ],
+    [
+      [
+        "Bo",
+        43.06
+      ],
+      [
+        "spójrzcie,",
+        43.23
+      ]
+    ],
+    [
+      [
+        "co",
+        43.96
+      ],
+      [
+        "oczywiste,",
+        44.08
+      ]
+    ],
+    [
+      [
+        "zarazem",
+        44.96
+      ]
+    ],
+    [
+      [
+        "Ewa,",
+        45.63
+      ]
+    ],
+    [
+      [
+        "jak",
+        46.11
+      ]
+    ],
+    [
+      [
+        "i",
+        46.16
+      ],
+      [
+        "Lewy,",
+        46.21
+      ]
+    ],
+    [
+      [
+        "zajęli",
+        46.46
+      ]
+    ],
+    [
+      [
+        "drugie",
+        47.12
+      ]
+    ],
+    [
+      [
+        "miejsce",
+        47.32
+      ]
+    ],
+    [
+      [
+        "w",
+        47.92
+      ],
+      [
+        "rankingu",
+        48.0
+      ]
+    ],
+    [
+      [
+        "Złotej",
+        48.48
+      ]
+    ],
+    [
+      [
+        "Piłki,",
+        48.9
+      ]
+    ],
+    [
+      [
+        "najlepszy",
+        49.33
+      ]
+    ],
+    [
+      [
+        "wynik",
+        49.76
+      ]
+    ],
+    [
+      [
+        "dla",
+        50.08
+      ]
+    ],
+    [
+      [
+        "polskich",
+        50.24
+      ]
+    ],
+    [
+      [
+        "piłkarzy",
+        50.63
+      ]
+    ],
+    [
+      [
+        "w",
+        51.16
+      ],
+      [
+        "historii.",
+        51.21
+      ]
+    ],
+    [
+      [
+        "Zarazem",
+        67.08
+      ]
+    ],
+    [
+      [
+        "Ewa,",
+        67.73
+      ]
+    ],
+    [
+      [
+        "jak",
+        68.01
+      ]
+    ],
+    [
+      [
+        "i",
+        68.17
+      ],
+      [
+        "Lewy",
+        68.25
+      ]
+    ],
+    [
+      [
+        "są",
+        68.65
+      ],
+      [
+        "napastnikami.",
+        68.89
+      ]
+    ],
+    [
+      [
+        "W",
+        82.52
+      ],
+      [
+        "rankingu",
+        82.57
+      ]
+    ],
+    [
+      [
+        "przed",
+        82.97
+      ]
+    ],
+    [
+      [
+        "nimi",
+        83.13
+      ]
+    ],
+    [
+      [
+        "znalazły",
+        83.45
+      ]
+    ],
+    [
+      [
+        "się",
+        84.06
+      ]
+    ],
+    [
+      [
+        "tylko",
+        84.11
+      ]
+    ],
+    [
+      [
+        "absolutne",
+        84.41
+      ]
+    ],
+    [
+      [
+        "gwiazdy.",
+        84.97
+      ]
+    ],
+    [
+      [
+        "W",
+        85.5
+      ],
+      [
+        "przypadku",
+        85.67
+      ]
+    ],
+    [
+      [
+        "Lewego",
+        85.81
+      ]
+    ],
+    [
+      [
+        "były",
+        86.25
+      ]
+    ],
+    [
+      [
+        "to",
+        86.41
+      ],
+      [
+        "oczywiście",
+        86.57
+      ]
+    ],
+    [
+      [
+        "Messi,",
+        86.89
+      ]
+    ],
+    [
+      [
+        "a",
+        87.71
+      ],
+      [
+        "w",
+        87.77
+      ],
+      [
+        "przypadku",
+        87.85
+      ]
+    ],
+    [
+      [
+        "Ewy",
+        88.24
+      ]
+    ],
+    [
+      [
+        "Alexia",
+        88.81
+      ]
+    ],
+    [
+      [
+        "Putellas.",
+        89.35
+      ]
+    ],
+    [
+      [
+        "I",
+        1019.68
+      ],
+      [
+        "co",
+        1019.73
+      ],
+      [
+        "ciekawe,",
+        1019.8
+      ]
+    ],
+    [
+      [
+        "zarazem",
+        1020.53
+      ]
+    ],
+    [
+      [
+        "Alexia,",
+        1021.12
+      ]
+    ],
+    [
+      [
+        "jak",
+        1021.58
+      ]
+    ],
+    [
+      [
+        "i",
+        1021.84
+      ],
+      [
+        "Messi",
+        1022.0
+      ]
+    ],
+    [
+      [
+        "odeszli",
+        1022.55
+      ]
+    ],
+    [
+      [
+        "z",
+        1023.24
+      ],
+      [
+        "Barcelony",
+        1023.29
+      ]
+    ],
+    [
+      [
+        "właśnie",
+        1024.14
+      ]
+    ],
+    [
+      [
+        "przed",
+        1024.64
+      ]
+    ],
+    [
+      [
+        "zdobyciem",
+        1024.88
+      ]
+    ],
+    [
+      [
+        "Złotej",
+        1025.62
+      ]
+    ],
+    [
+      [
+        "Piłki.",
+        1025.81
+      ]
+    ],
+    [
+      [
+        "Messi",
+        1026.33
+      ]
+    ],
+    [
+      [
+        "do",
+        1026.56
+      ],
+      [
+        "PSG,",
+        1026.72
+      ]
+    ],
+    [
+      [
+        "a",
+        1027.3
+      ],
+      [
+        "Alexia",
+        1027.36
+      ]
+    ],
+    [
+      [
+        "do",
+        1027.95
+      ],
+      [
+        "London",
+        1028.06
+      ]
+    ],
+    [
+      [
+        "Lionesses.",
+        1028.56
+      ]
+    ],
+    [
+      [
+        "I",
+        1079.13
+      ],
+      [
+        "w",
+        1079.34
+      ],
+      [
+        "obu",
+        1079.39
+      ]
+    ],
+    [
+      [
+        "przypadkach,",
+        1079.71
+      ]
+    ],
+    [
+      [
+        "tak",
+        1080.09
+      ]
+    ],
+    [
+      [
+        "naprawdę",
+        1080.25
+      ]
+    ],
+    [
+      [
+        "zadecydowały",
+        1080.65
+      ]
+    ],
+    [
+      [
+        "mecze",
+        1081.45
+      ]
+    ],
+    [
+      [
+        "reprezentacyjne,",
+        1081.65
+      ]
+    ],
+    [
+      [
+        "no",
+        1082.57
+      ],
+      [
+        "bo",
+        1082.91
+      ],
+      [
+        "w",
+        1082.96
+      ]
+    ],
+    [
+      [
+        "przypadku",
+        1083.09
+      ]
+    ],
+    [
+      [
+        "Messiego",
+        1083.25
+      ]
+    ],
+    [
+      [
+        "była",
+        1083.77
+      ]
+    ],
+    [
+      [
+        "to",
+        1083.93
+      ],
+      [
+        "oczywiście",
+        1084.09
+      ]
+    ],
+    [
+      [
+        "Copa",
+        1084.49
+      ]
+    ],
+    [
+      [
+        "América,",
+        1084.7
+      ]
+    ],
+    [
+      [
+        "a",
+        1085.69
+      ],
+      [
+        "w",
+        1085.74
+      ],
+      [
+        "przypadku",
+        1085.79
+      ]
+    ],
+    [
+      [
+        "Alexii,",
+        1086.2
+      ]
+    ],
+    [
+      [
+        "triumf",
+        1087.03
+      ]
+    ],
+    [
+      [
+        "w",
+        1087.59
+      ],
+      [
+        "Lidze",
+        1087.61
+      ]
+    ],
+    [
+      [
+        "Narodów.",
+        1087.82
+      ]
+    ],
+    [
+      [
+        "A",
+        2011.99
+      ],
+      [
+        "skąd",
+        2012.04
+      ]
+    ],
+    [
+      [
+        "ja",
+        2012.22
+      ],
+      [
+        "to",
+        2012.48
+      ],
+      [
+        "wiem?",
+        2012.64
+      ]
+    ],
+    [
+      [
+        "Obserwuję",
+        2013.33
+      ]
+    ],
+    [
+      [
+        "tu",
+        2014.64
+      ],
+      [
+        "tego",
+        2014.83
+      ]
+    ],
+    [
+      [
+        "gościa.",
+        2015.04
+      ]
+    ]
+  ],
+  "zdjecia": [],
+  "przebitki": [
+    {
+      "od": 12.96,
+      "do": 2016.2,
+      "html": "przebitki/gora.html",
+      "z": 1,
+      "_": "górna połówka przez cały film; z 1: nad nagraniem (późniejsza w DOM), pod animacją obserwuj (2) i napisami (3)"
+    }
+  ],
+  "obserwuj": {
+    "awatar": "assets/gora/awatar_tff.jpg",
+    "od": 2011.99,
+    "klik": 2013.33,
+    "srodek_y_px": 480,
+    "srednica_px": 380,
+    "_": "animacja z TikToka (plus → tik) — na „obserwuję”; wersja 1 miała kartę profilu, użytkownik chce tylko to"
+  }
+}

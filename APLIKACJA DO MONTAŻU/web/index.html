@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Montażysta</title>
+  <link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+  <!-- ekran startowy -->
+  <main id="start" class="start" hidden>
+    <div class="start-karta">
+      <h1>Montażysta</h1>
+      <p class="pod">Wrzucasz klipy, zaznaczasz tekst, Claude montuje. Na Twojej subskrypcji.</p>
+
+      <section class="blok">
+        <div class="wiersz miedzy">
+          <h2>Scenariusz</h2>
+          <span class="przyp">przed nagraniem · na wzór Twoich scenariuszy</span>
+        </div>
+        <label>Temat albo link do artykułu
+          <textarea id="sc-temat" rows="3" placeholder="np. Yamal i Lewandowski po meczu z Realem albo wklej link do artykułu"></textarea>
+        </label>
+        <label>Uwagi (opcjonalnie)
+          <input id="sc-uwagi" placeholder="np. ton zaczepny, puenta o kibicach Lecha" autocomplete="off">
+        </label>
+        <div class="wiersz miedzy">
+          <div id="sc-styl" class="przelacz-tryb">
+            <button data-styl="scenka" class="aktywna" title="Dialog dwóch postaci">Scenka</button>
+            <button data-styl="news" title="Monolog w stylu newsowym">News</button>
+          </div>
+          <button id="sc-napisz" class="glowny">Napisz scenariusz</button>
+        </div>
+        <ul id="sc-lista" class="lista-proj"></ul>
+      </section>
+
+      <section class="blok">
+        <h2>Nowy projekt</h2>
+        <label>Nazwa filmu
+          <input id="np-nazwa" placeholder="np. KANE VS LEWY" autocomplete="off">
+        </label>
+        <label>O czym jest film (notatka dla Claude'a)
+          <textarea id="np-notatka" rows="3" placeholder="np. porównanie Kane'a i Lewandowskiego w tym sezonie, ton: zaczepny, CTA na końcu"></textarea>
+        </label>
+        <label>Folder zapisu
+          <div class="wiersz">
+            <input id="np-folder" autocomplete="off">
+            <button id="np-wybierz" class="drugi">Wybierz…</button>
+          </div>
+          <small id="np-info" class="przyp">Wybierz folder z nagraniami, a wszystkie trafią od razu na listę klipów.</small>
+        </label>
+        <button id="np-utworz" class="glowny">Utwórz projekt</button>
+      </section>
+
+      <section class="blok">
+        <div class="wiersz miedzy">
+          <h2>Ostatnie projekty</h2>
+          <button id="otworz-folder" class="drugi maly">Otwórz folder…</button>
+        </div>
+        <ul id="ostatnie" class="lista-proj"></ul>
+      </section>
+    </div>
+  </main>
+
+  <!-- edytor projektu -->
+  <div id="edytor" class="edytor" hidden>
+    <header class="naglowek">
+      <button id="do-startu" class="ikona" title="Projekty" aria-label="Projekty">◂</button>
+      <div class="tytul">
+        <input id="p-nazwa" class="nazwa" aria-label="Nazwa projektu">
+        <button id="p-folder" class="sciezka" title="Pokaż w Finderze"></button>
+      </div>
+      <div class="akcje">
+        <button id="otworz-style" class="drugi">Style</button>
+        <button id="aktualizuj" class="drugi" hidden title="Claude wprowadza do obecnego montażu to, co oznaczyłeś od ostatniej wersji (jak „Popraw”)">Zaktualizuj film</button>
+        <button id="generuj" class="glowny">Generuj podgląd</button>
+        <button id="render" class="drugi">Render finalny</button>
+      </div>
+    </header>
+
+    <aside class="lewy">
+      <section>
+        <h3>Notatka o filmie</h3>
+        <textarea id="p-notatka" rows="4" placeholder="O czym jest film, ton, odbiorca…"></textarea>
+      </section>
+
+      <section>
+        <div class="wiersz miedzy"><h3>Klipy <span class="przyp">(w kolejności filmu)</span></h3>
+          <button id="skanuj" class="drugi maly" title="Dodaj pliki wideo leżące już w folderze projektu">Z folderu</button></div>
+        <ul id="klipy" class="klipy"></ul>
+        <label class="upuść" id="upusc-klipy">
+          <input type="file" accept="video/*,audio/*" multiple hidden>
+          Upuść klipy albo kliknij
+        </label>
+        <div id="postep" class="postep" hidden><div></div><span></span></div>
+      </section>
+
+      <section>
+        <h3>Napisy</h3>
+        <label>Styl napisów (cały film) <select id="p-napisy">
+          <option value="tff">1 · TFF: Anton, lawenda / zieleń</option>
+          <option value="division">2 · Division: Bebas Neue (Pajor, Kane vs Lewy)</option>
+          <option value="edytorski">3 · Edytorski: mieszany (Time for Marketing)</option>
+        </select></label>
+      </section>
+
+      <section id="sekcja-miniaturka">
+        <h3>Miniaturka</h3>
+        <label>Tytuł
+          <input id="m-tytul" placeholder="np. STRACILIŚMY GWIAZDĘ" autocomplete="off">
+        </label>
+        <p class="przyp maly-opis">Dwie linie, druga w kolorze. Podział możesz wymusić ukośnikiem:
+          „STRACILIŚMY / GWIAZDĘ”. Najlepiej do 8 znaków w linii.</p>
+        <label class="przelacznik"><input type="checkbox" id="m-ja" checked> Ja na miniaturce</label>
+        <button id="m-generuj" class="glowny">Generuj</button>
+        <div id="m-stan" class="m-stan"></div>
+      </section>
+
+      <section>
+        <h3>Biblioteka mediów</h3>
+        <div id="media" class="siatka"></div>
+        <label class="upuść maly-upusc" id="upusc-media">
+          <input type="file" accept="image/*,video/*" multiple hidden>
+          Upuść grafiki / wideo
+        </label>
+      </section>
+
+      <section>
+        <div class="wiersz miedzy"><h3>Materiały z folderu</h3>
+          <button id="odswiez-materialy" class="drugi maly" title="Przeszukaj foldery jeszcze raz">↻</button></div>
+        <p class="przyp maly-opis">Wrzuć zdjęcia i klipy do folderu i napisz w notatce fragmentu, co z nimi
+          zrobić. Claude sam dobierze pliki, więc nie musisz ich tu wgrywać.</p>
+        <div id="materialy" class="siatka"></div>
+        <ul id="foldery-materialow" class="foldery"></ul>
+        <button id="dodaj-folder-materialow" class="drugi maly">+ Inny folder</button>
+      </section>
+    </aside>
+
+    <section class="srodek">
+      <div class="legenda">
+        <div id="tryb-transkrypcji" class="przelacz-tryb" hidden>
+          <button data-tryb="surowka">Surówka</button>
+          <button data-tryb="montaz">Po montażu</button>
+        </div>
+        <button id="cofnij-ciecie" class="drugi maly" hidden>↶ Cofnij cięcie</button>
+        <span class="podp" id="podpowiedz">Zaznacz tekst myszką · klik w słowo = przewiń wideo · podwójny klik = popraw słowo</span>
+      </div>
+      <div id="transkrypcja" class="transkrypcja"></div>
+      <div id="pasek" class="pasek" hidden>
+        <button data-typ="ja">Ja</button>
+        <button data-typ="division">Division</button>
+        <button data-typ="broll">B-roll</button>
+        <button data-typ="wytnij">Wytnij</button>
+      </div>
+    </section>
+
+    <aside class="prawy">
+      <div class="zakladki" role="tablist">
+        <button data-widok="zrodlo" class="aktywna">Klipy</button>
+        <button data-widok="podglad">Podgląd montażu</button>
+      </div>
+      <div class="odtwarzacz">
+        <video id="wideo" controls playsinline preload="metadata"></video>
+        <div id="stan-podgladu" class="stan-podgladu" hidden></div>
+        <label class="przelacznik"><input type="checkbox" id="pomijaj"> Pomijaj „Wytnij” przy odtwarzaniu</label>
+      </div>
+      <div class="zakladki" role="tablist">
+        <button data-panel="fragment" class="aktywna">Fragment</button>
+        <button data-panel="generowanie">Generowanie <span id="znacznik-gen"></span></button>
+      </div>
+      <div id="panel-fragment" class="panel"></div>
+      <div id="panel-generowanie" class="panel" hidden></div>
+    </aside>
+  </div>
+
+  <!-- style (presety) -->
+  <dialog id="style" class="okno">
+    <div class="okno-glowa">
+      <h2>Style animacji</h2>
+      <button class="ikona" id="zamknij-style" aria-label="Zamknij">✕</button>
+    </div>
+    <div class="okno-tresc">
+      <div class="style-lista">
+        <ul id="lista-stylow"></ul>
+        <button id="nowy-styl-z-filmu" class="glowny">+ Nowy styl z filmu</button>
+      </div>
+      <div id="edycja-stylu" class="style-edycja"></div>
+    </div>
+  </dialog>
+
+  <dialog id="scenariusz" class="okno okno-sc">
+    <div class="okno-glowa">
+      <div class="sc-glowa"><h2 id="sc-tytul"></h2><small id="sc-info" class="przyp"></small></div>
+      <button class="ikona" id="sc-zamknij" aria-label="Zamknij">✕</button>
+    </div>
+    <div class="sc-tresc">
+      <div id="sc-stan" class="status"></div>
+      <div id="sc-log" class="log" hidden></div>
+      <div id="sc-uwagi-claude" class="sc-uwagi" hidden></div>
+      <textarea id="sc-tekst" class="sc-tekst" spellcheck="true" aria-label="Tekst scenariusza"></textarea>
+      <details id="sc-zrodla-blok" hidden><summary>Źródła i fakty (nie idą do scenariusza)</summary><pre id="sc-zrodla"></pre></details>
+      <div class="wiersz">
+        <input id="sc-poprawki" placeholder="Co poprawić? np. mocniejszy hook, krócej, inna puenta" autocomplete="off">
+        <button id="sc-popraw" class="drugi">Popraw</button>
+      </div>
+      <div class="wiersz miedzy">
+        <button id="sc-kopiuj" class="drugi">Kopiuj tekst</button>
+        <button id="sc-zatwierdz" class="glowny" title="Zapisuje do Social media scripts: .md i .docx, źródła do INFORMACJE DO FILMÓW">Zatwierdź do bazy</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="komunikat" class="komunikat" hidden></div>
+  <script src="/web/app.js"></script>
+</body>
+</html>

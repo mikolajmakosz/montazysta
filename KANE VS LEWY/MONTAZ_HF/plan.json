@@ -1,0 +1,1113 @@
+{
+  "_opis": "KANE VS LEWY — Harry Kane 2025/26 w Bayernie kontra Robert Lewandowski 2019/20. Styl DIVISION: u góry dwie odbitki na papierze (ta, która wygrywa punkt, jest podświetlona), na dole nagranie, jedno białe słowo na szwie. Przesunięcia: 3223 +0, 3224 +1000, 3225 +2000, 3226 +3000, 3227 +4000, 3228 +5000, 3229 +6000, 3230 +7000, 3231 +8000.",
+  "_fakty": "Kane 2025/26: 36 bramek w Bundeslidze (3. raz z rzędu król strzelców), 61 goli w 51 meczach dla Bayernu, 10 bramek i hat-trick w finale Pucharu Niemiec (Bayern 3-0 Stuttgart, 23.05.2026), 14 bramek w LM (Bayern odpadł w półfinale z PSG), MŚ 2026 — Anglia 3. miejsce. Lewandowski 2019/20: 34 bramki w Bundeslidze, 55 goli w 47 meczach, 6 bramek w Pucharze Niemiec (wygrany 4.07.2020), 15 bramek w LM — król strzelców i trofeum (Lizbona 23.08.2020); w 2020 nie rozegrano Euro ani MŚ.",
+  "zrodlo": "../IMG_3223.MOV",
+  "wynik": "../KANE_VS_LEWY_9x16.mp4",
+  "fps": 60,
+  "glosnosc_lufs": -16,
+  "styl": {
+    "uklad": "division",
+    "division": {
+      "panel_y": 960,
+      "panel_h": 960,
+      "zrodlo_y0": 230
+    },
+    "font": {
+      "plik": "fonts/BebasNeue-Regular.ttf",
+      "rodzina": "Bebas Neue",
+      "wysokosc_wersalika_px": 60,
+      "letter_spacing_em": 0.01
+    },
+    "napis": {
+      "srodek_pierwszej_linii_px": 960,
+      "max_szerokosc_linii_px": 900,
+      "wejscie_slowa_s": 0.0001,
+      "wyprzedzenie_slowa_s": 0.02,
+      "poswiata": "0 0 3px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8), 0 5px 24px rgba(0,0,0,.6)"
+    }
+  },
+  "segmenty": [
+    {
+      "zrodlo": "../IMG_3223.MOV",
+      "przesuniecie": 0,
+      "od": 18.98,
+      "do": 24.69,
+      "_tresc": "hook — ostatni take; cały kadr, odbitki z gazety",
+      "kadry": [
+        [
+          18.98,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 401
+    },
+    {
+      "zrodlo": "../IMG_3224.MOV",
+      "przesuniecie": 1000,
+      "od": 1070.45,
+      "do": 1076.19,
+      "_tresc": "wiele osób uważa, że Lewemu należy się Złota Piłka — ostatni take, bez „ale tak czy siak”",
+      "kadry": [
+        [
+          1070.45,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 432
+    },
+    {
+      "zrodlo": "../IMG_3224.MOV",
+      "przesuniecie": 1000,
+      "od": 1076.69,
+      "do": 1078.49,
+      "_tresc": "także porównajmy go z Kane'em",
+      "kadry": [
+        [
+          1076.69,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 462
+    },
+    {
+      "zrodlo": "../IMG_3225.MOV",
+      "przesuniecie": 2000,
+      "od": 2003.27,
+      "do": 2007.26,
+      "_tresc": "Bundesliga — Kane o dwie więcej; cięcie zaraz po „więcej” (bez ogona i oddechu przed „dajmy”)",
+      "kadry": [
+        [
+          2003.27,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 338
+    },
+    {
+      "zrodlo": "../IMG_3226.MOV",
+      "przesuniecie": 3000,
+      "od": 3002.59,
+      "do": 3008.16,
+      "_tresc": "dla klubu łącznie — cięcie zaraz po „mniej”; szeptane „spotkań” po 0,76 s ciszy wycięte",
+      "kadry": [
+        [
+          3002.59,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 321
+    },
+    {
+      "zrodlo": "../IMG_3227.MOV",
+      "przesuniecie": 4000,
+      "od": 4014.15,
+      "do": 4020.6,
+      "_tresc": "Liga Mistrzów — Polska górą (ucięte „więc tutaj nie ma co zbierać”)",
+      "kadry": [
+        [
+          4014.15,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 301
+    },
+    {
+      "zrodlo": "../IMG_3228.MOV",
+      "przesuniecie": 5000,
+      "od": 5037.39,
+      "do": 5038.34,
+      "_tresc": "Puchar Niemiec — ostatni take",
+      "zrodlo_y0": 412,
+      "kadry": [
+        [
+          5037.39,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3228.MOV",
+      "przesuniecie": 5000,
+      "od": 5038.6,
+      "do": 5043.67,
+      "_tresc": "obaj wygrali i byli królami, ale Kane o 4 bramki więcej",
+      "kadry": [
+        [
+          5038.6,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 358
+    },
+    {
+      "zrodlo": "../IMG_3229.MOV",
+      "przesuniecie": 6000,
+      "od": 6011.04,
+      "do": 6014.59,
+      "_tresc": "w 2020 nie było Euro ani Mundialu",
+      "kadry": [
+        [
+          6011.04,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 423
+    },
+    {
+      "zrodlo": "../IMG_3229.MOV",
+      "przesuniecie": 6000,
+      "od": 6016.97,
+      "do": 6020.96,
+      "_tresc": "Kane — 3. miejsce na MŚ (ucięte „ale jak już porównujemy” i „uważam, że trzeba to uznać”)",
+      "kadry": [
+        [
+          6016.97,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 402
+    },
+    {
+      "zrodlo": "../IMG_3230.MOV",
+      "przesuniecie": 7000,
+      "od": 7003.81,
+      "do": 7006.75,
+      "_tresc": "podsumowując — sezon Kane'a nieziemski",
+      "kadry": [
+        [
+          7003.81,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 463
+    },
+    {
+      "zrodlo": "../IMG_3230.MOV",
+      "przesuniecie": 7000,
+      "od": 7007.07,
+      "do": 7011.66,
+      "_tresc": "ale Lewy w 2019/20 nie był dużo gorszy",
+      "kadry": [
+        [
+          7007.07,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 439
+    },
+    {
+      "zrodlo": "../IMG_3230.MOV",
+      "przesuniecie": 7000,
+      "od": 7012.1,
+      "do": 7013.25,
+      "_tresc": "a jak nie lepszy",
+      "zrodlo_y0": 428,
+      "kadry": [
+        [
+          7012.1,
+          1.0
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3231.MOV",
+      "przesuniecie": 8000,
+      "od": 8004.56,
+      "do": 8008.12,
+      "_tresc": "outro — obserwuję tu tego gościa",
+      "kadry": [
+        [
+          8004.56,
+          1.0
+        ]
+      ],
+      "zrodlo_y0": 380
+    }
+  ],
+  "frazy": [
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Robert",
+        19.04
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Lewandowski",
+        19.28
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "kiedyś",
+        19.92
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "powiedział,",
+        20.2
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "że",
+        20.33
+      ],
+      [
+        "z FC",
+        20.46
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Barcelony",
+        21.09
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "jest",
+        21.76
+      ],
+      [
+        "bliżej",
+        21.92
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "do",
+        22.32
+      ],
+      [
+        "Złotej",
+        22.4
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Piłki,",
+        22.88
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "niż",
+        23.47
+      ],
+      [
+        "z",
+        23.6
+      ],
+      [
+        "Bayernu",
+        23.68
+      ]
+    ],
+    [
+      {
+        "srodek_y_px": 1400
+      },
+      [
+        "Monachium.",
+        24.41
+      ]
+    ],
+    [
+      [
+        "Wiele",
+        1070.51
+      ],
+      [
+        "osób",
+        1070.83
+      ]
+    ],
+    [
+      [
+        "uważa,",
+        1071.15
+      ]
+    ],
+    [
+      [
+        "że",
+        1071.87
+      ],
+      [
+        "Lewemu",
+        1071.92
+      ]
+    ],
+    [
+      [
+        "należy",
+        1072.51
+      ],
+      [
+        "się",
+        1072.99
+      ]
+    ],
+    [
+      [
+        "Złota",
+        1073.15
+      ],
+      [
+        "Piłka",
+        1073.46
+      ]
+    ],
+    [
+      [
+        "za",
+        1074.26
+      ],
+      [
+        "świetne",
+        1074.35
+      ]
+    ],
+    [
+      [
+        "sezony",
+        1074.69
+      ]
+    ],
+    [
+      [
+        "w",
+        1075.15
+      ],
+      [
+        "Bayernie",
+        1075.23
+      ]
+    ],
+    [
+      [
+        "Monachium.",
+        1075.92
+      ]
+    ],
+    [
+      [
+        "Także",
+        1076.75
+      ]
+    ],
+    [
+      [
+        "porównajmy",
+        1077.25
+      ]
+    ],
+    [
+      [
+        "go",
+        1077.79
+      ],
+      [
+        "z",
+        1077.87
+      ],
+      [
+        "Kane'em.",
+        1078.03
+      ]
+    ],
+    [
+      [
+        "Jeżeli",
+        2003.41
+      ],
+      [
+        "chodzi",
+        2003.6
+      ]
+    ],
+    [
+      [
+        "o",
+        2003.84
+      ],
+      [
+        "bramki",
+        2004.0
+      ]
+    ],
+    [
+      [
+        "w",
+        2004.4
+      ],
+      [
+        "Bundeslidze,",
+        2004.57
+      ]
+    ],
+    [
+      [
+        "no",
+        2005.2
+      ],
+      [
+        "to",
+        2005.38
+      ],
+      [
+        "faktycznie",
+        2005.56
+      ]
+    ],
+    [
+      [
+        "Kane",
+        2006.01
+      ]
+    ],
+    [
+      [
+        "miał",
+        2006.32
+      ],
+      [
+        "o",
+        2006.56
+      ],
+      [
+        "dwie",
+        2006.72
+      ]
+    ],
+    [
+      [
+        "więcej.",
+        2006.96
+      ]
+    ],
+    [
+      [
+        "Dla",
+        3002.65
+      ],
+      [
+        "klubu",
+        3002.9
+      ]
+    ],
+    [
+      [
+        "łącznie",
+        3003.36
+      ]
+    ],
+    [
+      [
+        "zresztą",
+        3003.68
+      ]
+    ],
+    [
+      [
+        "też",
+        3004.18
+      ],
+      [
+        "miał",
+        3004.41
+      ]
+    ],
+    [
+      [
+        "więcej,",
+        3004.8
+      ]
+    ],
+    [
+      [
+        "ale",
+        3005.12
+      ],
+      [
+        "weźmy",
+        3005.28
+      ]
+    ],
+    [
+      [
+        "pod",
+        3005.59
+      ],
+      [
+        "uwagę,",
+        3005.69
+      ]
+    ],
+    [
+      [
+        "że",
+        3006.25
+      ],
+      [
+        "Lewy",
+        3006.48
+      ]
+    ],
+    [
+      [
+        "rozegrał",
+        3006.8
+      ]
+    ],
+    [
+      [
+        "trochę",
+        3007.24
+      ],
+      [
+        "mniej",
+        3007.71
+      ]
+    ],
+    [
+      [
+        "Liga",
+        4014.21
+      ],
+      [
+        "Mistrzów,",
+        4014.48
+      ]
+    ],
+    [
+      [
+        "no",
+        4015.1
+      ],
+      [
+        "tutaj",
+        4015.29
+      ]
+    ],
+    [
+      [
+        "Polska",
+        4015.57
+      ],
+      [
+        "górą.",
+        4015.92
+      ]
+    ],
+    [
+      [
+        "15",
+        4016.43
+      ],
+      [
+        "bramek,",
+        4016.98
+      ]
+    ],
+    [
+      [
+        "król",
+        4017.44
+      ],
+      [
+        "strzelców.",
+        4017.76
+      ]
+    ],
+    [
+      [
+        "No",
+        4018.5
+      ],
+      [
+        "i",
+        4018.56
+      ],
+      [
+        "oczywiście",
+        4018.72
+      ]
+    ],
+    [
+      [
+        "zdobył",
+        4019.35
+      ]
+    ],
+    [
+      [
+        "trofeum.",
+        4019.62
+      ]
+    ],
+    [
+      [
+        "więc",
+        4020.36
+      ]
+    ],
+    [
+      [
+        "Puchar",
+        5037.45
+      ],
+      [
+        "Niemiec.",
+        5037.76
+      ]
+    ],
+    [
+      [
+        "Obaj",
+        5038.66
+      ],
+      [
+        "go",
+        5038.96
+      ]
+    ],
+    [
+      [
+        "wygrali.",
+        5039.12
+      ]
+    ],
+    [
+      [
+        "Obaj",
+        5039.86
+      ],
+      [
+        "byli",
+        5040.08
+      ]
+    ],
+    [
+      [
+        "też",
+        5040.53
+      ],
+      [
+        "królami",
+        5040.58
+      ]
+    ],
+    [
+      [
+        "strzelców,",
+        5041.04
+      ]
+    ],
+    [
+      [
+        "no,",
+        5041.62
+      ],
+      [
+        "ale",
+        5041.67
+      ]
+    ],
+    [
+      [
+        "Kane",
+        5042.0
+      ]
+    ],
+    [
+      [
+        "miał",
+        5042.2
+      ],
+      [
+        "o",
+        5042.62
+      ],
+      [
+        "cztery",
+        5042.67
+      ]
+    ],
+    [
+      [
+        "bramki",
+        5042.88
+      ],
+      [
+        "więcej.",
+        5043.36
+      ]
+    ],
+    [
+      [
+        "W",
+        6011.1
+      ],
+      [
+        "2020",
+        6011.24
+      ]
+    ],
+    [
+      [
+        "roku",
+        6012.39
+      ],
+      [
+        "nie",
+        6012.44
+      ],
+      [
+        "było",
+        6012.56
+      ]
+    ],
+    [
+      [
+        "żadnego",
+        6012.8
+      ]
+    ],
+    [
+      [
+        "Euro",
+        6013.12
+      ]
+    ],
+    [
+      [
+        "czy",
+        6013.44
+      ],
+      [
+        "innego",
+        6013.56
+      ]
+    ],
+    [
+      [
+        "Mundialu.",
+        6013.9
+      ]
+    ],
+    [
+      [
+        "Kane",
+        6017.03
+      ]
+    ],
+    [
+      [
+        "trzecie",
+        6017.44
+      ],
+      [
+        "miejsce",
+        6017.69
+      ]
+    ],
+    [
+      [
+        "na",
+        6018.16
+      ],
+      [
+        "World",
+        6018.54
+      ],
+      [
+        "Cupie.",
+        6018.59
+      ]
+    ],
+    [
+      [
+        "Uważam,",
+        6019.39
+      ]
+    ],
+    [
+      [
+        "że",
+        6019.84
+      ],
+      [
+        "trzeba",
+        6020.0
+      ]
+    ],
+    [
+      [
+        "to",
+        6020.3
+      ],
+      [
+        "uznać.",
+        6020.63
+      ]
+    ],
+    [
+      [
+        "Podsumowując,",
+        7003.87
+      ]
+    ],
+    [
+      [
+        "Kane",
+        7005.0
+      ],
+      [
+        "miał",
+        7005.34
+      ]
+    ],
+    [
+      [
+        "sezon",
+        7005.6
+      ]
+    ],
+    [
+      [
+        "nieziemski,",
+        7006.0
+      ]
+    ],
+    [
+      [
+        "ale",
+        7007.13
+      ],
+      [
+        "Lewy",
+        7007.44
+      ]
+    ],
+    [
+      [
+        "w",
+        7008.13
+      ],
+      [
+        "2019/20",
+        7008.2
+      ]
+    ],
+    [
+      [
+        "nie",
+        7010.24
+      ],
+      [
+        "był",
+        7010.4
+      ]
+    ],
+    [
+      [
+        "tak",
+        7010.72
+      ],
+      [
+        "dużo",
+        7010.8
+      ]
+    ],
+    [
+      [
+        "gorszy,",
+        7011.12
+      ]
+    ],
+    [
+      [
+        "a",
+        7012.16
+      ],
+      [
+        "jak",
+        7012.24
+      ]
+    ],
+    [
+      [
+        "nie",
+        7012.48
+      ],
+      [
+        "lepszy.",
+        7012.64
+      ]
+    ],
+    [
+      [
+        "A",
+        8004.62
+      ],
+      [
+        "skąd",
+        8004.67
+      ]
+    ],
+    [
+      [
+        "ja",
+        8004.96
+      ],
+      [
+        "to",
+        8005.12
+      ],
+      [
+        "wiem?",
+        8005.91
+      ]
+    ],
+    [
+      [
+        "Obserwuję",
+        8006.15
+      ]
+    ],
+    [
+      [
+        "tu",
+        8006.95
+      ],
+      [
+        "tego",
+        8007.24
+      ]
+    ],
+    [
+      [
+        "gościa.",
+        8007.77
+      ]
+    ]
+  ],
+  "zdjecia": [],
+  "przebitki": [
+    {
+      "od": 18.98,
+      "do": 8008.12,
+      "html": "przebitki/gora.html",
+      "z": 1,
+      "_": "górna połówka przez cały film; z 1: nad nagraniem, pod animacją obserwuj (2) i napisami (3)"
+    }
+  ],
+  "obserwuj": {
+    "awatar": "assets/gora/awatar_tff.jpg",
+    "od": 8004.62,
+    "klik": 8006.15,
+    "srodek_y_px": 480,
+    "srednica_px": 380
+  },
+  "dzwieki": [
+    {
+      "plik": "sfx/montaz_tiki.wav",
+      "od": 18.98,
+      "glosnosc": 0.18,
+      "_": "tiki pod przeskoki zdjęć we wstępie + whoosh na cięciu do Barcelony i na zatrzymaniu"
+    },
+    {
+      "plik": "sfx/wybor_kane.wav",
+      "od": 2006.01,
+      "glosnosc": 0.24,
+      "_": "Bundesliga — punkt dla Kane'a"
+    },
+    {
+      "plik": "sfx/wybor_kane.wav",
+      "od": 3004.8,
+      "glosnosc": 0.24,
+      "_": "dla klubu łącznie — Kane"
+    },
+    {
+      "plik": "sfx/mocny.wav",
+      "od": 4015.57,
+      "glosnosc": 0.17,
+      "_": "Liga Mistrzów — Polska górą"
+    },
+    {
+      "plik": "sfx/wybor_lewy.wav",
+      "od": 4015.57,
+      "glosnosc": 0.24,
+      "_": "Liga Mistrzów — Lewy"
+    },
+    {
+      "plik": "sfx/wybor_lewy.wav",
+      "od": 5039.12,
+      "glosnosc": 0.21,
+      "_": "Puchar Niemiec — obaj wygrali (Lewy)"
+    },
+    {
+      "plik": "sfx/wybor_kane.wav",
+      "od": 5039.2,
+      "glosnosc": 0.21,
+      "_": "Puchar Niemiec — obaj wygrali (Kane)"
+    },
+    {
+      "plik": "sfx/wybor_kane.wav",
+      "od": 5042.0,
+      "glosnosc": 0.24,
+      "_": "ale Kane miał o cztery więcej"
+    },
+    {
+      "plik": "sfx/wybor_kane.wav",
+      "od": 6017.03,
+      "glosnosc": 0.24,
+      "_": "MŚ — 3. miejsce Kane'a"
+    },
+    {
+      "plik": "sfx/mocny.wav",
+      "od": 7012.64,
+      "glosnosc": 0.17,
+      "_": "finał — „a jak nie lepszy”"
+    },
+    {
+      "plik": "sfx/wybor_lewy.wav",
+      "od": 7012.64,
+      "glosnosc": 0.24,
+      "_": "finał — Lewy"
+    }
+  ]
+}

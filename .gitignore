@@ -1,0 +1,65 @@
+# Repozytorium Montażysty. Folder ANIMATIONS trzyma też projekty filmów (gigabajty nagrań),
+# więc do repo wchodzi tylko to, co wypisane niżej: aplikacja, INSTRUCTIONS i plany-wzory napisów.
+/*
+!/.gitignore
+!/README.md
+!/APLIKACJA DO MONTAŻU/
+!/INSTRUCTIONS/
+
+# plany montażu, z których aplikacja bierze wzory stylów napisów (serwer.py, STYLE_NAPISOW)
+!/RONALDO 1000/
+/RONALDO 1000/*
+!/RONALDO 1000/RONALDO 100/
+/RONALDO 1000/RONALDO 100/*
+!/RONALDO 1000/RONALDO 100/MONTAZ_HF/
+/RONALDO 1000/RONALDO 100/MONTAZ_HF/*
+!/RONALDO 1000/RONALDO 100/MONTAZ_HF/plan.json
+!/ZŁOTA PIŁKA LEWY EWA/
+/ZŁOTA PIŁKA LEWY EWA/*
+!/ZŁOTA PIŁKA LEWY EWA/MONTAZ_HF/
+/ZŁOTA PIŁKA LEWY EWA/MONTAZ_HF/*
+!/ZŁOTA PIŁKA LEWY EWA/MONTAZ_HF/plan.json
+!/KANE VS LEWY/
+/KANE VS LEWY/*
+!/KANE VS LEWY/MONTAZ_HF/
+/KANE VS LEWY/MONTAZ_HF/*
+!/KANE VS LEWY/MONTAZ_HF/plan.json
+!/CLAUDE W 4 KROKACH/
+/CLAUDE W 4 KROKACH/*
+!/CLAUDE W 4 KROKACH/MONTAZ_HF/
+/CLAUDE W 4 KROKACH/MONTAZ_HF/*
+!/CLAUDE W 4 KROKACH/MONTAZ_HF/plan.json
+!/timeformarkting.tv/
+/timeformarkting.tv/*
+!/timeformarkting.tv/CLAUDE 4 KROKI _2/
+/timeformarkting.tv/CLAUDE 4 KROKI _2/*
+!/timeformarkting.tv/CLAUDE 4 KROKI _2/MONTAZ_HF/
+/timeformarkting.tv/CLAUDE 4 KROKI _2/MONTAZ_HF/*
+!/timeformarkting.tv/CLAUDE 4 KROKI _2/MONTAZ_HF/plan.json
+
+# śmieci systemu i Pythona, kopie zapasowe
+.DS_Store
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+.hyperframes/
+
+# dane jednego komputera: ustawienia, lista ostatnich projektów ze ścieżkami
+/APLIKACJA DO MONTAŻU/dane/
+
+# prywatne scenariusze Mikołaja: korpus (kopie tekstów z dysku i Drive'a) i szkice z aplikacji
+/APLIKACJA DO MONTAŻU/scenariusze/korpus/
+/APLIKACJA DO MONTAŻU/scenariusze/korpus.json
+/APLIKACJA DO MONTAŻU/scenariusze/szkice/
+
+# filmy-wzory od innych twórców i porównania z nimi (tylko do pomiaru, nie do dzielenia się)
+**/wzor/
+**/wzor_*.mp4
+**/porownanie*.mp4
+**/test_porownanie*.mp4
+
+# stare wersje stylów, rendery testowe i próby
+**/_poprzednie/
+**/_test/
+/APLIKACJA DO MONTAŻU/presety/_proba_zapisu/

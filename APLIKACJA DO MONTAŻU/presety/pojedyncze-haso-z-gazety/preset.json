@@ -1,0 +1,41 @@
+{
+ "nazwa": "Pojedyncze haslo z gazety",
+ "opis": "Gotowa animacja: szablon.html (1.11). Co ok. 0,1 s inna strona tej samej pomiętej kartki (10 stron, 7 krojów jak we wzorze: Bitter, Asap, Quicksand, Oswald, Nunito, Fira Sans, Montserrat), a JEDNO słowo stoi zawsze w tym samym miejscu na żółtym markerze (środek kadru, ok. 41% wysokości). Słowo jest w środku gęstego tekstu: po lewej i prawej ucięte zdanie, nad nim nagłówek i ścieżka strony, pod nim akapit coraz bardziej rozmyty pionowo. Papier to prawdziwa kartka ze wzoru bez tekstu (zgoda autora). Przy montażu Claude ustawia TYLKO blok USTAWIENIA: START, KONIEC, uklad (broll albo division), haslo (jedno słowo z wypowiedzi, pasujące do fragmentu), opcjonalnie tekst wokół (przed, po, naglowki, meta, akapit) po polsku i w temacie filmu. Długie słowo dostaje mniejsze litery i szerszy marker. Napisy generatora nie mogą zasłaniać słowa: daj je niżej (y około 1300 px) albo wyłącz na tej przebitce.",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://pl.pinterest.com/pin/926897167079011015/ (0–3 s)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/pojedyncze-haso-z-gazety/wzor/wzor.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/pojedyncze-haso-z-gazety/wzor/arkusz_01.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/pojedyncze-haso-z-gazety/wzor/arkusz_01.jpg"
+  }
+ ],
+ "budowa": {
+  "zrodlo": "https://pl.pinterest.com/pin/926897167079011015/",
+  "od": 0.0,
+  "do": 3.0,
+  "opis": "Generalnie, gdy wybiorę Ci pojedynczy fragment, który ma się znaleźć w tym stylu, to zależy mi na tym, żebyś wybrał jakieś słowo pasujące do tego fragmentu i stworzył je właśnie w takim stylu gazetowym, gdzie po prostu podświetla się tylko jedno słowo — tak, jakbyś miał mnóstwo gazet i za każdym razem wybierał tylko jedno słowo, które zawsze znajduje się na środku.",
+  "uklad": "B-roll i Division",
+  "stan": "gotowy",
+  "sesja": "3895972b-aabf-4659-b6b5-aa8bc4d866ed",
+  "poprawki": [
+   {
+    "czas": "2026-10-31 23:28",
+    "uwagi": "Nie no, co to w ogóle jest? Zobacz po lewej stronie, że masz takie zbliżenie i że to jest jakby to słowo, które jest zaznaczone, jest częścią grubego tekstu. Jakby chciałbym, żeby na górze był tekst, na dole był tekst, tak jakbyś w środku jakiegoś rozbudowanego po prostu paragrafu znajdował to słowo. A ty po prostu zrobiłeś tak, że gdzieś tam wziąłeś z tytułu, dałeś jakiś mały paragraf poniżej. Na górze też coś dałaś? Nie. To ma być jakby słowo z jakiegoś takiego grubego paragrafu. Rozumiesz? Tak, żeby otaczały go wszędzie litery."
+   }
+  ],
+  "blad": null,
+  "porownanie": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/pojedyncze-haso-z-gazety/porownanie.mp4",
+  "krytyk": [],
+  "zgoda_autora": true,
+  "zgoda_zrodlo": "Mikołaj 1.11: filmy od kolegów, pozwolili użyć",
+  "historia": [
+   {
+    "czas": "2026-11-01 23:40",
+    "co": "Zbudowany ręcznie w sesji Claude Code (budowa w tle stała na blokadzie zapisu). Krytyk nie był uruchamiany."
+   }
+  ]
+ }
+}

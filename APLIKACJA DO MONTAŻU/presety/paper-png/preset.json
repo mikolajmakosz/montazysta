@@ -1,0 +1,5 @@
+{
+ "nazwa": "Paper PNG",
+ "opis": "Gotowa animacja: szablon.html w folderze stylu. Claude tylko wstawia wycinki.\nDomyślny styl Division i B-rollu, gdy nie wybrano innego.\nZawodnik wycięty z tła (PNG) z białą, papierową obwódką i cieniem, na jasnym papierze z ziarnem. Wjeżdża od dołu skokowo (15 kl/s, jak wycinanka), potem powoli dryfuje.\nPostać jest wyśrodkowana i wypełnia większość górnej połówki (Division) albo kadru (B-roll). Przed użyciem wycinkę przytnij do samej postaci: python3 presety/paper-png/przytnij.py.\nBez czerwonego lassa i bez markera (zasada Mikołaja, STYLE ANIMACJI/ZASADY.md).",
+ "referencje": []
+}

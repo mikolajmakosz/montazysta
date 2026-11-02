@@ -1,0 +1,97 @@
+<!-- STYL „PAPER PNG” — gotowy szablon przebitki. Domyślny dla Division i B-rollu, gdy nie wybrano innego stylu.
+     Zasady Mikołaja: STYLE ANIMACJI/ZASADY.md. Skopiuj do MONTAZ_HF/przebitki/<nazwa>.html i zmień TYLKO blok USTAWIENIA:
+       START / KONIEC  czasy NAGRANIA początku i końca przebitki ({{t:…}}, jak w planie)
+       uklad           "division" (górna połowa, nagranie pod spodem) albo "broll" (cały kadr)
+       zdjecia         1–3 wycinki PNG (przezroczyste tło, ścieżki od MONTAZ_HF), każda przez równą część czasu.
+                       Każdą najpierw przytnij do samej postaci:
+                         python3 "<APLIKACJA>/presety/paper-png/przytnij.py" wycinka.png wycinka_przyciete.png
+                       Inaczej przezroczyste marginesy przesuwają zawodnika w bok i go zmniejszają.
+     Postać jest wyśrodkowana i wypełnia pole (Division: 1000×880 nad szwem, B-roll: 1000×1500).
+     Bez lassa i markera. Nie przerabiaj ruchu, obwódki ani papieru. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #scena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: #e8e1d3; }
+    #scena .ziarno { position: absolute; inset: 0; opacity: .5; mix-blend-mode: multiply; }
+    #winieta { position: absolute; inset: 0;
+      background: radial-gradient(ellipse 75% 62% at 50% 44%, rgba(0,0,0,0) 55%, rgba(40,28,14,.32) 100%); }
+    .pole { position: absolute; left: 40px; width: 1000px; transform-origin: 50% 100%; }
+    .pole img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+    .cien-postaci { filter: drop-shadow(0 14px 18px rgba(40,25,10,.42)); position: absolute; inset: 0; }
+    #szew { position: absolute; left: 0; right: 0; height: 170px;
+      background: linear-gradient(rgba(20,14,8,0), rgba(20,14,8,.40)); }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="pp-ziarno-{{id}}" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11" />
+          <feColorMatrix values="0 0 0 0 .55  0 0 0 0 .53  0 0 0 0 .49  0 0 0 -1.05 1.02" />
+        </filter>
+        <!-- biała, papierowa obwódka równej grubości dookoła postaci -->
+        <filter id="pp-obrys-{{id}}" x="-5%" y="-5%" width="110%" height="110%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="11" result="gruby" />
+          <feFlood flood-color="#fbfaf6" />
+          <feComposite in2="gruby" operator="in" result="brzeg" />
+          <feMerge><feMergeNode in="brzeg" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+    </svg>
+    <div id="scena">
+      <svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#pp-ziarno-{{id}})" /></svg>
+      <div id="winieta"></div>
+      <div id="postaci"></div>
+      <div id="szew"></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "division";
+      const zdjecia = [
+        "assets/materialy/essam-czerwona-wyc_przyciete.png",
+      ];
+      // ===========================================
+
+      const D = Math.max(KONIEC - START, 0.6);
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const division = uklad === "division";
+      if (division) { root.style.clipPath = "inset(0 0 50% 0)"; $("#scena").style.height = "960px"; }
+      // pole postaci: wyśrodkowane, prawie cała wolna przestrzeń; stopy/ucięty dół tuż nad szwem
+      const gora = division ? 50 : 200, wys = division ? 880 : 1500;
+      const szew = $("#szew");
+      if (division) szew.style.top = "790px"; else szew.remove();
+
+      const el = zdjecia.map((src) => {
+        const p = document.createElement("div");
+        p.className = "pole";
+        p.style.top = gora + "px"; p.style.height = wys + "px";
+        p.innerHTML = `<div class="cien-postaci"><img src="${src}" alt="" style="filter:url(#pp-obrys-{{id}})" /></div>`;
+        $("#postaci").appendChild(p);
+        return p;
+      });
+
+      // ruch skokowo, 15 kl/s, jak wycinanka z papieru
+      const e15 = (baza, czas) => { const f = gsap.parseEase(baza); const n = Math.max(Math.round(czas * 15), 1);
+        return (p) => f(Math.min(Math.floor(p * n) / n, 1)); };
+      const tl = gsap.timeline({ paused: true });
+      const krok = D / el.length;
+      el.forEach((p, i) => {
+        const t0 = i * krok;
+        tl.set(p, { opacity: 0 }, 0);
+        // wjazd od dołu
+        tl.fromTo(p, { y: 320, opacity: 0, rotation: i % 2 ? 2 : -2 },
+          { y: 0, opacity: 1, rotation: 0, duration: 0.55, ease: e15("power3.out", 0.55) }, t0);
+        // powolny dryf
+        tl.fromTo(p, { scale: 1 }, { scale: 1.04, duration: krok, ease: e15("sine.inOut", krok) }, t0);
+        // poprzednia postać zjeżdża w dół, gdy wjeżdża następna
+        if (i < el.length - 1) tl.to(p, { y: 360, opacity: 0, duration: 0.3, ease: e15("power2.in", 0.3) }, t0 + krok - 0.05);
+      });
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

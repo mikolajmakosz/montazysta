@@ -1,0 +1,225 @@
+<!-- STYL „MIGAWKI” — szybki montaż zdjęć jednej postaci z nametagiem nad głową. Gotowy szablon przebitki.
+     Wzór: Pinterest pin 1138636718319647851, fragment 2,46–5,70 s (wzor_migawki.mp4, wzor_migawki_klatki.jpg),
+     zmierzony klatka po klatce (24 kl/s):
+       błysk: klatka 55% bieli → biała klatka → 1. zdjęcie z 56% bieli → czyste
+       zdjęcia przeskakują co 4 klatki (1/6 s), twarz zawsze w tym samym miejscu i tej samej wielkości
+         (środek 50% szer. / 52% wys., szerokość 22,5% wys. kadru), nametag 4,5% kadru nad czubkiem głowy
+       przed głównym zdjęciem: ostatnie z 42% bieli → biała klatka → główne z 55% bieli → czyste
+       główne: najazd 1 → 1,22 w 10 klatek (szarpany, 12 kl/s), potem przyspieszająca jazda w lewo o 16% szerokości
+       nametag jak w Minecrafcie (pikselowe litery, ciemne półprzezroczyste tło), na 1. zdjęciu bez tła z kursorem
+     NIE WYPEŁNIAJ RĘCZNIE: buduje go skrypt, który też kadruje zdjęcia pod twarz i robi dźwięk:
+       python3 "<APLIKACJA>/presety/migawki/zbuduj.py" --help
+     Nie przerabiaj czasów, błysków, ruchu kamery ani liter — to są pomiary ze wzoru. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #scena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+    #kamera { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 58% 50%; }
+    #kamera .fot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; }
+    #kamera .gl { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; object-fit: cover; visibility: hidden; }
+    #tag { position: absolute; }
+    #tag svg { display: block; overflow: visible; }
+    .ziarno { position: absolute; inset: 0; mix-blend-mode: overlay; opacity: .30; visibility: hidden; }
+    #bialy { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="mg-z0-{{id}}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" /><feColorMatrix type="saturate" values="0" /></filter>
+        <filter id="mg-z1-{{id}}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="17" /><feColorMatrix type="saturate" values="0" /></filter>
+        <filter id="mg-z2-{{id}}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="41" /><feColorMatrix type="saturate" values="0" /></filter>
+      </defs>
+    </svg>
+    <div id="scena">
+      <div id="kamera"><div id="tag"></div></div>
+      <svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#mg-z0-{{id}})" /></svg>
+      <svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#mg-z1-{{id}})" /></svg>
+      <svg class="ziarno" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#mg-z2-{{id}})" /></svg>
+      <div id="bialy"></div>
+    </div>
+    <!-- DŹWIĘK (zbuduj.py; --bez-dzwieku usuwa te dwie linie): tiki co 4 klatki, ucięte, gdy wchodzi główne zdjęcie,
+         i whoosh na głównym. Pliki leżą w presety/_wspolne → assets/style. -->
+    <audio id="dt-{{id}}" class="clip" src="assets/style/migawki_tiki_blysk.wav" data-start="0" data-duration="{{t:GLOWNE}}" data-track-index="2" data-volume="0.18"></audio>
+    <audio id="dg-{{id}}" class="clip" src="assets/style/migawki_glowne.wav" data-start="{{t:GLOWNE}}" data-track-index="3" data-volume="0.18"></audio>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (wypełnia zbuduj.py) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const GLOWNE = {{t:GLOWNE}};      // czas NAGRANIA, kiedy wchodzi główne zdjęcie (zbuduj.py: domyślnie 1,33 s przed końcem)
+      const uklad = "broll";            // "broll" (cały kadr) albo "division" (górna połowa)
+      const podpis = "Lewy";            // nametag nad głową; "" = bez nametagu
+      const zdjecia = [                 // wykadrowane pod twarz przez zbuduj.py, w kolejności przeskoków (zapętlają się)
+        "assets/migawki/PRZYKLAD/01.jpg",
+      ];
+      const glowne = "assets/migawki/PRZYKLAD/glowne.jpg";   // 1,4 × kadru, twarz w tym samym miejscu
+      const blysk_na_starcie = true;    // biały błysk na wejściu (jak we wzorze)
+      const wyglad = "analog";          // "analog" (lekko wyblakłe kolory jak stare zdjęcia) albo "czysty"
+      const tag_dol = 0.281;            // dolna krawędź nametagu (część wysokości kadru): nad najwyższą głową serii (zbuduj.py; wzór 0,281)
+      // ===========================================
+
+      const F = 1 / 24;                                   // klatka wzoru
+      const D = Math.max(KONIEC - START, 0.8);
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const $$ = (s) => [...root.querySelectorAll(s)];
+      const division = uklad === "division";
+      const W = 1080, H = division ? 960 : 1920;
+      if (division) root.style.clipPath = "inset(0 0 50% 0)";
+      $("#scena").style.height = H + "px";
+      const kam = $("#kamera");
+      kam.style.height = H + "px";
+      if (wyglad === "analog") kam.style.filter = "sepia(.10) saturate(.92) contrast(.97) brightness(1.02)";
+
+      // ---------- oś czasu (sekundy względem START) ----------
+      // G = biała klatka przed głównym zdjęciem (główne wchodzi klatkę później). Jak we wzorze G wypada
+      // w rytmie przeskoków: ostatnie zdjęcie też stoi 4 klatki, z czego czwarta to 42% bieli.
+      const s0 = blysk_na_starcie ? 2 * F : 0;               // pierwsze zdjęcie
+      const s1 = s0 + (blysk_na_starcie ? 3 : 4) * F;        // drugie (pierwsze po błysku stoi 3 klatki)
+      const k = Math.max(Math.round((Math.min(GLOWNE - F, D - 3 * F) - s1) / (4 * F)), 0);
+      const G = s1 + 4 * F * k;
+      const ciecia = [s0];                                   // starty kolejnych zdjęć
+      for (let t = s1; t < G - 1e-6; t += 4 * F) ciecia.push(t);
+
+      const kadry = ciecia.map((_, i) => {
+        const im = document.createElement("img");
+        im.className = "fot"; im.src = zdjecia[i % zdjecia.length]; im.alt = "";
+        kam.insertBefore(im, $("#tag"));
+        return im;
+      });
+      const gl = document.createElement("img");
+      gl.className = "gl"; gl.src = glowne; gl.alt = "";
+      kam.insertBefore(gl, $("#tag"));
+
+      // ---------- nametag: litery 5×7 jak w Minecrafcie (rysowane, nie z czcionki) ----------
+      const tag = $("#tag");
+      let tagTlo = null, tagKursor = null;
+      if (podpis) {
+        const GL = {
+          A:[".###.","#...#","#...#","#####","#...#","#...#","#...#"], B:["####.","#...#","####.","#...#","#...#","#...#","####."],
+          C:[".###.","#...#","#....","#....","#....","#...#",".###."], D:["####.","#...#","#...#","#...#","#...#","#...#","####."],
+          E:["#####","#....","###..","#....","#....","#....","#####"], F:["#####","#....","###..","#....","#....","#....","#...."],
+          G:[".####","#....","#..##","#...#","#...#","#...#",".###."], H:["#...#","#...#","#####","#...#","#...#","#...#","#...#"],
+          I:["###",".#.",".#.",".#.",".#.",".#.","###"], J:["....#","....#","....#","....#","....#","#...#",".###."],
+          K:["#...#","#..#.","###..","#..#.","#...#","#...#","#...#"], L:["#....","#....","#....","#....","#....","#....","#####"],
+          M:["#...#","##.##","#.#.#","#...#","#...#","#...#","#...#"], N:["#...#","##..#","#.#.#","#..##","#...#","#...#","#...#"],
+          O:[".###.","#...#","#...#","#...#","#...#","#...#",".###."], P:["####.","#...#","####.","#....","#....","#....","#...."],
+          Q:[".###.","#...#","#...#","#...#","#...#","#..#.",".##.#"], R:["####.","#...#","####.","#...#","#...#","#...#","#...#"],
+          S:[".####","#....",".###.","....#","....#","....#","####."], T:["#####","..#..","..#..","..#..","..#..","..#..","..#.."],
+          U:["#...#","#...#","#...#","#...#","#...#","#...#",".###."], V:["#...#","#...#","#...#","#...#","#...#",".#.#.","..#.."],
+          W:["#...#","#...#","#...#","#...#","#.#.#","##.##","#...#"], X:["#...#",".#.#.","..#..",".#.#.","#...#","#...#","#...#"],
+          Y:["#...#",".#.#.","..#..","..#..","..#..","..#..","..#.."], Z:["#####","....#","...#.","..#..",".#...","#....","#####"],
+          a:[".....",".....",".###.","....#",".####","#...#",".####"], b:["#....","#....","#.##.","##..#","#...#","#...#","####."],
+          c:[".....",".....",".###.","#...#","#....","#...#",".###."], d:["....#","....#",".##.#","#..##","#...#","#...#",".####"],
+          e:[".....",".....",".###.","#...#","#####","#....",".####"], f:["..##",".#..","####",".#..",".#..",".#..",".#.."],
+          g:[".....",".....",".####","#...#","#...#",".####","....#","####."], h:["#....","#....","#.##.","##..#","#...#","#...#","#...#"],
+          i:["#",".","#","#","#","#","#"], j:["....#",".....","....#","....#","....#","#...#","#...#",".###."],
+          k:["#...","#...","#..#","#.#.","##..","#.#.","#..#"], l:["#.","#.","#.","#.","#.","#.",".#"],
+          m:[".....",".....","##.#.","#.#.#","#.#.#","#...#","#...#"], n:[".....",".....","####.","#...#","#...#","#...#","#...#"],
+          o:[".....",".....",".###.","#...#","#...#","#...#",".###."], p:[".....",".....","#.##.","##..#","#...#","####.","#....","#...."],
+          q:[".....",".....",".##.#","#..##","#...#",".####","....#","....#"], r:[".....",".....","#.##.","##..#","#....","#....","#...."],
+          s:[".....",".....",".####","#....",".###.","....#","####."], t:[".#.",".#.","###",".#.",".#.",".#.","..#"],
+          u:[".....",".....","#...#","#...#","#...#","#...#",".####"], v:[".....",".....","#...#","#...#","#...#",".#.#.","..#.."],
+          w:[".....",".....","#...#","#...#","#.#.#","#.#.#",".####"], x:[".....",".....","#...#",".#.#.","..#..",".#.#.","#...#"],
+          y:[".....",".....","#...#","#...#","#...#",".####","....#","####."], z:[".....",".....","#####","...#.","..#..",".#...","#####"],
+          0:[".###.","#...#","#..##","#.#.#","##..#","#...#",".###."], 1:["..#..",".##..","..#..","..#..","..#..","..#..","#####"],
+          2:[".###.","#...#","....#","..##.",".#...","#...#","#####"], 3:[".###.","#...#","....#","..##.","....#","#...#",".###."],
+          4:["...##","..#.#",".#..#","#...#","#####","....#","....#"], 5:["#####","#....","####.","....#","....#","#...#",".###."],
+          6:["..##.",".#...","#....","####.","#...#","#...#",".###."], 7:["#####","#...#","....#","...#.","..#..","..#..","..#.."],
+          8:[".###.","#...#","#...#",".###.","#...#","#...#",".###."], 9:[".###.","#...#","#...#",".####","....#","...#.",".##.."],
+          " ":["...","...","...","...","...","...","..."], ".":[".",".",".",".",".",".","#"],
+          ",":[".",".",".",".",".",".","#","#"], "!":["#","#","#","#","#",".","#"], "'":["#","#",".",".",".",".","."],
+          "-":[".....",".....",".....","#####",".....",".....","....."], ":":[".",".","#",".",".",".","#"],
+          "?":[".###.","#...#","....#","...#.","..#..",".....","..#.."], "&":[".##..","#..#.",".##..",".##.#","#..#.","#..#.",".##.#"],
+          "Ł":["#....","#....","#.#..","##...","#....","#....","#####"], "ł":[".#.",".#.",".##","##.",".#.",".#.","..#"],
+        };
+        // polskie znaki: litera bazowa + akcent nad (wiersze -2..-1 dla wielkich, 0..1 dla małych) albo ogonek pod
+        const AKC = { "Ą":["A","o"], "Ć":["C","'"], "Ę":["E","o"], "Ń":["N","'"], "Ó":["O","'"], "Ś":["S","'"], "Ź":["Z","'"], "Ż":["Z","."],
+                      "ą":["a","o"], "ć":["c","'"], "ę":["e","o"], "ń":["n","'"], "ó":["o","'"], "ś":["s","'"], "ź":["z","'"], "ż":["z","."] };
+        const piks = [];          // [x, y] w jednostkach, y=0 to góra wielkiej litery
+        let x = 0, gora = 0, dol = 7;
+        for (const ch of podpis) {
+          let baza = ch, akc = null;
+          if (AKC[ch]) [baza, akc] = AKC[ch];
+          const g = GL[baza] || GL[baza.toUpperCase()] || GL["?"];
+          const szer = g[0].length;
+          g.forEach((wiersz, y) => [...wiersz].forEach((c, k) => { if (c === "#") piks.push([x + k, y]); }));
+          if (g.length > 7) dol = Math.max(dol, 8);
+          if (akc === "'" || akc === ".") {
+            const wielka = baza === baza.toUpperCase(), y0 = wielka ? -2 : 0, sr = x + Math.floor(szer / 2);
+            if (akc === "'") { piks.push([sr + 1, y0]); piks.push([sr, y0 + 1]); }
+            else piks.push([sr, y0 + (wielka ? 0 : 1)]);
+            if (wielka) gora = Math.min(gora, -2);
+          } else if (akc === "o") { piks.push([x + szer - 2, 7]); piks.push([x + szer - 1, 7]); dol = Math.max(dol, 8); }
+          x += szer + 1;
+        }
+        const jedn_x = x - 1;                                 // szerokość tekstu w jednostkach
+        // jednostka: 1/160 wysokości kadru (8 px na 1280 we wzorze); długi podpis się zmniejsza
+        const u = Math.max(4, Math.min(Math.round(H / 160), Math.floor(0.62 * W / jedn_x)));
+        const pad = 1, kursor = 2;                            // tło: 1 jednostka dookoła, kursor 1 jednostka + odstęp
+        const sw = (jedn_x + 2 * pad) * u, sh = (dol - gora + 2 * pad) * u;
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("width", sw); svg.setAttribute("height", sh); svg.setAttribute("shape-rendering", "crispEdges");
+        tagTlo = document.createElementNS(NS, "rect");
+        Object.entries({ width: sw, height: sh, fill: "rgba(0,0,0,.42)" }).forEach(([k, v]) => tagTlo.setAttribute(k, v));
+        svg.appendChild(tagTlo);
+        tagKursor = document.createElementNS(NS, "rect");
+        Object.entries({ x: (pad - kursor) * u, y: 0, width: u, height: sh, fill: "#e6e3de" }).forEach(([k, v]) => tagKursor.setAttribute(k, v));
+        svg.appendChild(tagKursor);
+        const d = piks.map(([px, py]) => `M${(px + pad) * u} ${(py - gora + pad) * u}h${u}v${u}h-${u}z`).join("");
+        const path = document.createElementNS(NS, "path");
+        path.setAttribute("d", d); path.setAttribute("fill", "#e6e3de");
+        svg.appendChild(path);
+        tag.appendChild(svg);
+        // tag na środku szerokości, dolną krawędzią 4,5% kadru nad najwyższą głową (wzór)
+        tag.style.left = (W / 2 - sw / 2) + "px";
+        tag.style.top = (tag_dol * H - sh) + "px";
+      }
+
+      // ---------- animacja ----------
+      const tl = gsap.timeline({ paused: true });
+      const pokaz = (el, od, doo) => { tl.set(el, { visibility: "visible" }, od); if (doo !== undefined) tl.set(el, { visibility: "hidden" }, doo); };
+      kadry.forEach((im, i) => pokaz(im, ciecia[i], i + 1 < ciecia.length ? ciecia[i + 1] : G));
+      pokaz(gl, G + F);
+      if (podpis) {
+        tl.set(tag, { visibility: "hidden" }, 0);
+        tl.set(tag, { visibility: "visible" }, s0);
+        // pierwsze zdjęcie: sam napis z kursorem, bez tła; od drugiego: tło, bez kursora
+        tl.set(tagTlo, { attr: { opacity: 0 } }, 0); tl.set(tagKursor, { attr: { opacity: 1 } }, 0);
+        const drugie = ciecia.length > 1 ? ciecia[1] : G;
+        tl.set(tagTlo, { attr: { opacity: 1 } }, drugie); tl.set(tagKursor, { attr: { opacity: 0 } }, drugie);
+      }
+      // błyski
+      const biel = $("#bialy");
+      if (blysk_na_starcie) [[0, .55], [F, 1], [2 * F, .56], [3 * F, 0]].forEach(([tt, o]) => tl.set(biel, { opacity: o }, tt));
+      [[G - F, .42], [G, 1], [G + F, .55], [G + 2 * F, 0]].forEach(([tt, o]) => tl.set(biel, { opacity: o }, tt));
+      // kamera na głównym zdjęciu: najazd zmierzony klatka po klatce (szarpany, jak 12 kl/s)
+      const ZOOM = 0.22;
+      [[0, 0], [1, .41], [2, .62], [4, .77], [6, .86], [8, .98], [10, 1]].forEach(([k, p]) =>
+        tl.set(kam, { scale: 1 + ZOOM * p }, G + (2 + k) * F));
+      // jazda w lewo przez ostatnie 21 klatek (krótsze główne: od końca najazdu), przyspiesza; krok co 2 klatki
+      // uwaga: same set/to z immediateRender:false — fromTo narysowałby najazd już od pierwszej klatki
+      tl.set(kam, { scale: 1, x: 0 }, 0);
+      const p0 = Math.max(G + 12 * F, D - 21 * F), dl = D - p0, postoj = p0 - (G + 12 * F);
+      if (dl > 0) {
+        // dłuższe główne zdjęcie: przed jazdą ledwo widoczny dryf, żeby kadr nie stał martwo
+        if (postoj > 2 * F) tl.to(kam, { scale: 1 + ZOOM + 0.012 * postoj, duration: postoj, ease: "none", immediateRender: false }, G + 12 * F);
+        const sc = 1 + ZOOM + (postoj > 2 * F ? 0.012 * postoj : 0);
+        for (let k = 0; k * 2 * F < dl; k++) {
+          const x = (k * 2 * F) / dl, p = 0.3 * x + 0.7 * x * x * x;
+          tl.set(kam, { x: -0.161 * W * p, scale: sc }, p0 + k * 2 * F);
+        }
+      }
+      // ziarno zmienia się 12 razy na sekundę
+      const z = $$(".ziarno");
+      for (let k = 0; k * 2 * F < D; k++) {
+        tl.set(z, { visibility: "hidden" }, k * 2 * F);
+        tl.set(z[k % 3], { visibility: "visible" }, k * 2 * F);
+      }
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,229 @@
+{
+  "_opis": "Plan montażu rolki PIETUSZEWSKI. Wszystkie czasy w sekundach NAGRANIA ŹRÓDŁOWEGO — generator sam przelicza je na czas filmu po cięciach. Starty słów z mapa_mowy.json, trzy poprawione ręcznie na obwiedni (Pietuszewski 1,83; to 15,62; razy 20,53).",
+  "zrodlo": "../IMG_3175.MOV",
+  "wynik": "../PIETUSZEWSKI_9x16.mp4",
+  "fps": 60,
+  "glosnosc_lufs": -16,
+  "segmenty": [
+    {
+      "od": 1.4,
+      "do": 3.52,
+      "_tresc": "hook",
+      "kadry": [
+        [
+          1.4,
+          1.0
+        ]
+      ]
+    },
+    {
+      "od": 14.3,
+      "do": 20.98,
+      "_tresc": "czysty take",
+      "kadry": [
+        [
+          14.3,
+          1.0
+        ],
+        [
+          15.28,
+          1.12
+        ],
+        [
+          16.4,
+          1.0
+        ]
+      ],
+      "_kadry": "przybliżenie tylko na 'jak to jest możliwe' — gdy stoi zdjęcie, kadr wraca do 1.0, żeby twarz była jak najwyżej"
+    },
+    {
+      "od": 21.65,
+      "do": 22.78,
+      "_tresc": "CTA",
+      "kadry": [
+        [
+          21.65,
+          1.12
+        ]
+      ]
+    }
+  ],
+  "frazy": [
+    [
+      [
+        "Oskar",
+        1.46
+      ],
+      [
+        "Pietuszewski",
+        1.83,
+        "lawenda"
+      ]
+    ],
+    [
+      [
+        "z",
+        2.36
+      ],
+      [
+        "nową",
+        2.56
+      ],
+      [
+        "kontuzją",
+        3.01,
+        "lawenda"
+      ]
+    ],
+    [
+      [
+        "Nie",
+        14.36
+      ],
+      [
+        "mam",
+        14.48
+      ],
+      [
+        "pojęcia",
+        14.72
+      ]
+    ],
+    [
+      [
+        "jak",
+        15.28
+      ],
+      [
+        "to",
+        15.62
+      ],
+      [
+        "jest",
+        15.7
+      ],
+      [
+        "możliwe",
+        15.84
+      ]
+    ],
+    [
+      [
+        "że",
+        16.4
+      ],
+      [
+        "ten",
+        16.69
+      ],
+      [
+        "zawodnik",
+        16.8,
+        "lawenda"
+      ]
+    ],
+    [
+      [
+        "w",
+        17.47
+      ],
+      [
+        "ostatnich",
+        17.52
+      ],
+      "/",
+      [
+        "6",
+        18.04,
+        "zielony"
+      ],
+      [
+        "miesiącach",
+        18.24,
+        "zielony"
+      ]
+    ],
+    [
+      [
+        "miał",
+        18.91
+      ],
+      [
+        "kontuzję",
+        19.15,
+        "lawenda"
+      ]
+    ],
+    [
+      [
+        "aż",
+        19.77
+      ],
+      [
+        "15",
+        20.18,
+        "zielony"
+      ],
+      [
+        "razy",
+        20.53,
+        "zielony"
+      ]
+    ],
+    [
+      [
+        "Napisz",
+        21.71,
+        "lawenda"
+      ],
+      [
+        "co",
+        21.9
+      ],
+      "/",
+      [
+        "o",
+        22.06
+      ],
+      [
+        "tym",
+        22.2
+      ],
+      [
+        "sądzisz",
+        22.37
+      ]
+    ]
+  ],
+  "zdjecia": [
+    {
+      "plik": "../MATERIAŁY/000MJGN8GXD27VR9-C323-F4.webp",
+      "od": 1.46,
+      "do": 3.52,
+      "_kiedy": "pada nazwisko"
+    },
+    {
+      "plik": "../MATERIAŁY/images.jpeg",
+      "od": 16.69,
+      "do": 18.91,
+      "_kiedy": "ten zawodnik"
+    },
+    {
+      "plik": "../MATERIAŁY/uid_34a2f4ae332e41169beaa1d6f108f15d_width_688_play_0_pos_0_gs_0_height_388_oskar-pietuszewski-powrocil-do-gry-po-kontuzji-fot-getty.jpg",
+      "od": 18.91,
+      "do": 20.98,
+      "_kiedy": "miał kontuzję aż 15 razy"
+    }
+  ],
+  "styl": {
+    "_dlaczego": "Nagranie to bliskie selfie: broda wypada na ~1060-1100 px, a w przykładach (plan średni) tam zaczyna się zdjęcie. Mniejsze zdjęcia i napis niżej (77% — górna granica z przykładów), żeby nie zasłaniać ust.",
+    "napis": {
+      "srodek_pierwszej_linii_px": 1470
+    },
+    "zdjecie": {
+      "max_szer_px": 440,
+      "max_wys_px": 280,
+      "odstep_nad_napisem_px": 24
+    }
+  }
+}

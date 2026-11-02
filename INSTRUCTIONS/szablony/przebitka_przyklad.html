@@ -1,0 +1,125 @@
+<!-- Przebitka (B-roll) na „to bardzo prosto ci to wytłumaczę".
+     Zakrywa twarz, bo w tym miejscu kamera się trzęsie. Mowa leci dalej pod spodem.
+     Inspiracja: pin „Motion inspiration – Frames" (MotionDesigners.Pro).
+       - Krótkie sceny po ~1 s, twarde cięcia.
+       - Jasna scena: kremowe tło z siatką, obiekt i drobne detale (kod kreskowy).
+       - Ciemna scena: czarne tło, świecący napis w kolorze akcentu.
+       - Małe ciemne słowa plus jedno duże w akcencie.
+     Czasy {{t:…}} są w czasie NAGRANIA — generator przelicza je na czas przebitki. -->
+<template>
+  <style>
+    @font-face { font-family: 'br-bold'; src: local('HelveticaNeue-Bold'); font-weight: 400; }
+    @font-face { font-family: 'br-med'; src: local('HelveticaNeue-Medium'); font-weight: 400; }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    .scena { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+
+    /* —— scena 1: jasna —— */
+    #s1 { background: #F3EEE7; }
+    #s1 .siatka { position: absolute; inset: -80px;
+      background-image: linear-gradient(rgba(22,22,22,.07) 1.5px, transparent 1.5px),
+                        linear-gradient(90deg, rgba(22,22,22,.07) 1.5px, transparent 1.5px);
+      background-size: 72px 72px;
+      -webkit-mask-image: radial-gradient(ellipse 60% 48% at 50% 52%, #000 40%, transparent 100%);
+              mask-image: radial-gradient(ellipse 60% 48% at 50% 52%, #000 40%, transparent 100%); }
+    #kod { position: absolute; right: 110px; top: 250px; width: 210px; }
+    #kod .paski { height: 74px;
+      background: repeating-linear-gradient(90deg,
+        #161616 0 4px, transparent 4px 7px, #161616 7px 9px, transparent 9px 14px,
+        #161616 14px 20px, transparent 20px 23px, #161616 23px 25px, transparent 25px 31px); }
+    #kod .podpis { margin-top: 10px; white-space: nowrap; font: 20px 'br-med'; letter-spacing: .18em; color: #161616; }
+    #maskotka { position: absolute; left: 50%; top: 1110px; width: 720px; margin-left: -360px;
+      image-rendering: pixelated; filter: drop-shadow(0 34px 38px rgba(22,22,22,.22)); }
+    #iskra { position: absolute; left: 800px; top: 765px; width: 120px; height: 120px; }
+    .t1 { position: absolute; left: 110px; white-space: nowrap; color: #161616; }
+    #l1 { top: 700px; font: 76px/1 'br-med'; letter-spacing: -.01em; }
+    #l2 { top: 790px; left: 92px; font: 236px/1 'br-bold'; letter-spacing: -.05em; color: #D97757; }
+
+    /* —— scena 2: ciemna —— */
+    #s2 { background: radial-gradient(ellipse 70% 45% at 50% 47%, #1d1714 0%, #0b0b0b 70%); }
+    #s2 .siatka { position: absolute; inset: -80px;
+      background-image: linear-gradient(rgba(242,238,232,.045) 1.5px, transparent 1.5px),
+                        linear-gradient(90deg, rgba(242,238,232,.045) 1.5px, transparent 1.5px);
+      background-size: 72px 72px;
+      -webkit-mask-image: radial-gradient(ellipse 55% 40% at 50% 50%, #000 30%, transparent 100%);
+              mask-image: radial-gradient(ellipse 55% 40% at 50% 50%, #000 30%, transparent 100%); }
+    .t2 { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+    #l3 { top: 700px; font: 84px/1 'br-med'; color: #F2EEE8; letter-spacing: -.01em; }
+    #l4 { top: 800px; font: 172px/1 'br-bold'; color: #E8916F; letter-spacing: -.045em;
+      text-shadow: 0 0 6px rgba(217,119,87,.9), 0 0 26px rgba(217,119,87,.7), 0 0 70px rgba(217,119,87,.45); }
+    #kroki { position: absolute; left: 0; right: 0; top: 1090px; display: flex; flex-wrap: wrap;
+      justify-content: center; gap: 18px; padding: 0 40px; }
+    .krok { font: 40px/1 'br-med'; color: #F2EEE8; letter-spacing: -.005em;
+      border: 2px solid rgba(242,238,232,.32); border-radius: 999px; padding: 18px 30px 16px;
+      background: rgba(242,238,232,.04); opacity: 0; }
+    .krok b { font-family: 'br-bold'; font-weight: 400; color: #E8916F; margin-right: 12px; }
+    .w { display: inline-block; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <div id="s1" class="scena">
+      <div class="siatka"></div>
+      <div id="kod"><div class="paski"></div><div class="podpis">CLAUDE · 4 KROKI</div></div>
+      <img id="maskotka" src="assets/przebitki/maskotka.png" alt="" />
+      <svg id="iskra" viewBox="-50 -50 100 100" aria-hidden="true">
+        <g fill="#D97757">
+          <rect x="-5" y="-46" width="10" height="38" rx="5" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(45)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(90)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(135)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(180)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(225)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(270)" />
+          <rect x="-5" y="-46" width="10" height="38" rx="5" transform="rotate(315)" />
+        </g>
+      </svg>
+      <div id="l1" class="t1"><span class="w" id="w-to">to</span> <span class="w" id="w-bardzo">bardzo</span></div>
+      <div id="l2" class="t1"><span class="w" id="w-prosto">prosto</span></div>
+    </div>
+
+    <div id="s2" class="scena">
+      <div class="siatka"></div>
+      <div id="l3" class="t2"><span class="w" id="w-ci">ci</span> <span class="w" id="w-to2">to</span></div>
+      <div id="l4" class="t2"><span class="w" id="w-wyt">wytłumaczę</span></div>
+      <div id="kroki">
+        <div class="krok" id="k1"><b>1</b>skill</div>
+        <div class="krok" id="k2"><b>2</b>cowork</div>
+        <div class="krok" id="k3"><b>3</b>code</div>
+        <div class="krok" id="k4"><b>4</b>MCP</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const W = 0.03;   // słowo wchodzi tuż przed głosem, jak w napisach
+
+    // scena 1 — od początku przebitki do „ci"
+    tl.set("#s1", { opacity: 1 }, 0);
+    tl.fromTo("#s1 .siatka", { y: 0 }, { y: -36, duration: {{t:30.80}}, ease: "none" }, 0);
+    tl.fromTo("#maskotka", { scale: 0.78, y: 70, rotation: -9, opacity: 0 },
+      { scale: 1, y: 0, rotation: -4, opacity: 1, duration: 0.5, ease: "power3.out" }, 0);
+    tl.to("#maskotka", { scale: 1.05, rotation: 2, y: -14, duration: {{t:30.80}} - 0.5, ease: "sine.inOut" }, 0.5);
+    tl.fromTo("#kod", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 0.08);
+    for (const [id, t] of [["#w-to", {{t:30.19}}], ["#w-bardzo", {{t:30.29}}]]) {
+      tl.fromTo(id, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.2, ease: "power3.out" }, Math.max(t - W, 0));
+    }
+    tl.fromTo("#w-prosto", { opacity: 0, y: 40, scale: 1.08, transformOrigin: "0% 100%" },
+      { opacity: 1, y: 0, scale: 1, duration: 0.28, ease: "power3.out" }, {{t:30.48}} - W);
+    tl.fromTo("#iskra", { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.34, ease: "back.out(2)" }, {{t:30.48}} + 0.06);
+    tl.to("#iskra", { rotation: 40, duration: 0.4, ease: "none" }, {{t:30.48}} + 0.4);
+    tl.set("#s1", { opacity: 0 }, {{t:30.80}} - W);
+
+    // scena 2 — twarde cięcie na „ci"
+    tl.set("#s2", { opacity: 1 }, {{t:30.80}} - W);
+    tl.fromTo("#s2 .siatka", { scale: 1 }, { scale: 1.06, duration: {{t:31.89}} - {{t:30.80}}, ease: "none" }, {{t:30.80}} - W);
+    for (const [id, t] of [["#w-ci", {{t:30.80}}], ["#w-to2", {{t:30.96}}]]) {
+      tl.fromTo(id, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.2, ease: "power3.out" }, t - W);
+    }
+    tl.fromTo("#w-wyt", { opacity: 0, scale: 0.9, filter: "blur(10px)" },
+      { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, {{t:31.04}} - W);
+    ["#k1", "#k2", "#k3", "#k4"].forEach((id, i) => {
+      tl.fromTo(id, { opacity: 0, y: 24, scale: 0.85 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "back.out(1.7)" }, {{t:31.04}} + 0.3 + i * 0.08);
+    });
+    window.__timelines["{{id}}"] = tl;
+  </script>
+</template>

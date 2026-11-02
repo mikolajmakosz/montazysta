@@ -1,0 +1,2 @@
+Fonty Google (SIL Open Font License, wolne do użytku komercyjnego): Bitter, Asap, Quicksand, Oswald, Nunito, Fira Sans, Montserrat.
+Pobrane 1.11.2026 z github.com/google/fonts. Dobrane do 10 stron wzoru (pin 926897167079011015).

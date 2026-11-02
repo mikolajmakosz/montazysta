@@ -1,0 +1,151 @@
+<!-- Styl DIVISION — górna połówka (0–960 px) przez cały film: wycinki „jak z gazety" na papierze.
+     Uwagi użytkownika (wersja 2):
+       - prosto: bez dodatkowych elementów (pieczątek, dat, nagłówków, podpisów herbów);
+       - postacie ruszają się delikatnie i płynnie, bez drżenia;
+       - ruch „jak w 15 kl/s": płynna krzywa, ale wartości zmieniają się co 1/15 s (e15).
+     Na starcie przebitka zajmuje cały kadr (zdjęcie z gali), na „przejdzie" zjeżdża do góry.
+     Czasy {{t:…}} są w czasie NAGRANIA (3213 +0, 3214 +1000, 3215 +2000). -->
+<template>
+  <style>
+    @font-face { font-family: "Bebas Neue"; src: url("assets/fonts/BebasNeue-Regular.ttf") format("truetype"); }
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #warstwa { position: absolute; inset: 0; clip-path: inset(0 0 0% 0); }
+    #papier { position: absolute; inset: 0; background: url("assets/gora/papier.jpg") center/cover; }
+    #ciemno { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 50% at 50% 40%, #2a2623 0%, #0e0d0c 78%); opacity: 0; }
+    /* przyciemnienie nad szwem — biały napis na szwie musi mieć kontrast ≥ 3:1 */
+    #cien { position: absolute; left: 0; right: 0; top: 780px; height: 180px; opacity: 0;
+      background: linear-gradient(rgba(20,14,8,0), rgba(20,14,8,.42)); }
+    #brzeg { position: absolute; left: 0; right: 0; top: 960px; height: 26px; opacity: 0;
+      background: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,0)); }
+    .scena { position: absolute; inset: 0; opacity: 0; }
+    .wyc { position: absolute; filter: drop-shadow(0 10px 14px rgba(40,25,10,.35)); transform-origin: 50% 100%; }
+    .tasma { position: absolute; background: rgba(240,232,205,.82); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .etykieta { position: absolute; font: 46px/1 "Bebas Neue"; letter-spacing: .03em; color: #1b1712;
+      background: #f7f2e7; padding: 12px 20px 8px; box-shadow: 0 4px 10px rgba(40,25,10,.25); white-space: nowrap; }
+    svg.rys { position: absolute; overflow: visible; }
+    svg.rys path, svg.rys ellipse { fill: none; stroke: #D62828; stroke-linecap: round; }
+    #druk { position: absolute; left: 130px; top: 450px; width: 820px; height: 820px; background: #f7f3ea;
+      padding: 20px; transform: rotate(-2deg); box-shadow: 0 18px 40px rgba(40,25,10,.35); }
+    #druk img { width: 780px; height: 780px; display: block; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <div id="warstwa">
+      <div id="papier"></div>
+      <div id="ciemno"></div>
+
+      <!-- A — zdjęcie z gali -->
+      <div id="sA" class="scena">
+        <div id="druk"><img src="assets/gora/zdjecie_gala.jpg" alt="" />
+          <svg class="rys" id="kL" style="left:20px;top:20px" width="780" height="780"><ellipse cx="309" cy="200" rx="118" ry="150" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-8 309 200)"/></svg>
+          <svg class="rys" id="kE" style="left:20px;top:20px" width="780" height="780"><ellipse cx="455" cy="548" rx="120" ry="150" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(6 455 548)"/></svg>
+          <div class="tasma" style="left:-40px;top:-14px;width:150px;height:44px;transform:rotate(-30deg)"></div>
+          <div class="tasma" style="right:-40px;top:-10px;width:150px;height:44px;transform:rotate(28deg)"></div>
+        </div>
+      </div>
+
+      <!-- B — Ewa i Lewy (2. miejsca), potem wjeżdżają Alexia i Messi, a Polacy cofają się w tło -->
+      <div id="sB" class="scena">
+        <div id="tylL" style="position:absolute;inset:0;transform-origin:50% 80%">
+          <img id="ewa" class="wyc" src="assets/wycinki/ewa_akcja_wyc.png" style="left:20px;top:250px;height:740px" alt="" />
+          <img id="lewy" class="wyc" src="assets/wycinki/lewy_akcja_wyc.png" style="left:460px;top:250px;height:740px" alt="" />
+          <div id="eE" class="etykieta" style="left:70px;top:820px;transform:rotate(-3deg)"><span id="eE1">2. MIEJSCE · 2026</span><span id="eE2" style="display:none">NAPASTNICZKA</span></div>
+          <div id="eL" class="etykieta" style="left:600px;top:840px;transform:rotate(2.5deg)"><span id="eL1">2. MIEJSCE · 2021</span><span id="eL2" style="display:none">NAPASTNIK</span></div>
+        </div>
+        <img id="alexia" class="wyc" src="assets/wycinki/alexia26_wyc.png" style="left:-10px;top:250px;height:760px" alt="" />
+        <img id="messi" class="wyc" src="assets/wycinki/messi_zp_wyc.png" style="left:500px;top:250px;height:760px" alt="" />
+      </div>
+
+      <!-- D — odejścia z Barcelony: same herby i nitki -->
+      <div id="sD" class="scena">
+        <svg class="rys" style="left:0;top:0" width="1080" height="960">
+          <path id="nPSG" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-width="5" d="M540 190 C 420 260, 300 250, 190 190"/>
+          <path id="nLCL" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke-width="5" d="M540 190 C 660 260, 790 250, 900 190"/>
+        </svg>
+        <img id="hBarca" class="wyc" src="assets/wycinki/herb_barca.png" style="left:430px;top:60px;height:240px;transform-origin:50% 50%" alt="" />
+        <img id="hPSG" class="wyc" src="assets/wycinki/herb_psg.png" style="left:80px;top:80px;height:220px;transform-origin:50% 50%" alt="" />
+        <img id="hLCL" class="wyc" src="assets/wycinki/herb_lcl.png" style="left:790px;top:80px;height:220px;transform-origin:50% 50%" alt="" />
+        <img id="messi2" class="wyc" src="assets/wycinki/messi_zp_wyc.png" style="left:40px;top:400px;height:580px" alt="" />
+        <img id="alexia2" class="wyc" src="assets/wycinki/alexia26_wyc.png" style="left:560px;top:400px;height:580px" alt="" />
+      </div>
+
+      <!-- E — głowa w głowę: pod głową Messiego wjeżdża Copa América, pod głową Alexii Liga Narodów -->
+      <div id="sE" class="scena">
+        <img id="gMessi" class="wyc" src="assets/wycinki/messi_glowa.png" style="left:70px;top:40px;height:390px;transform-origin:50% 50%" alt="" />
+        <img id="gAlexia" class="wyc" src="assets/wycinki/alexia_glowa.png" style="left:600px;top:40px;height:390px;transform-origin:50% 50%" alt="" />
+        <img id="copa" class="wyc" src="assets/wycinki/copa_wyc.png" style="left:150px;top:420px;height:540px;filter:drop-shadow(0 0 40px rgba(255,235,200,.25))" alt="" />
+        <img id="ln" class="wyc" src="assets/wycinki/liga_narodow_wyc.png" style="left:675px;top:420px;height:540px;filter:drop-shadow(0 0 40px rgba(255,235,200,.25))" alt="" />
+      </div>
+
+      <!-- F — samo tło; animację obserwowania (TikTok) rysuje kompozycja „obserwuj" nad przebitką -->
+      <div id="sF" class="scena"></div>
+      <div id="cien"></div>
+    </div>
+    <div id="brzeg"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const W = 0.03;
+    // „15 kl/s": krzywa jak zwykle, ale wartość zmienia się tylko co 1/15 s
+    const e15 = (baza, czas) => { const f = gsap.parseEase(baza); const n = Math.max(Math.round(czas * 15), 1);
+      return p => f(Math.min(Math.floor(p * n) / n, 1)); };
+    const ruch = (sel, od, doo, t, czas, baza = "power3.out") => tl.fromTo(sel, od, { ...doo, duration: czas, ease: e15(baza, czas) }, t);
+    // wejście wycinka: wyjeżdża z dołu, potem bardzo delikatny, płynny dryf (bez drżenia)
+    const wejdz = (sel, t, koniec, dx = 0) => {
+      ruch(sel, { opacity: 0, y: 280, x: dx, rotation: dx ? Math.sign(dx) * 4 : -3 }, { opacity: 1, y: 0, x: 0, rotation: 0 }, t - W, 0.6);
+      const dl = Math.max(koniec - t - 0.6, 0.5);
+      ruch(sel, { scale: 1 }, { scale: 1.035, y: -8 }, t + 0.6, dl, "sine.inOut");
+    };
+    const pop = (sel, t) => ruch(sel, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }, t - W, 0.4, "back.out(1.8)");
+    const rysuj = (sel, t, d = 0.4) => tl.to(sel, { strokeDashoffset: 0, duration: d, ease: e15("power1.inOut", d) }, t - W);
+
+    const sceny = [["#sA", {{t:12.96}}, {{t:45.55}}], ["#sB", {{t:45.55}}, {{t:1019.62}}],
+                   ["#sD", {{t:1019.62}}, {{t:1079.07}}], ["#sE", {{t:1079.07}}, {{t:2011.93}}], ["#sF", {{t:2011.93}}, null]];
+    for (const [id, od, doo] of sceny) { tl.set(id, { opacity: 1 }, od); if (doo !== null) tl.set(id, { opacity: 0 }, doo); }
+
+    // A — cały kadr; kółka na twarzach; na „przejdzie" podział ekranu
+    ruch("#druk", { scale: 1.06 }, { scale: 1 }, 0, 1.0, "power2.out");
+    rysuj("#kL ellipse", {{t:13.52}}, 0.35);
+    rysuj("#kE ellipse", {{t:14.08}}, 0.35);
+    const tPodzial = {{t:14.79}};
+    tl.to("#warstwa", { clipPath: "inset(0 0 50% 0)", duration: 0.5, ease: e15("power3.inOut", 0.5) }, tPodzial - 0.1);
+    tl.to("#druk", { y: -390, rotation: 1.5, duration: 0.5, ease: e15("power3.inOut", 0.5) }, tPodzial - 0.1);
+    tl.set("#brzeg", { opacity: 1 }, tPodzial + 0.4);
+    tl.to("#cien", { opacity: 1, duration: 0.3 }, tPodzial + 0.3);
+    tl.to("#druk", { scale: 1.04, duration: {{t:45.55}} - tPodzial - 0.5, ease: e15("sine.inOut", {{t:45.55}} - tPodzial - 0.5) }, tPodzial + 0.5);
+
+    // B — 2. miejsca, napastnicy
+    wejdz("#ewa", {{t:45.63}}, {{t:86.89}}, 0);
+    wejdz("#lewy", {{t:46.21}}, {{t:86.89}}, 0);
+    pop("#eE", {{t:47.12}}); pop("#eL", {{t:47.32}});
+    tl.set("#eE1", { display: "none" }, {{t:68.89}} - W); tl.set("#eE2", { display: "inline" }, {{t:68.89}} - W);
+    tl.set("#eL1", { display: "none" }, {{t:68.89}} - W); tl.set("#eL2", { display: "inline" }, {{t:68.89}} - W);
+    pop("#eE", {{t:68.89}}); pop("#eL", {{t:68.89}} + 0.07);
+
+    // C — „przed nimi tylko absolutne gwiazdy": Polacy cofają się w tło i ciemnieją,
+    // na „Messi" i „Alexia Putellas" wjeżdżają zwycięzcy
+    ruch("#tylL", { scale: 1, y: 0, filter: "brightness(1)" }, { scale: 0.84, y: -70, filter: "brightness(0.42)" }, {{t:84.41}} - W, 0.8, "power2.inOut");
+    tl.to(["#eE", "#eL"], { opacity: 0, duration: 0.3, ease: e15("power1.out", 0.3) }, {{t:84.41}});
+    wejdz("#messi", {{t:86.89}}, {{t:89.89}}, 140);
+    wejdz("#alexia", {{t:88.81}}, {{t:89.89}}, -140);
+
+    // D — odejścia z Barcelony (bez podpisów)
+    pop("#hBarca", {{t:1019.68}});
+    wejdz("#alexia2", {{t:1021.12}}, {{t:1029.10}}, 0);
+    wejdz("#messi2", {{t:1022.00}}, {{t:1029.10}}, 0);
+    tl.to("#messi2", { x: -50, duration: 0.6, ease: e15("power2.inOut", 0.6) }, {{t:1022.65}});
+    tl.to("#alexia2", { x: 50, duration: 0.6, ease: e15("power2.inOut", 0.6) }, {{t:1022.65}});
+    rysuj("#nPSG", {{t:1026.56}}, 0.35); pop("#hPSG", {{t:1026.72}});
+    rysuj("#nLCL", {{t:1027.95}}, 0.35); pop("#hLCL", {{t:1028.06}});
+
+    // E — ciemna scena, głowa w głowę i puchary pod głowami
+    tl.to("#ciemno", { opacity: 1, duration: 0.3, ease: e15("power1.out", 0.3) }, {{t:1079.07}});
+    pop("#gMessi", {{t:1079.39}}); pop("#gAlexia", {{t:1079.39}} + 0.2);
+    tl.to(["#gMessi", "#gAlexia"], { y: -6, duration: 8, ease: e15("sine.inOut", 8) }, {{t:1080.0}});
+    wejdz("#copa", {{t:1084.49}}, {{t:1088.42}}, 0);
+    wejdz("#ln", {{t:1087.61}}, {{t:1088.42}}, 0);
+    tl.set("#ciemno", { opacity: 0 }, {{t:2011.93}});
+
+    window.__timelines["{{id}}"] = tl;
+  </script>
+</template>

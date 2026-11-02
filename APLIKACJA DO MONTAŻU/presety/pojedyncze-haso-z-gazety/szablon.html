@@ -1,0 +1,146 @@
+<!-- STYL: POJEDYNCZE HASŁO Z GAZETY. Gotowy szablon przebitki (1.11).
+     Wzór: Pinterest pin 926897167079011015, 0,0–3,0 s, 720×1280 30 kl/s.
+     Co ~0,11 s inna strona tej samej pomiętej kartki (10 stron, 7 krojów jak we wzorze), a JEDNO słowo stoi
+     zawsze w tym samym miejscu: żółty marker 564 px szerokości, środek 540/788 px, słowo wypełnia marker.
+     Słowo jest w środku zdania: tekst po lewej i prawej ucięty krawędzią kadru, linie nad i pod nim
+     (nagłówek, ścieżka strony, gęsty akapit), coraz bardziej rozmyte pionowo z odległością od słowa.
+     Papier to prawdziwa kartka ze wzoru bez tekstu (assets/style/gazeta-slowo/papier.jpg, zgoda autora).
+     Przy montażu zmieniaj TYLKO blok USTAWIENIA. -->
+<template>
+  <style>
+    @font-face { font-family:"gz-bitter"; src:url("assets/style/gazeta-slowo/fonty/gz-bitter.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-asap"; src:url("assets/style/gazeta-slowo/fonty/gz-asap.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-quicksand"; src:url("assets/style/gazeta-slowo/fonty/gz-quicksand.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-oswald"; src:url("assets/style/gazeta-slowo/fonty/gz-oswald.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-nunito"; src:url("assets/style/gazeta-slowo/fonty/gz-nunito.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-fira"; src:url("assets/style/gazeta-slowo/fonty/gz-fira.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-fira-r"; src:url("assets/style/gazeta-slowo/fonty/gz-fira-r.ttf"); font-weight:100 1000; }
+    @font-face { font-family:"gz-montserrat"; src:url("assets/style/gazeta-slowo/fonty/gz-montserrat.ttf"); font-weight:100 1000; }
+    .g-root { position:absolute; inset:0; overflow:hidden; background:#e2e2de; }
+    .g-scena { position:absolute; left:0; top:0; width:1080px; height:1920px; overflow:hidden; transform-origin:0 0; }
+    .g-papier { position:absolute; left:0; top:0; width:1080px; height:1920px; }
+    .g-strona { position:absolute; inset:0; visibility:hidden; }
+    .g-l { position:absolute; white-space:nowrap; line-height:1; mix-blend-mode:multiply; }
+    .g-marker { position:absolute; mix-blend-mode:multiply; }
+  </style>
+  <div id="root" class="g-root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute"><defs id="filtry"></defs></svg>
+    <div id="scena" class="g-scena">
+      <img class="g-papier" src="assets/style/gazeta-slowo/papier.jpg" alt="" />
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "broll";                 // "broll" (cały kadr) albo "division" (górna połowa)
+      const haslo = "SŁOWO";                 // JEDNO słowo z wypowiedzi, pisownia jak w zdaniu (np. "Kontuzja", "milionów")
+      const kolor_markera = "#FCF579";       // żółty zakreślacz ze wzoru (mnożony z papierem)
+      // tekst wokół słowa (po polsku, w temacie filmu); każda strona bierze inne kawałki
+      const przed = ["sposób, aby", "co pozwala", "nowy plan, który", "a wszystko to", "pierwszy raz, gdy",
+                     "właśnie dlatego", "kluczem jest", "trener mówi o", "w tym sezonie", "za każdym razem"];
+      const po = ["zespołu i całego klubu", "w każdym meczu sezonu", "dla młodych zawodników", "na najwyższym poziomie",
+                  "bez względu na wynik", "w nowej rzeczywistości", "od pierwszej minuty", "z myślą o przyszłości",
+                  "na boisku i poza nim", "wśród kibiców i ekspertów"];
+      const naglowki = ["Wielkie zmiany w klubie", "Nowy rozdział", "Sukces w praktyce", "Kulisy sezonu", "Analiza tygodnia",
+                        "Droga na szczyt", "Ludzie i liczby", "Taktyka od kuchni", "Przyszłość futbolu", "Rok przełomu"];
+      const meta = ["Sport / Piłka / Start", "Wiadomości / Sport", "Strona główna / Sport", "Felieton / Liga", "Raport / Sport"];
+      const akapit = "W ostatnich latach coraz więcej klubów stawia na młodych zawodników z własnej akademii, a eksperci podkreślają, że o wyniku decydują detale, cierpliwość i dobrze przygotowany plan. Kibice od miesięcy czekali na zmiany, które w końcu przyniosły pierwsze efekty na boisku. Trener zwraca uwagę na rolę doświadczenia w szatni oraz na to, jak ważna jest regularność w treningu i w meczach. Nowe przepisy mogą zmienić sposób, w jaki zespoły budują swoje kadry przed sezonem, a według analityków to dopiero początek dłuższego procesu, który potrwa kilka lat. ";
+      // ===========================================
+
+      const root = document.getElementById("root");
+      const scena = root.querySelector("#scena"), defs = root.querySelector("#filtry");
+      const STRONY = [{"f":"gz-bitter","w":700,"bf":"gz-bitter","bw":700,"cw":700,"ref":151.9,"cap":0.692,"base":0.835,"bbase":0.835,"kol":false,"adv":{" ":18.0,"!":32.0,"\"":43.0,"#":67.0,"$":61.0,"%":87.0,"&":68.0,"'":25.0,"(":31.0,")":31.0,"*":46.0,"+":55.0,",":25.0,"-":45.0,".":24.0,"/":34.0,"0":64.0,"1":43.0,"2":56.0,"3":57.0,"4":61.0,"5":54.0,"6":59.0,"7":54.0,"8":61.0,"9":59.0,":":24.0,";":25.0,"<":55.0,"=":54.0,">":54.0,"?":44.0,"@":87.0,"A":73.0,"B":65.0,"C":63.0,"D":71.0,"E":61.0,"F":57.0,"G":72.0,"H":80.0,"I":37.0,"J":35.0,"K":72.0,"L":56.0,"M":88.0,"N":77.0,"O":73.0,"P":61.0,"Q":73.0,"R":67.0,"S":60.0,"T":61.0,"U":74.0,"V":72.0,"W":103.0,"X":72.0,"Y":66.0,"Z":62.0,"[":35.0,"\\":35.0,"]":35.0,"^":54.0,"_":49.0,"`":35.0,"a":56.0,"b":59.0,"c":52.0,"d":60.0,"e":55.0,"f":37.0,"g":57.0,"h":64.0,"i":32.0,"j":29.0,"k":60.0,"l":31.0,"m":95.0,"n":65.0,"o":58.0,"p":61.0,"q":60.0,"r":47.0,"s":49.0,"t":40.0,"u":62.0,"v":55.0,"w":84.0,"x":57.0,"y":57.0,"z":50.0,"{":36.0,"|":31.0,"}":36.0,"~":59.0,"ą":56.0,"ć":52.0,"ę":55.0,"ł":37.0,"ń":65.0,"ó":58.0,"ś":49.0,"ź":50.0,"ż":50.0,"Ą":72.0,"Ć":63.0,"Ę":61.0,"Ł":58.0,"Ń":77.0,"Ó":73.0,"Ś":60.0,"Ź":62.0,"Ż":62.0,"–":60.0,"—":85.0,"„":41.0,"”":41.0,"’":23.0,"…":74.0,"é":55.0,"ü":62.0,"ö":58.0,"ä":56.0,"É":61.0,"Ü":74.0,"Ö":73.0,"Ä":73.0},"linie":[{"y":1344,"s":1,"w":700,"typ":"t"},{"y":1545,"s":1,"w":700,"typ":"t"},{"y":1725,"s":1,"w":700,"typ":"t"},{"y":1890,"s":1,"w":700,"typ":"t"}]},{"f":"gz-asap","w":600,"bf":"gz-asap","bw":500,"cw":500,"ref":162.7,"cap":0.7,"base":0.861,"bbase":0.861,"kol":false,"adv":{" ":24.0,"!":29.0,"\"":37.0,"#":53.0,"$":49.0,"%":70.0,"&":63.0,"'":19.0,"(":30.0,")":30.0,"*":37.0,"+":55.0,",":21.0,"-":32.0,".":19.0,"/":42.0,"0":54.0,"1":54.0,"2":54.0,"3":54.0,"4":54.0,"5":54.0,"6":54.0,"7":54.0,"8":54.0,"9":54.0,":":19.0,";":21.0,"<":56.0,"=":55.0,">":56.0,"?":45.0,"@":97.0,"A":63.0,"B":60.0,"C":62.0,"D":70.0,"E":55.0,"F":51.0,"G":68.0,"H":74.0,"I":28.0,"J":40.0,"K":58.0,"L":49.0,"M":85.0,"N":72.0,"O":73.0,"P":57.0,"Q":73.0,"R":62.0,"S":49.0,"T":55.0,"U":71.0,"V":63.0,"W":92.0,"X":61.0,"Y":57.0,"Z":59.0,"[":29.0,"\\":42.0,"]":29.0,"^":45.0,"_":54.0,"`":18.0,"a":54.0,"b":57.0,"c":49.0,"d":57.0,"e":54.0,"f":33.0,"g":54.0,"h":57.0,"i":27.0,"j":28.0,"k":52.0,"l":30.0,"m":85.0,"n":56.0,"o":58.0,"p":58.0,"q":57.0,"r":37.0,"s":41.0,"t":34.0,"u":55.0,"v":48.0,"w":75.0,"x":48.0,"y":48.0,"z":49.0,"{":27.0,"|":26.0,"}":27.0,"~":56.0,"ą":54.0,"ć":49.0,"ę":54.0,"ł":30.0,"ń":56.0,"ó":58.0,"ś":41.0,"ź":49.0,"ż":49.0,"Ą":62.0,"Ć":62.0,"Ę":55.0,"Ł":49.0,"Ń":72.0,"Ó":73.0,"Ś":49.0,"Ź":59.0,"Ż":59.0,"–":50.0,"—":100.0,"„":39.0,"”":39.0,"’":21.0,"…":61.0,"é":54.0,"ü":55.0,"ö":58.0,"ä":54.0,"É":55.0,"Ü":71.0,"Ö":73.0,"Ä":63.0},"linie":[{"y":150,"s":1.0,"w":700,"typ":"n"},{"y":990,"s":0.95,"w":500,"typ":"t"},{"y":1200,"s":0.95,"w":500,"typ":"t"},{"y":1395,"s":0.95,"w":500,"typ":"t"},{"y":1620,"s":0.95,"w":500,"typ":"t"},{"y":1830,"s":0.95,"w":500,"typ":"t"}]},{"f":"gz-quicksand","w":600,"bf":"gz-quicksand","bw":500,"cw":600,"ref":148.6,"cap":0.7,"base":0.875,"bbase":0.875,"kol":false,"adv":{" ":28.0,"!":23.0,"\"":41.0,"#":68.0,"$":58.0,"%":80.0,"&":70.0,"'":21.0,"(":36.0,")":36.0,"*":35.0,"+":57.0,",":24.0,"-":39.0,".":23.0,"/":55.0,"0":61.0,"1":38.0,"2":57.0,"3":53.0,"4":57.0,"5":56.0,"6":54.0,"7":55.0,"8":55.0,"9":56.0,":":24.0,";":26.0,"<":53.0,"=":59.0,">":52.0,"?":51.0,"@":97.0,"A":65.0,"B":65.0,"C":64.0,"D":71.0,"E":57.0,"F":56.0,"G":69.0,"H":72.0,"I":26.0,"J":55.0,"K":66.0,"L":55.0,"M":82.0,"N":73.0,"O":76.0,"P":60.0,"Q":76.0,"R":68.0,"S":58.0,"T":62.0,"U":71.0,"V":67.0,"W":95.0,"X":63.0,"Y":59.0,"Z":65.0,"[":41.0,"\\":55.0,"]":40.0,"^":58.0,"_":69.0,"`":25.0,"a":62.0,"b":62.0,"c":52.0,"d":62.0,"e":58.0,"f":41.0,"g":63.0,"h":58.0,"i":23.0,"j":27.0,"k":56.0,"l":26.0,"m":92.0,"n":59.0,"o":61.0,"p":62.0,"q":62.0,"r":42.0,"s":48.0,"t":39.0,"u":58.0,"v":55.0,"w":76.0,"x":48.0,"y":58.0,"z":48.0,"{":40.0,"|":24.0,"}":41.0,"~":52.0,"ą":62.0,"ć":52.0,"ę":58.0,"ł":26.0,"ń":59.0,"ó":61.0,"ś":48.0,"ź":48.0,"ż":48.0,"Ą":65.0,"Ć":63.0,"Ę":57.0,"Ł":61.0,"Ń":73.0,"Ó":76.0,"Ś":58.0,"Ź":65.0,"Ż":65.0,"–":51.0,"—":87.0,"„":39.0,"”":41.0,"’":24.0,"…":61.0,"é":58.0,"ü":58.0,"ö":61.0,"ä":62.0,"É":57.0,"Ü":71.0,"Ö":76.0,"Ä":65.0},"linie":[{"y":480,"s":0.75,"w":500,"typ":"m"},{"y":1296,"s":0.8,"w":500,"typ":"t"},{"y":1470,"s":0.8,"w":500,"typ":"t"},{"y":1635,"s":0.8,"w":500,"typ":"t"},{"y":1800,"s":0.8,"w":500,"typ":"t"}]},{"f":"gz-oswald","w":600,"bf":"gz-oswald","bw":300,"cw":300,"ref":181.8,"cap":0.81,"base":0.952,"bbase":0.952,"kol":false,"adv":{" ":25.0,"!":26.0,"\"":34.0,"#":51.0,"$":48.0,"%":98.0,"&":58.0,"'":16.0,"(":33.0,")":31.0,"*":42.0,"+":45.0,",":23.0,"-":31.0,".":24.0,"/":41.0,"0":54.0,"1":38.0,"2":50.0,"3":50.0,"4":52.0,"5":50.0,"6":52.0,"7":43.0,"8":51.0,"9":53.0,":":26.0,";":28.0,"<":39.0,"=":43.0,">":39.0,"?":48.0,"@":95.0,"A":54.0,"B":57.0,"C":55.0,"D":57.0,"E":44.0,"F":42.0,"G":57.0,"H":60.0,"I":28.0,"J":34.0,"K":56.0,"L":43.0,"M":70.0,"N":55.0,"O":58.0,"P":54.0,"Q":58.0,"R":58.0,"S":51.0,"T":43.0,"U":57.0,"V":52.0,"W":70.0,"X":51.0,"Y":49.0,"Z":43.0,"[":33.0,"\\":41.0,"]":31.0,"^":47.0,"_":36.0,"`":30.0,"a":45.0,"b":49.0,"c":46.0,"d":49.0,"e":46.0,"f":32.0,"g":49.0,"h":49.0,"i":25.0,"j":26.0,"k":50.0,"l":26.0,"m":74.0,"n":49.0,"o":47.0,"p":49.0,"q":49.0,"r":37.0,"s":41.0,"t":35.0,"u":49.0,"v":41.0,"w":60.0,"x":43.0,"y":43.0,"z":38.0,"{":36.0,"|":26.0,"}":37.0,"~":47.0,"ą":45.0,"ć":46.0,"ę":46.0,"ł":33.0,"ń":49.0,"ó":47.0,"ś":41.0,"ź":38.0,"ż":38.0,"Ą":54.0,"Ć":55.0,"Ę":44.0,"Ł":44.0,"Ń":55.0,"Ó":58.0,"Ś":51.0,"Ź":43.0,"Ż":43.0,"–":55.0,"—":104.0,"„":38.0,"”":38.0,"’":20.0,"…":64.0,"é":46.0,"ü":49.0,"ö":47.0,"ä":45.0,"É":44.0,"Ü":57.0,"Ö":58.0,"Ä":54.0},"linie":[{"y":30,"s":1.1,"w":700,"typ":"n"},{"y":1065,"s":1,"w":300,"typ":"t"},{"y":1365,"s":1,"w":300,"typ":"t"},{"y":1635,"s":1,"w":300,"typ":"t"},{"y":1890,"s":1,"w":300,"typ":"t"}]},{"f":"gz-nunito","w":700,"bf":"gz-nunito","bw":700,"cw":700,"ref":156.4,"cap":0.705,"base":0.829,"bbase":0.829,"kol":false,"adv":{" ":27.0,"!":25.0,"\"":45.0,"#":60.0,"$":60.0,"%":94.0,"&":73.0,"'":24.0,"(":35.0,")":35.0,"*":46.0,"+":60.0,",":25.0,"-":43.0,".":25.0,"/":31.0,"0":60.0,"1":60.0,"2":60.0,"3":60.0,"4":60.0,"5":60.0,"6":60.0,"7":60.0,"8":60.0,"9":60.0,":":25.0,";":25.0,"<":60.0,"=":60.0,">":60.0,"?":46.0,"@":94.0,"A":74.0,"B":69.0,"C":68.0,"D":76.0,"E":60.0,"F":57.0,"G":73.0,"H":77.0,"I":28.0,"J":35.0,"K":67.0,"L":57.0,"M":87.0,"N":75.0,"O":78.0,"P":66.0,"Q":78.0,"R":69.0,"S":63.0,"T":63.0,"U":74.0,"V":71.0,"W":111.0,"X":67.0,"Y":61.0,"Z":61.0,"[":36.0,"\\":31.0,"]":36.0,"^":60.0,"_":50.0,"`":38.0,"a":54.0,"b":59.0,"c":47.0,"d":60.0,"e":54.0,"f":37.0,"g":61.0,"h":58.0,"i":25.0,"j":26.0,"k":53.0,"l":32.0,"m":88.0,"n":58.0,"o":58.0,"p":59.0,"q":60.0,"r":39.0,"s":49.0,"t":38.0,"u":58.0,"v":53.0,"w":85.0,"x":55.0,"y":53.0,"z":48.0,"{":39.0,"|":29.0,"}":40.0,"~":60.0,"ą":54.0,"ć":47.0,"ę":54.0,"ł":32.0,"ń":58.0,"ó":58.0,"ś":49.0,"ź":48.0,"ż":48.0,"Ą":74.0,"Ć":67.0,"Ę":60.0,"Ł":57.0,"Ń":75.0,"Ó":78.0,"Ś":63.0,"Ź":61.0,"Ż":61.0,"–":50.0,"—":100.0,"„":44.0,"”":44.0,"’":25.0,"…":75.0,"é":54.0,"ü":58.0,"ö":58.0,"ä":54.0,"É":60.0,"Ü":74.0,"Ö":78.0,"Ä":75.0},"linie":[{"y":1350,"s":0.95,"w":700,"typ":"t"},{"y":1545,"s":0.95,"w":700,"typ":"t"},{"y":1725,"s":0.95,"w":700,"typ":"t"},{"y":1890,"s":0.95,"w":700,"typ":"t"}]},{"f":"gz-fira","w":600,"bf":"gz-fira-r","bw":400,"cw":400,"ref":160.0,"cap":0.692,"base":0.835,"bbase":0.835,"kol":false,"adv":{" ":24.0,"!":24.0,"\"":43.0,"#":55.0,"$":55.0,"%":85.0,"&":75.0,"'":23.0,"(":32.0,")":32.0,"*":45.0,"+":52.0,",":24.0,"-":41.0,".":24.0,"/":52.0,"0":58.0,"1":46.0,"2":51.0,"3":52.0,"4":56.0,"5":53.0,"6":56.0,"7":46.0,"8":57.0,"9":55.0,":":24.0,";":24.0,"<":51.0,"=":51.0,">":51.0,"?":48.0,"@":102.0,"A":59.0,"B":62.0,"C":57.0,"D":65.0,"E":53.0,"F":49.0,"G":64.0,"H":67.0,"I":29.0,"J":31.0,"K":62.0,"L":51.0,"M":78.0,"N":67.0,"O":69.0,"P":60.0,"Q":69.0,"R":61.0,"S":57.0,"T":53.0,"U":65.0,"V":57.0,"W":84.0,"X":57.0,"Y":58.0,"Z":54.0,"[":32.0,"\\":52.0,"]":32.0,"^":55.0,"_":52.0,"`":33.0,"a":55.0,"b":60.0,"c":48.0,"d":60.0,"e":55.0,"f":35.0,"g":54.0,"h":58.0,"i":28.0,"j":28.0,"k":54.0,"l":30.0,"m":85.0,"n":58.0,"o":58.0,"p":60.0,"q":60.0,"r":40.0,"s":48.0,"t":38.0,"u":57.0,"v":51.0,"w":74.0,"x":51.0,"y":51.0,"z":45.0,"{":32.0,"|":38.0,"}":32.0,"~":51.0,"ą":55.0,"ć":48.0,"ę":55.0,"ł":35.0,"ń":58.0,"ó":58.0,"ś":48.0,"ź":45.0,"ż":45.0,"Ą":59.0,"Ć":57.0,"Ę":53.0,"Ł":54.0,"Ń":67.0,"Ó":69.0,"Ś":57.0,"Ź":54.0,"Ż":54.0,"–":52.0,"—":80.0,"„":44.0,"”":44.0,"’":24.0,"…":73.0,"é":55.0,"ü":57.0,"ö":58.0,"ä":55.0,"É":53.0,"Ü":65.0,"Ö":69.0,"Ä":59.0},"linie":[{"y":180,"s":1.1,"w":600,"typ":"n"},{"y":990,"s":0.95,"w":400,"typ":"t"},{"y":1200,"s":0.95,"w":400,"typ":"t"},{"y":1410,"s":0.95,"w":400,"typ":"t"},{"y":1635,"s":0.95,"w":400,"typ":"t"},{"y":1830,"s":0.95,"w":400,"typ":"t"}]},{"f":"gz-quicksand","w":700,"bf":"gz-quicksand","bw":500,"cw":700,"ref":146.8,"cap":0.7,"base":0.875,"bbase":0.875,"kol":true,"adv":{" ":28.0,"!":27.0,"\"":43.0,"#":70.0,"$":60.0,"%":82.0,"&":71.0,"'":21.0,"(":36.0,")":35.0,"*":36.0,"+":57.0,",":28.0,"-":40.0,".":25.0,"/":57.0,"0":61.0,"1":39.0,"2":57.0,"3":54.0,"4":59.0,"5":57.0,"6":56.0,"7":55.0,"8":55.0,"9":57.0,":":27.0,";":29.0,"<":52.0,"=":62.0,">":53.0,"?":53.0,"@":97.0,"A":64.0,"B":65.0,"C":63.0,"D":71.0,"E":57.0,"F":56.0,"G":70.0,"H":72.0,"I":27.0,"J":55.0,"K":65.0,"L":56.0,"M":82.0,"N":74.0,"O":76.0,"P":60.0,"Q":76.0,"R":68.0,"S":60.0,"T":63.0,"U":71.0,"V":68.0,"W":95.0,"X":66.0,"Y":60.0,"Z":65.0,"[":41.0,"\\":57.0,"]":41.0,"^":62.0,"_":70.0,"`":25.0,"a":63.0,"b":63.0,"c":52.0,"d":63.0,"e":59.0,"f":44.0,"g":64.0,"h":59.0,"i":23.0,"j":28.0,"k":57.0,"l":27.0,"m":93.0,"n":60.0,"o":62.0,"p":63.0,"q":63.0,"r":43.0,"s":48.0,"t":40.0,"u":59.0,"v":56.0,"w":77.0,"x":49.0,"y":59.0,"z":48.0,"{":41.0,"|":24.0,"}":40.0,"~":54.0,"ą":63.0,"ć":52.0,"ę":59.0,"ł":28.0,"ń":60.0,"ó":62.0,"ś":48.0,"ź":48.0,"ż":48.0,"Ą":65.0,"Ć":63.0,"Ę":57.0,"Ł":63.0,"Ń":74.0,"Ó":76.0,"Ś":60.0,"Ź":65.0,"Ż":65.0,"–":52.0,"—":89.0,"„":44.0,"”":46.0,"’":28.0,"…":63.0,"é":59.0,"ü":59.0,"ö":62.0,"ä":63.0,"É":57.0,"Ü":71.0,"Ö":76.0,"Ä":64.0},"linie":[{"y":300,"s":0.7,"w":500,"typ":"m"},{"y":600,"s":0.95,"w":700,"typ":"n0"},{"y":1095,"s":0.75,"w":500,"typ":"t"},{"y":1260,"s":0.75,"w":500,"typ":"t"},{"y":1425,"s":0.75,"w":500,"typ":"t"},{"y":1590,"s":0.75,"w":500,"typ":"t"},{"y":1755,"s":0.75,"w":500,"typ":"t"}]},{"f":"gz-oswald","w":600,"bf":"gz-oswald","bw":400,"cw":400,"ref":181.8,"cap":0.81,"base":0.952,"bbase":0.952,"kol":false,"adv":{" ":25.0,"!":26.0,"\"":34.0,"#":51.0,"$":48.0,"%":98.0,"&":58.0,"'":16.0,"(":33.0,")":31.0,"*":42.0,"+":45.0,",":23.0,"-":31.0,".":24.0,"/":41.0,"0":54.0,"1":38.0,"2":50.0,"3":50.0,"4":52.0,"5":50.0,"6":52.0,"7":43.0,"8":51.0,"9":53.0,":":26.0,";":28.0,"<":39.0,"=":43.0,">":39.0,"?":48.0,"@":95.0,"A":54.0,"B":57.0,"C":55.0,"D":57.0,"E":44.0,"F":42.0,"G":57.0,"H":60.0,"I":28.0,"J":34.0,"K":56.0,"L":43.0,"M":70.0,"N":55.0,"O":58.0,"P":54.0,"Q":58.0,"R":58.0,"S":51.0,"T":43.0,"U":57.0,"V":52.0,"W":70.0,"X":51.0,"Y":49.0,"Z":43.0,"[":33.0,"\\":41.0,"]":31.0,"^":47.0,"_":36.0,"`":30.0,"a":45.0,"b":49.0,"c":46.0,"d":49.0,"e":46.0,"f":32.0,"g":49.0,"h":49.0,"i":25.0,"j":26.0,"k":50.0,"l":26.0,"m":74.0,"n":49.0,"o":47.0,"p":49.0,"q":49.0,"r":37.0,"s":41.0,"t":35.0,"u":49.0,"v":41.0,"w":60.0,"x":43.0,"y":43.0,"z":38.0,"{":36.0,"|":26.0,"}":37.0,"~":47.0,"ą":45.0,"ć":46.0,"ę":46.0,"ł":33.0,"ń":49.0,"ó":47.0,"ś":41.0,"ź":38.0,"ż":38.0,"Ą":54.0,"Ć":55.0,"Ę":44.0,"Ł":44.0,"Ń":55.0,"Ó":58.0,"Ś":51.0,"Ź":43.0,"Ż":43.0,"–":55.0,"—":104.0,"„":38.0,"”":38.0,"’":20.0,"…":64.0,"é":46.0,"ü":49.0,"ö":47.0,"ä":45.0,"É":44.0,"Ü":57.0,"Ö":58.0,"Ä":54.0},"linie":[{"y":315,"s":1.1,"w":700,"typ":"n"},{"y":1080,"s":1,"w":400,"typ":"t"},{"y":1350,"s":1,"w":400,"typ":"t"},{"y":1635,"s":1,"w":400,"typ":"t"},{"y":1890,"s":1,"w":400,"typ":"t"}]},{"f":"gz-montserrat","w":600,"bf":"gz-montserrat","bw":600,"cw":600,"ref":140.8,"cap":0.7,"base":0.859,"bbase":0.859,"kol":false,"adv":{" ":28.0,"!":28.0,"\"":41.0,"#":71.0,"$":63.0,"%":86.0,"&":71.0,"'":22.0,"(":35.0,")":35.0,"*":42.0,"+":59.0,",":24.0,"-":39.0,".":24.0,"/":37.0,"0":67.0,"1":38.0,"2":58.0,"3":58.0,"4":68.0,"5":58.0,"6":63.0,"7":61.0,"8":65.0,"9":63.0,":":24.0,";":24.0,"<":59.0,"=":59.0,">":59.0,"?":58.0,"@":103.0,"A":75.0,"B":76.0,"C":72.0,"D":83.0,"E":67.0,"F":64.0,"G":77.0,"H":81.0,"I":32.0,"J":53.0,"K":73.0,"L":60.0,"M":96.0,"N":81.0,"O":84.0,"P":73.0,"Q":84.0,"R":73.0,"S":63.0,"T":60.0,"U":79.0,"V":73.0,"W":114.0,"X":69.0,"Y":66.0,"Z":66.0,"[":35.0,"\\":37.0,"]":35.0,"^":59.0,"_":50.0,"`":60.0,"a":61.0,"b":69.0,"c":58.0,"d":69.0,"e":62.0,"f":37.0,"g":69.0,"h":69.0,"i":29.0,"j":30.0,"k":64.0,"l":29.0,"m":105.0,"n":69.0,"o":65.0,"p":69.0,"q":69.0,"r":42.0,"s":52.0,"t":42.0,"u":68.0,"v":58.0,"w":92.0,"x":57.0,"y":58.0,"z":53.0,"{":37.0,"|":30.0,"}":37.0,"~":59.0,"ą":61.0,"ć":58.0,"ę":62.0,"ł":29.0,"ń":69.0,"ó":65.0,"ś":52.0,"ź":53.0,"ż":53.0,"Ą":75.0,"Ć":72.0,"Ę":67.0,"Ł":60.0,"Ń":81.0,"Ó":84.0,"Ś":63.0,"Ź":66.0,"Ż":66.0,"–":50.0,"—":100.0,"„":46.0,"”":46.0,"’":24.0,"…":74.0,"é":62.0,"ü":68.0,"ö":65.0,"ä":61.0,"É":67.0,"Ü":79.0,"Ö":84.0,"Ä":75.0},"linie":[{"y":480,"s":0.8,"w":600,"typ":"m"},{"y":990,"s":1,"w":700,"typ":"t"},{"y":1290,"s":0.8,"w":600,"typ":"t"},{"y":1470,"s":0.8,"w":600,"typ":"t"},{"y":1635,"s":0.8,"w":600,"typ":"t"},{"y":1800,"s":0.8,"w":600,"typ":"t"}]},{"f":"gz-nunito","w":700,"bf":"gz-nunito","bw":700,"cw":700,"ref":156.4,"cap":0.705,"base":0.829,"bbase":0.829,"kol":false,"adv":{" ":27.0,"!":25.0,"\"":45.0,"#":60.0,"$":60.0,"%":94.0,"&":73.0,"'":24.0,"(":35.0,")":35.0,"*":46.0,"+":60.0,",":25.0,"-":43.0,".":25.0,"/":31.0,"0":60.0,"1":60.0,"2":60.0,"3":60.0,"4":60.0,"5":60.0,"6":60.0,"7":60.0,"8":60.0,"9":60.0,":":25.0,";":25.0,"<":60.0,"=":60.0,">":60.0,"?":46.0,"@":94.0,"A":74.0,"B":69.0,"C":68.0,"D":76.0,"E":60.0,"F":57.0,"G":73.0,"H":77.0,"I":28.0,"J":35.0,"K":67.0,"L":57.0,"M":87.0,"N":75.0,"O":78.0,"P":66.0,"Q":78.0,"R":69.0,"S":63.0,"T":63.0,"U":74.0,"V":71.0,"W":111.0,"X":67.0,"Y":61.0,"Z":61.0,"[":36.0,"\\":31.0,"]":36.0,"^":60.0,"_":50.0,"`":38.0,"a":54.0,"b":59.0,"c":47.0,"d":60.0,"e":54.0,"f":37.0,"g":61.0,"h":58.0,"i":25.0,"j":26.0,"k":53.0,"l":32.0,"m":88.0,"n":58.0,"o":58.0,"p":59.0,"q":60.0,"r":39.0,"s":49.0,"t":38.0,"u":58.0,"v":53.0,"w":85.0,"x":55.0,"y":53.0,"z":48.0,"{":39.0,"|":29.0,"}":40.0,"~":60.0,"ą":54.0,"ć":47.0,"ę":54.0,"ł":32.0,"ń":58.0,"ó":58.0,"ś":49.0,"ź":48.0,"ż":48.0,"Ą":74.0,"Ć":67.0,"Ę":60.0,"Ł":57.0,"Ń":75.0,"Ó":78.0,"Ś":63.0,"Ź":61.0,"Ż":61.0,"–":50.0,"—":100.0,"„":44.0,"”":44.0,"’":25.0,"…":75.0,"é":54.0,"ü":58.0,"ö":58.0,"ä":54.0,"É":60.0,"Ü":74.0,"Ö":78.0,"Ä":75.0},"linie":[{"y":1335,"s":0.9,"w":700,"typ":"t"},{"y":1530,"s":0.9,"w":700,"typ":"t"},{"y":1710,"s":0.9,"w":700,"typ":"t"},{"y":1890,"s":0.9,"w":700,"typ":"t"}]}];
+      const MX = 540, MY = 788, MSZER = 564, PAD = 42;     // marker ze wzoru (kadr 1080)
+      if (uklad === "division") {
+        scena.style.transform = "translateY(-308px)";     // słowo w środku górnej połowy
+        root.style.clipPath = "inset(0 0 50% 0)";
+      }
+      // rozmycie: tym mocniejsze, im dalej od słowa; pod słowem pionowe smugi jak we wzorze
+      const filtry = {};
+      const filtr = (sx, sy) => {
+        const k = sx.toFixed(1) + "_" + sy.toFixed(1);
+        if (!filtry[k]) {
+          const id = "gb" + Object.keys(filtry).length + "-{{id}}";
+          const f = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+          f.setAttribute("id", id); f.setAttribute("x", "-20%"); f.setAttribute("y", "-60%");
+          f.setAttribute("width", "140%"); f.setAttribute("height", "220%");
+          const g = document.createElementNS("http://www.w3.org/2000/svg", "feGaussianBlur");
+          g.setAttribute("stdDeviation", sx.toFixed(1) + " " + sy.toFixed(1));
+          f.appendChild(g); defs.appendChild(f); filtry[k] = id;
+        }
+        return "url(#" + filtry[k] + ")";
+      };
+      const rozmycie = (y) => {
+        const d = y - MY;
+        if (d > 0) { const sy = Math.min(18, Math.max(0.6, (d - 120) / 38)); return filtr(0.5 + sy * 0.12, sy); }
+        const sy = Math.min(10, Math.max(0.4, (-d - 120) / 70)); return filtr(sy * 0.75, sy);
+      };
+      const szer = (s, txt) => { let w = 0; for (const c of txt) w += (s.adv[c] !== undefined ? s.adv[c] : s.adv["n"]); return w / 100; };
+      const linia = (strona, txt, rodz, wag, fs, base, x, yc, kolor, filtrCss) => {
+        const el = document.createElement("div");
+        el.className = "g-l"; el.textContent = txt;
+        el.style.fontFamily = rodz; el.style.fontWeight = wag; el.style.fontSize = fs.toFixed(1) + "px";
+        el.style.color = kolor; el.style.left = x.toFixed(1) + "px";
+        // yc = środek małych liter; linia bazowa ok. 0,26 em pod nim
+        el.style.top = (yc + 0.26 * fs - base * fs).toFixed(1) + "px";
+        if (filtrCss) el.style.filter = filtrCss;
+        strona.appendChild(el); return el;
+      };
+      let poz = 0;
+      const kawalek = (n) => { const a = akapit + akapit; const t = a.substr(poz % akapit.length, n); poz += n + 7; return t; };
+      const strony = STRONY.map((s, i) => {
+        const el = document.createElement("div"); el.className = "g-strona"; scena.appendChild(el);
+        // słowo wypełnia marker jak „Create” we wzorze; długie słowo: mniejsze litery i szerszy marker (max kadr)
+        const w100 = szer(s, haslo);
+        let fs = Math.min(s.ref * 1.15, 480 / w100);
+        fs = Math.max(fs, s.ref * 0.72);
+        let mszer = Math.max(MSZER, w100 * fs + 2 * PAD);
+        if (mszer > 1040) { fs = (1040 - 2 * PAD) / w100; mszer = 1040; }
+        const cap = s.cap * fs, mwys = Math.max(1.83 * cap, 0.95 * 1.83 * s.cap * s.ref);
+        const mlewo = s.kol ? 258 : MX - mszer / 2;
+        const m = document.createElement("div"); m.className = "g-marker";
+        Object.assign(m.style, { left: mlewo + "px", top: (MY - mwys / 2) + "px", width: mszer + "px", height: mwys + "px", background: kolor_markera });
+        el.appendChild(m);
+        const sw = w100 * fs, bs = MY + cap / 2;            // linia bazowa słowa
+        const sl = linia(el, haslo, s.f, s.w, fs, s.base, mlewo + (mszer - sw) / 2, 0, "#151515", null);
+        sl.style.top = (bs - s.base * fs).toFixed(1) + "px";
+        // ta sama linia: tekst przed (ucięty z lewej) i po (ucięty z prawej)
+        const fsr = s.ref, gap = 0.33 * fsr;
+        if (!s.kol) {
+          const p = przed[i % przed.length];
+          const e = linia(el, p, s.bf, s.cw, fsr, s.bbase, 0, 0, "#1d1d1d", null);
+          e.style.left = "auto"; e.style.right = (1080 - mlewo + gap).toFixed(1) + "px";
+          e.style.top = (bs - s.bbase * fsr).toFixed(1) + "px";
+        }
+        const e2 = linia(el, po[i % po.length], s.bf, s.cw, fsr, s.bbase, mlewo + mszer + gap, 0, "#1d1d1d", null);
+        e2.style.top = (bs - s.bbase * fsr).toFixed(1) + "px";
+        // linie nad i pod słowem
+        s.linie.forEach((L, j) => {
+          const fsl = fsr * L.s;
+          const x = s.kol ? 258 : -((i * 37 + j * 53) % 110) - 20;
+          const txt = L.typ === "n" || L.typ === "n0" ? naglowki[(i + j) % naglowki.length]
+                    : L.typ === "m" ? meta[(i + j) % meta.length] : kawalek(60);
+          const rodz = L.typ === "t" ? s.bf : s.f;
+          const kolor = L.typ === "m" ? "#5a5a5a" : (L.w <= 400 ? "#3a3a3a" : "#262626");
+          linia(el, txt, rodz, L.w, fsl, (rodz === s.f ? s.base : s.bbase), x, L.y, kolor, rozmycie(L.y));
+        });
+        return el;
+      });
+
+      const tl = gsap.timeline({ paused: true });
+      const D = Math.max(KONIEC - START, 0.2), F = 1 / 30;
+      const RYTM = [4, 4, 3, 3, 4, 3, 3, 3, 3, 4];      // klatki na stronę, jak we wzorze
+      let t = 0, k = 0, prev = null;
+      while (t < D) {
+        const el = strony[k % strony.length];
+        if (prev) tl.set(prev, { visibility: "hidden" }, t);
+        tl.set(el, { visibility: "visible" }, t);
+        prev = el; t += RYTM[k % RYTM.length] * F; k++;
+      }
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

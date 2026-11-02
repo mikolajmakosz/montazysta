@@ -1,0 +1,320 @@
+# Montaż ze zlecenia aplikacji
+
+Uruchamia Cię „Aplikacja do montażu” (Claude Code bez okna, `claude -p`). Mikołaj
+**sam zdecydował**, co ma być w filmie: zaznaczył fragmenty transkrypcji i dla
+każdego wybrał typ, styl i materiały. Twoja praca to wykonać te decyzje
+w istniejącym pipelinie `rolka-tff`, a nie podejmować je od nowa.
+
+**Nikt nie odpowie na pytania.** Nie pytaj, tylko zrób najlepszą rozsądną wersję. To,
+czego nie dało się zrobić, opisz w raporcie (krok 6).
+
+## 0. Najpierw przeczytaj
+
+`INSTRUCTIONS` (w poleceniach niżej `$S`) to `ANIMATIONS/INSTRUCTIONS`. Pełna ścieżka
+jest w poleceniu, które dostałeś.
+
+- `INSTRUCTIONS/SKILL.md`: workflow montażu (to jest skill `rolka-tff`)
+- `INSTRUCTIONS/LEKCJE.md`: błędy, które już się zdarzyły
+- `INSTRUCTIONS/STYL.md` i `INSTRUCTIONS/styl.json`: styl napisów TFF
+- dla Division: `INSTRUCTIONS/STYLE/DIVISION/STYL.md` (tylko układ ekranu, bo animacje
+  bierzesz z inspiracji w zleceniu, a sam styl Division jest jeszcze w poprawkach)
+- zlecenie: ścieżka podana w poleceniu (`<projekt>/.montaz/zlecenie.json`)
+
+## 1. Zlecenie: co jest czym
+
+| Pole | Znaczenie |
+| --- | --- |
+| `notatka` | o czym jest film. Kontekst do tonu, grafik i animacji |
+| `klipy[]` | **kolejne części jednego filmu**, w podanej kolejności. `zrodlo` to surówka, `mapa` to gotowa mapa mowy (`mapa_mowy.py`), `przesuniecie` to stała dodawana do czasów klipu w planie |
+| `przebieg[]` | cały film po kolei: każdy kawałek tekstu z typem. To jest Twój scenariusz |
+| `segmenty[]` | szczegóły zaznaczonych fragmentów: inspiracje, media, grafiki, notatka |
+| `tryb` | `podglad` (pierwsza wersja) albo `poprawki` (zmiany według `uwagi`) |
+| `zmiany_od_ostatniej_tury[]` | w `poprawki`: lista tego, co Mikołaj zmienił od Twojej poprzedniej tury (segment, `co`: np. `preset: None → 'gazeta'`). **Każdą pozycję wprowadź** i w raporcie odhacz po kolei. Zmiana `preset` oznacza przebitkę do zbudowania od nowa według wzoru (krok 3) |
+| `materialy_folderu` | zdjęcia, wideo i dźwięki, które Mikołaj **wrzucił do folderu** projektu albo folderu nad nim (`foldery`), bez klipów z mową. Każdy plik: `plik` (oryginał), `kopia` (gotowa kopia w `MONTAZ_HF/assets/materialy/`, a dla JPEG XL czy HEIC już jako PNG), `rodzaj`, `wymiary`, `dlugosc`, `podglad` (miniatura zdjęcia albo arkusz 3×3 klatek wideo, czasy klatek w `klatki_czasy`, czytane wierszami). Zasady w kroku 4 |
+| `biblioteka_mediow[]` | pliki wrzucone do aplikacji (do konkretnych fragmentów trafiają przez `segment.media`) |
+| `wyciete_recznie[]` | słowa, które Mikołaj sam wyciął z gotowego montażu w aplikacji (`klip`, `od`/`do` w czasie klipu, `tekst`). Aplikacja zmieniła już `plan.json`. **Nie przywracaj ich**, także przy montażu od nowa |
+
+**Mapy mowy są gotowe. Nie transkrybuj ponownie.** Czasy słów w `przebieg` pochodzą
+z tych map, a czasy w planie są czasami klipu plus `przesuniecie` (konwencja z SKILL.md:
+klucz `przesuniecie` w segmencie planu).
+
+## 2. Typy fragmentów
+
+| Typ | Co zrobić |
+| --- | --- |
+| `ja` (także każdy niezaznaczony tekst) | **Sam Mikołaj na całym ekranie + napisy. Bez zdjęć, wycinanek i grafik**, także bez zdjęcia na klatce piersiowej z SKILL.md §5. Wyjątek tylko wtedy, gdy Mikołaj o to prosi: przypiął `media` do tego fragmentu albo napisał o tym w jego notatce. Rytm cięć i kadrów jak w SKILL.md §3 i §6 |
+| `division` | Segment planu z `"uklad": "division"`: nagranie w dolnej połowie, u góry animacja (przebitka z `"z": 2` i `clip-path: inset(0 0 50% 0)`). Napisy ze środkiem na szwie (`{"srodek_y_px": 960}` jako pierwszy element frazy w silniku `frazy`), czytelne na obu połówkach |
+| `broll` | Przebitka na cały kadr (`"z": 4`), głos leci pod spodem. **Na B-rollu nigdy nie widać Mikołaja**: także bez stylu animacji budujesz pełnoekranową animację ze zdjęć (sekcja 4), a nie zostawiasz nagrania „na później”. Napisy: zobacz „Pozycja napisów” niżej (w stylu `division` zostają, na środku kadru). W innych stylach słowa spod przebitki są w samej animacji, więc ich frazę usuń z napisów (SKILL.md §5b) |
+| `wytnij` | Nie wchodzi do filmu. Cięcie na granicy fragmentu mowy (nigdy w środku słowa) |
+| `wytnij` z `"auto": true` | Aplikacja oznaczyła to sama zaraz po transkrypcji: wcześniejsze podejścia do tego samego zdania i zająknięcia (zostaje ostatnie podejście, jak montuje Mikołaj). Traktuj jak zwykłe „Wytnij”. Jeśli przez to w filmie zostaje urwane zdanie, napisz o tym w raporcie |
+
+Pauzy dłuższe niż ~0,35 s wycinaj jak w SKILL.md §3, także w niezaznaczonym tekście.
+Format zawsze 1080×1920.
+
+**Napisy w stylu, który wybrał Mikołaj (`zlecenie.napisy`):** `styl` to `tff`, `division`
+albo `edytorski`; `silnik` to klucz planu (`"frazy"` albo `"frazy_edytorskie"`); `opis` mówi,
+skąd wziąć parametry, a `wzory` to plany rolek w tym stylu. Przeczytaj je i trzymaj się
+ich kroju, rozmiarów i kolorów, a pozycję dopasuj do swojego kadru. W trybie `poprawki`
+sprawdź, czy plan używa wybranego stylu, bo Mikołaj mógł go zmienić. Jeśli nie, przerób
+napisy na wybrany styl. Tekst jednej frazy (słowa i czasy) zostaje ten sam.
+
+**Pozycja napisów w stylu `division` (Bebas Neue), zależnie od typu fragmentu:**
+
+| Typ | Gdzie napis |
+| --- | --- |
+| `division` | na środku, na szwie (`{"srodek_y_px": 960}`) |
+| `broll` w stylu Gazeta | **niżej, pod zdjęciem** (`{"srodek_y_px": 1480}`), żeby napis nie zasłaniał twarzy |
+| `broll` | **też na środku** (`{"srodek_y_px": 960}`), nie na dole. Napisy zostają na przebitce, a animacja zostawia wolny pas na środku (hasła i grafiki nad nim albo pod nim) |
+| `ja` | na dole, nad pasem przyciemnienia (zasada 26) |
+
+Ustaw to jawnie w pierwszym elemencie każdej frazy, nie polegaj na domyślnym `styl.napis`.
+
+**Napisy: biały tekst z oryginalną poświatą Division** (`styl.napis.poswiata` =
+`"0 0 3px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8), 0 5px 24px rgba(0,0,0,.6)"`, jak w KANE VS LEWY). Na Division zostaje miękkie przyciemnienie nad
+szwem (`#cien` z `STYLE/DIVISION/STYL.md`), jak w KANE VS LEWY. **Zakazany jest długi, płaski, szary
+pas** w poprzek kadru pod napisem: na B-rollu i w szablonach napis leży wprost na animacji. **Na fragmentach w stylu „Instax na
+tablicy” napisy są jak na każdym B-rollu** (na środku); bez tekstu jest tylko sama tablica
+(żadnych karteczek z hasłami). Pełne zasady Mikołaja dla stylów:
+`STYLE ANIMACJI/ZASADY.md` (obok tej instrukcji). Przeczytaj je, gdy w zleceniu jest jakiś `preset`.
+
+Generator obsługuje Division per segment: `"uklad": "division"` w segmencie planu (domyślne
+wartości panelu są w `zbuduj_rolke.py → DIVISION`, plan może je nadpisać w `styl.division`).
+**Styl domyślny to Paper PNG.** Division i B-roll bez wybranego stylu mają w zleceniu
+`preset` „Paper PNG” z szablonem (`presety/paper-png/szablon.html`): wycięty z tła zawodnik
+w papierowej obwódce, wjeżdża od dołu, **bez czerwonego lassa i markera**. Wycinki przytnij do
+samej postaci: `python3 "<APLIKACJA>/presety/paper-png/przytnij.py" we.png wy.png`. Szablon
+sam wyśrodkuje postać i wypełni nią wolne miejsce.
+**Kadru dolnej połówki nie ustawiaj** (`zrodlo_y0`): generator sam wykrywa twarz w każdym
+ujęciu Division i stawia ją na środku dolnej połówki (Mikołaj: twarz w centrum, górę można
+uciąć). W logu budowy widać `segment N (Division): … zrodlo_y0 = …`. Ręczny kadr tylko na
+prośbę Mikołaja, z `"kadr_twarzy": false` w segmencie.
+
+## 3. Styl animacji (division, broll)
+
+**Gdy `segment.preset.szablon` istnieje, animacja jest już gotowa.** To przebitka zbudowana
+i sprawdzona klatka po klatce ze wzorem. Wtedy:
+
+1. Skopiuj szablon (narzędziem Read + Write) do `MONTAZ_HF/przebitki/<nazwa>.html`.
+2. Zmień **tylko** blok `USTAWIENIA` (opis pól jest na górze pliku):
+   - `const START = {{t:<od>}}, KONIEC = {{t:<do>}};`, czyli czasy nagrania z segmentu planu,
+     w formacie `{{t:22.24}}`, a nie zwykłe liczby;
+   - `uklad`: `"broll"` dla typu `broll`, `"division"` dla typu `division`;
+   - zdjęcia: ścieżki od `MONTAZ_HF` (`assets/materialy/…` z `kopia`, a pobrane skopiuj do
+     `MONTAZ_HF/assets/…`). Zawsze dobieraj je do treści fragmentu i notatki. **Tylko kolorowe zdjęcia
+     bez znaków wodnych i logo agencji** (obejrzyj każde, zanim go użyjesz);
+   - hasła i tekst: krótkie, z tego, co Mikołaj mówi w tym fragmencie (tytuł gazety np. „985 bramek”),
+     bez dopisków spoza filmu („Time for Football”, „edycja specjalna”);
+   - `twarz` / `kadr`: obejrzyj zdjęcie i ustaw tak, żeby kółko markerem objęło twarz.
+   - Tablica korkowa + kartki: `kadry` **tylko** z `python3 "<APLIKACJA>/presety/tablica-kartki/kadry.py" zdj1 zdj2 …`
+     (twarz na środku kartki). Ostrzeżenie skryptu = wymień zdjęcie. Na każdej kartce człowiek ma być
+     w całości widoczny przy zbliżeniu (snapshot w momencie zbliżenia na każdą kartkę).
+3. Ruchu kamery, faktur, światła, markerów ani układu **nie zmieniaj**.
+4. W planie przebitka z szablonu ma `"z": 2` (także B-roll). Wtedy napisy generatora (warstwa 3)
+   leżą na wierzchu, na środku kadru, zgodnie z tabelą „Pozycja napisów”. Nie dorabiaj napisów
+   w samej przebitce.
+5. Zrób snapshot w 3 momentach przebitki i sprawdź, czy zdjęcia się wczytały i twarz jest w kółku.
+
+**Wyjątek: styl „Migawki” (`presety/migawki`) nie kopiujesz ręcznie.** Przebitkę pisze skrypt,
+który też kadruje zdjęcia pod twarz (Apple Vision) i ustawia nametag nad głową:
+```
+python3 "<APLIKACJA>/presety/migawki/zbuduj.py" --projekt MONTAZ_HF --nazwa <nazwa> \
+    --uklad broll|division --podpis "<imię/ksywka>" --start <od> --koniec <do> \
+    [--glowne-od <czas słowa, na którym ma wejść główne zdjęcie>] \
+    --glowne <zdjęcie na zatrzymanie> <zdjęcie1> <zdjęcie2> … (6–10 zdjęć)
+```
+- Czasy w czasie nagrania, jak w planie. Wpis do `przebitki` skrypt wypisuje (`"z": 2`).
+- `--podpis`: krótko, jak mówi Mikołaj („Lewy”, „Kane”); długie nazwisko robi mały tag.
+- Zdjęcia: **jedna postać, twarz dobrze widoczna, najlepiej pionowe albo zbliżenia** (portrety,
+  cieszynki, konferencje), min. ok. 1000 px wysokości, kolorowe, bez znaków wodnych. Szukając,
+  dodawaj „portrait”/„close up”, Wikimedia Commons ma pionowe zdjęcia na wolnej licencji.
+  Zdjęcia poziome z meczu (mała twarz, kilku zawodników) skrypt odrzuci.
+- Przeczytaj ostrzeżenia skryptu. „POMINIĘTE” to zdjęcie, które psułoby efekt (twarz za duża,
+  za wysoko, za mała rozdzielczość): dobierz inne, aż zostanie min. 6 zdjęć do przeskoków.
+  „dwie podobne twarze”: obejrzyj kadr w `assets/migawki/<nazwa>/`, czy to właściwa osoba.
+- **Dawaj skryptowi oryginalne zdjęcia. Nie przerabiaj ich sam** (żadnych własnych kadrów 9:16
+  z rozmytym tłem, przycinania, powiększania): skrypt sam stawia twarz na środku i dobudowuje
+  brakujące tło gładko. Przerobione zdjęcie daje ostry prostokąt krzywo na tle (ESSAM 31.10,
+  Mikołaj: „zdjęcia muszą być zawsze w centrum”). Gdy zostaje za mało zdjęć, poszukaj innych
+  albo zostaw 3–4 (zdjęcia się zapętlają) i napisz o tym w raporcie.
+- Nie zmieniaj potem pliku przebitki ręcznie; przy zmianie zdjęć albo czasów uruchom skrypt
+  jeszcze raz. Snapshot: biała klatka na starcie, 2–3 przeskoki, główne zdjęcie.
+
+Bez szablonu (`szablon: null`) obowiązuje to, co niżej.
+
+**`segment.preset` to wzór do odtworzenia, nie luźny nastrój.** Mikołaj wybrał go, bo chce
+dokładnie taki efekt jak na wzorze: ta sama scena, materiały, ruch kamery, kolejność kroków
+i akcenty. Animacja „w podobnym klimacie” to błąd, a podmiana zdjęcia w starej przebitce
+też nie wystarczy. Dla każdego segmentu z `preset`, także w trybie `poprawki`, gdy preset się
+zmienił albo przebitka go jeszcze nie odtwarza:
+
+1. Przeczytaj cały `preset.opis` (kroki przebiegu, wygląd, akcenty) i otwórz narzędziem Read
+   **każdą** inspirację presetu: `klatki` (arkusz klatek wzoru, czytany wierszami, od lewej)
+   i każdy obraz (stopklatki od Mikołaja). Wzór wideo leży w `plik`, więc możesz z niego wyciągnąć
+   więcej klatek: `ffmpeg -ss … -i <plik> -frames:v 1 <projekt>/.montaz/narzedzia/wzor_N.jpg`.
+2. Wypisz w raporcie, z czego składa się wzór: tło i jego faktura, obiekty, światło i cienie,
+   ruch kamery krok po kroku, typografia, akcenty (marker, sznurki, pinezki).
+3. Zbuduj przebitkę **od nowa** według tej listy. Do treści dopasuj tylko zawartość (zdjęcia,
+   hasła z tego fragmentu). Ruch kamery robisz transformacją całej sceny (scale / translate /
+   rotate na kontenerze, ewentualnie `perspective`), tak jak na wzorze.
+4. Zrób snapshoty w tych samych fazach co klatki wzoru i porównaj je obok siebie. Jeśli
+   ktoś, kto zna wzór, nie rozpoznałby go od razu, poprawiaj dalej. W raporcie napisz, czym
+   Twoja wersja wciąż różni się od wzoru.
+
+Gdy preset i notatka segmentu się różnią, notatka mówi, **co** pokazać, a preset **jak**.
+
+- `segment.inspiracje[]` to inspiracje tylko tego fragmentu. Też otwórz każdą narzędziem Read.
+  Dla linków do wideo dostajesz `klatki`, czyli arkusz klatek z filmu. Inspiracje segmentu
+  są ważniejsze niż presetu.
+- Gdy link nie dał się pobrać (`status: "blad"`), masz tylko adres. Napisz to w raporcie,
+  nie zgaduj, co było pod linkiem.
+- Wzór techniczny przebitki: `INSTRUCTIONS/szablony/przebitka_przyklad.html` (czasy
+  `{{t:…}}`). Ruch płynny, bez drżenia, bez dodatkowych ozdobników, o które nikt nie prosił.
+
+## 4. Grafiki i materiały
+
+**Materiały Mikołaja to `segment.media` i `materialy_folderu`.** Mikołaj zwykle nie
+przypina plików do fragmentów, tylko wrzuca je do folderu i opisuje w notatce, co z nimi
+zrobić („klip z golem z folderu”, „te trzy zdjęcia”). Dlatego na początku pracy:
+
+1. Otwórz narzędziem Read **każdy** `podglad` z `materialy_folderu` (miniatury i arkusze
+   klatek), żeby wiedzieć, co jest na każdym pliku. Nazwy plików bywają przypadkowe.
+2. Dla każdego fragmentu dobierz pliki według jego `notatka`, `tekst` i `notatka` filmu.
+   Notatka mówi, który plik i jak (kolejność, „najpierw klip, potem zdjęcia”). Gdy notatka
+   o plikach nie mówi, a któryś pasuje do treści fragmentu, i tak go użyj, bo Mikołaj
+   wrzucił go po to.
+3. Gdy notatka wskazuje materiały z folderu („w folderze”, „załączyłem”, „moje zdjęcia”), to
+   jest ważniejsze niż ustawienie `grafiki`, także przy `tylko_szukaj`. Jeśli takich plików
+   nie ma, nie zastępuj ich po cichu znalezionymi w sieci: napisz w raporcie, czego zabrakło.
+4. Używaj każdego pliku raz, chyba że notatka mówi inaczej. Wiele fragmentów z tym samym
+   zdjęciem wygląda powtarzalnie (twarda zasada: „Zdjęcia w przebitkach” niżej).
+
+`segment.grafiki` mówi, co robić, gdy materiałów Mikołaja brakuje:
+- `tylko_moje`: tylko `segment.media` i `materialy_folderu`. Nic nie szukasz.
+- `moje_i_szukaj`: najpierw materiały Mikołaja, brakujące dociągasz.
+- `tylko_szukaj`: szukasz sam, ale materiały wskazane w notatce mają pierwszeństwo (punkt 3).
+
+Jak używać plików z folderu:
+- **Pracuj na `kopia`, nie na `plik`.** Aplikacja już ją zrobiła (w HTML-u przebitki:
+  `assets/materialy/<nazwa>`, jak inne pliki z `assets`). Nie kopiuj nic spoza projektu (`cp` z innego folderu
+  odrzuca filtr ścieżek) i nie zmieniaj, nie przenoś ani nie usuwaj oryginałów. Przycięte
+  fragmenty i wycinki zapisuj obok kopii w `MONTAZ_HF/assets/materialy/`. Gdy jakiś plik
+  nie ma `kopia`, czytaj oryginał ffmpeg-iem i zapisz wynik do tego katalogu.
+- Wideo: wybierz moment z arkusza klatek (`klatki_czasy`), w razie potrzeby obejrzyj więcej
+  klatek (`ffmpeg -ss … -frames:v 1`), i wytnij ffmpeg-iem fragment do H.264 bez dźwięku
+  (`-an`), co najmniej tak długi jak scena (LEKCJE §65). Kadruj w przebitce, nie przy cięciu
+  (LEKCJE §63). Wypalone napisy i naklejki obcego klipu schowaj kadrem albo przykryj.
+  Gdy dźwięk klipu ma być słyszalny, klip wchodzi jako segment (LEKCJE §64).
+- Wycinka postaci ze zdjęcia: `npx hyperframes@0.8.193 remove-background`, potem sprawdzenie
+  krawędzi jak niżej. Format PNG z przezroczystością obowiązuje wycinki. Zdjęcie użyte jako
+  zdjęcie (pełny kadr, ramka, mashup) może zostać JPG-iem.
+- W raporcie, przy każdym fragmencie, wypisz, których plików z folderu użyłeś. Wypisz też
+  pliki, których nie użyłeś nigdzie.
+
+Szukanie: Wikimedia Commons, oficjalne materiały klubów, związków i firm, a dla bieżących
+tematów (np. nowy zawodnik) artykuły portali sportowych. Pobrane pliki zapisuj w
+`MONTAZ_HF/assets/materialy/`, a źródło (adres strony) każdego pliku wpisz do raportu.
+
+**Grafika nie może być poucinana.** Cały obiekt mieści się w kadrze: sprawdź, czy
+nieprzezroczyste piksele nie dotykają krawędzi pliku. Gdy `segment.png` to `png`:
+plik PNG z kanałem alfa i przezroczystym tłem (sprawdź Pillow: tryb `RGBA` i
+przezroczyste rogi). Odrzuć grafikę, która tego nie spełnia, i szukaj dalej. Gdy
+`dowolne`: każdy format, ale nadal nieucięty.
+
+### Notatka do fragmentu = najwyższy priorytet (1.11)
+
+To, co Mikołaj wpisze w notatce do fragmentu, jest ważniejsze niż styl, zasady ogólne i Twoje pomysły.
+Konkretna rzecz w notatce to dokładnie ta rzecz. Przykład: „złota karta Bartka Nowaka w FIFIE” to obrazek
+karty z gry, a nie zdjęcie piłkarza. Takie karty są na fut.gg, futbin, futwiz i ea.com (ratings).
+`zbierz_zdjecia.py` z adresem strony gracza pobiera kartę.
+- Szukasz tego, o co prosi notatka, aż znajdziesz (kilka haseł, kilka stron). Nie podmieniasz po cichu
+  na coś „podobnego”.
+- Jeśli mimo to nie ma: **pierwsze zdanie podsumowania** mówi, której notatki nie spełniłeś i czego
+  brakuje („k3: nie znalazłem złotej karty — wrzuć obrazek do folderu”). Nie chowaj tego w środku.
+- W raporcie tabela: każdy fragment z notatką → co zrobiłeś → spełnione TAK/NIE.
+
+### Zdjęcia w przebitkach — twarde zasady (1.11, film o Nowaku: „to jest jakiś dramat”)
+
+Na cały film o Nowaku poszły DWA „zdjęcia”, oba wycięte z miniaturki filmu, wstawione do 9 przebitek.
+Wycinanka miała proste cięcia i schodek. Pod animację obserwowania trafiła jeszcze wycinanka.
+Mikołaj: „tu muszą być inne zdjęcia”. Dlatego:
+
+1. **Każda przebitka = inne zdjęcia.** To samo zdjęcie (też przycięte, wycięte z tła, przerobione) nie
+   wraca w innej przebitce filmu. Na początku pracy policz miejsca na zdjęcia w całym filmie (tablica
+   3–5, Instax 6, Migawki 5–8, Gazeta 1, Paper PNG 1–3, Division 1–2) i **zbierz co najmniej tyle
+   różnych prawdziwych zdjęć**. Szukaj szeroko (Wikimedia, strona klubu i ligi, artykuły portali,
+   relacje meczowe, różne sezony i sytuacje: mecz, radość, portret, trening). Nie przestawaj na 2–3.
+2. **W jednej przebitce każde miejsce = inne zdjęcie.** Oryginał i jego wycinka to to samo zdjęcie.
+3. **Wycinanka tylko z całą postacią w kadrze** (bez prostych cięć z lewej, prawej i u góry). Zdjęcie,
+   na którym postać jest ucięta, bierzesz w pełnym kadrze (Gazeta, tablica, Instax), nie jako wycinankę.
+4. **Animacja Mikołaja (obserwowanie, `plan.obserwuj`) to cały ten fragment.** Bez przebitki pod nią.
+   Notatka prosi o animację → jest animacja. Notatka prosi o zdjęcie → jest zdjęcie. Nigdy oba.
+5. **Miniaturka filmu (`miniaturka*.png`) nie jest materiałem.** Nie wycinaj z niej postaci.
+6. **Nie usuwaj przebitek i nie zmieniaj stylu, który wybrał Mikołaj**, żeby obejść brak zdjęć (1.11:
+   tablica, Instax i Gazeta zniknęły z filmu, „żeby kontrola przeszła” — to gorsze niż powtórka).
+   Gdy naprawdę brakuje zdjęć: zrób przebitki ze zdjęciami, które masz (bez powtórek tam, gdzie się da),
+   a w raporcie i w podsumowaniu napisz wprost: ilu zdjęć brakuje, do których fragmentów, i poproś
+   Mikołaja, żeby wrzucił je do folderu filmu. Szukaj też: `python3 "<APLIKACJA>/budowa_stylu/szukaj_zdjec.py"
+   --szukaj "<imię nazwisko>" --cel MONTAZ_HF/assets/materialy/_szukaj` (Wikimedia Commons).
+
+**Skąd brać dużo zdjęć.** Wyszukiwarki grafik (Bing, DuckDuckGo, Google) blokują pobieranie, więc tak
+nie szukaj. Zrób kilka razy WebSearch z różnymi hasłami (relacje z meczów, wywiady, transfer, gol z X,
+galeria klubu, strona ligi) i daj adresy artykułów do skryptu:
+`python3 "<APLIKACJA>/zbierz_zdjecia.py" --cel MONTAZ_HF/assets/materialy/_kandydaci --strony <adres> <adres> … [--commons "Imię Nazwisko"]`.
+Skrypt pobiera zdjęcia z artykułów, pomija duplikaty, liczy twarze i robi arkusz `arkusz.jpg` do obejrzenia (Read).
+Dokładaj strony, aż masz zapas: min. tyle zdjęć, ile miejsc w filmie, plus kilka.
+- **Sprawdź, że to ten człowiek** (twarz, numer, koszulka klubu). Wikimedia zwraca też imienników:
+  1.11 pod „Bartosz Nowak” był muzyk.
+- **Wycinanka = zdjęcie z jedną twarzą** (na arkuszu „twarze: 1”) i całą postacią. Sceny z kilkoma
+  piłkarzami dawaj w pełnym kadrze (tablica, Instax, Gazeta), nigdy jako wycinankę.
+
+**Sprawdzenie (obowiązkowe, przed raportem):**
+`python3 "<APLIKACJA>/kontrola_przebitek.py" "<projekt>"`. Rozpoznaje te same zdjęcia po treści, nie po
+nazwie. Powtarzaj poprawki, aż wypisze OK. Aplikacja uruchamia ją też sama po Twojej pracy i odsyła
+Ci błędy.
+
+## 5. Budowa i podgląd
+
+`<projekt>/MONTAZ_HF` już istnieje: szkielet HyperFrames zakłada aplikacja. Twoja praca
+to `MONTAZ_HF/plan.json` (+ `MONTAZ_HF/przebitki/*.html`) i zbudowanie projektu:
+
+```bash
+python3 "<INSTRUCTIONS>/scripts/zbuduj_rolke.py" "<projekt>/MONTAZ_HF/plan.json"
+npx hyperframes@0.8.193 snapshot "<projekt>/MONTAZ_HF" --at 0.5,3.2,7.9 --no-end
+```
+
+- `plan.json`: `"wynik": "../<NAZWA>_9x16.mp4"`, czyli gotowy film ląduje w folderze projektu.
+- Snapshoty w kluczowych momentach (wejście każdej przebitki, każdego division, każdego
+  zdjęcia). Obejrzyj klatki: napisy nie na ustach, grafiki całe, nic nie wychodzi za kadr.
+- **Podgląd renderuje aplikacja**, gdy skończysz (`zbuduj_rolke.py --podglad`, 30 kl/s,
+  do `MONTAZ_HF/out/podglad.mp4`). Możesz go zrobić sam tym samym poleceniem. **Nie rób
+  renderu finalnego** (`--render`), bo robi go aplikacja na prośbę Mikołaja.
+- Tryb `poprawki`: wprowadź `uwagi`. Jeśli segmenty (cięcia) się nie zmieniły, buduj
+  z `--bez-ciecia`, bo tak jest szybciej.
+
+### Polecenia w tle
+
+Masz tylko te polecenia: `python3`, `ffmpeg`, `ffprobe`, `npx hyperframes@0.8.193`,
+`curl`, `mkdir`, `ls`, `cp` (i narzędzia Read/Write/Edit/Glob/Grep/WebSearch). Inne
+Claude Code odrzuci bez pytania, więc:
+- pełne ścieżki w cudzysłowach; **bez zmiennych powłoki** (`P=…; "$P/…"`), bez
+  `cd … && …`, bez potoków do innych programów;
+- pomocniczy skrypt (np. sprawdzenie PNG Pillowem) zapisz jako plik
+  `<projekt>/.montaz/narzedzia/*.py` i uruchom `python3 plik.py`.
+
+## 6. Raport
+
+Na koniec nadpisz `<projekt>/.montaz/raport.md` (po polsku, krótko):
+- co zrobione, z czasami w gotowym filmie;
+- czego nie zrobiono lub co jest niepewne (np. link się nie pobrał, nie znalazłem
+  grafiki PNG bez ucięcia, więc użyłem…);
+- skąd są pobrane grafiki.
+
+Ostatnia wiadomość = 2–3 zdania podsumowania (aplikacja pokazuje ją Mikołajowi).
+
+## Zasady
+
+- Nie usuwaj plików Mikołaja. Nie ruszaj innych projektów w `ANIMATIONS`.
+- Nie zmieniaj decyzji ze zlecenia (typów, kolejności). Jeśli coś jest technicznie
+  niemożliwe, zrób najbliższą wersję i napisz to w raporcie.
+- Nie zmieniaj plików w `INSTRUCTIONS` (skrypty, `LEKCJE.md`, style). Nową, prawdziwą
+  lekcję z montażu wpisz do raportu w sekcji „Propozycje do LEKCJE.md”. Mikołaj zdecyduje.

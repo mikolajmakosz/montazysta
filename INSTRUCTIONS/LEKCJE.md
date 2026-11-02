@@ -1,0 +1,685 @@
+# Lekcje — błędy, które już się zdarzyły
+
+Czytaj przed każdym montażem. Każdy punkt to realny błąd z realnej rolki,
+z objawem, przyczyną i tym, co robić.
+
+## 1. Obraz położony na bok
+
+**Objaw:** cały film obrócony o 90°.
+**Przyczyna:** telefon zapisuje pion jako 1920×1080 z `rotation=-90`;
+ffmpeg stosuje obrót sam przy dekodowaniu, a dodatkowe `transpose=1`
+obróciło obraz drugi raz.
+**Rób tak:** sprawdź `ffprobe -show_entries stream_side_data=rotation`.
+Do cięcia wystarczy `scale=1080:1920`. Nigdy `transpose`.
+
+## 2. Cięcia w środku zdania i napisy nad ciszą
+
+**Objaw:** ucięta końcówka słowa, napis „OSKAR" wisi nad ciszą.
+**Przyczyna:** Whisper `small` dzieli nagranie na 7-sekundowe paczki i
+rozkłada słowa równo w każdej — znaczniki są zmyślone. „Oskar" dostał 0,00 s,
+a mowa zaczynała się na 1,46 s. Cięcie na 2,8 s wypadło w środku mowy.
+**Rób tak:** `scripts/mapa_mowy.py` (Parakeet + obwiednia głośności).
+Granice cięć zawsze z fragmentów mowy, nigdy z samych znaczników słów.
+
+## 3. HyperFrames po cichu wraca do Whispera
+
+**Objaw:** `--engine parakeet --language pl` daje wynik z Whispera.
+**Przyczyna:** przy `--language` HyperFrames sprawdza, czy Parakeet „pokrywa"
+język, i bez ostrzeżenia przełącza się na Whispera.
+**Rób tak:** Parakeet bez `--language` (sam wykrywa język). Sprawdzaj
+`"engine"` w podsumowaniu — `mapa_mowy.py` przerywa, jeśli to nie Parakeet.
+
+## 4. Parakeet też się myli — ale przewidywalnie
+
+**Objaw:** napisy minimalnie przed albo po słowie.
+**Przyczyna:** czasy na siatce 80 ms; pierwsze słowo po ciszy startuje do
+0,35 s za wcześnie; ostatnie słowo przed pauzą ma przeciągnięty koniec;
+pojedyncze słowa bywają 0,1–0,2 s za późno („razy": 20,72 → faktycznie 20,53).
+**Rób tak:** wewnątrz zdania ufaj Parakeetowi (±0,1 s), pierwsze słowo i
+słowa po pauzach dociągaj do obwiedni (robi to skrypt), resztę sprawdź na
+`mapa_mowy.png`. **Nie** dociągaj do każdego dołka obwiedni — łapie się
+wtedy dołki między sylabami (próbowane, zepsuło „z nową").
+
+## 5. Napisy i zdjęcia nawarstwiają się w renderze
+
+**Objaw:** podgląd poprawny, a w gotowym MP4 wszystkie frazy naraz.
+**Przyczyna:** render z `<video>` chodzi w trybie zrzutów ekranu i przy
+przewijaniu do przodu nie zwija okien `data-start`/`data-duration` klipów
+w podkompozycjach.
+**Rób tak:** widocznością fraz i zdjęć steruj jawnie z osi czasu
+(`tl.set(el, {opacity:1}, start)` / `{opacity:0}, koniec`). Generator tak
+robi. Zawsze oglądaj klatki z **gotowego pliku**, nie tylko podgląd.
+
+## 6. Zdjęcia zasłaniają usta
+
+**Objaw:** przebitka wchodzi na brodę i usta.
+**Przyczyna:** wymiary zdjęć z przykładów działają przy planie średnim.
+Bliskie selfie ma brodę ~1060–1100 px, tam gdzie w przykładach jest góra
+zdjęcia.
+**Rób tak:** podgląd każdego zdjęcia przed renderem. Przy bliskim kadrze w
+`plan.json → styl`: `zdjecie.max_wys_px` ~280, `napis.srodek_pierwszej_linii_px`
+~1470, a gdy stoi zdjęcie — kadr 1,0 (przybliżenie obniża twarz).
+
+## 7. Zła treść napisu
+
+**Objaw:** napis „ZNOWU MA KONTUZJĘ", a padło „z nową kontuzją".
+**Przyczyna:** tekst zrekonstruowany z błędnej transkrypcji Whispera.
+**Rób tak:** tekst z Parakeeta; gdzie niepewny — pytaj. Nie wymyślaj słów.
+
+## 8. Za duże napisy
+
+**Objaw:** napisy wyraźnie większe niż w przykładach.
+**Przyczyna:** rozmiar fontu dobrany na oko (82 px) zamiast z wysokości
+wersalika (59,5 px ÷ 0,86 = 69 px).
+**Rób tak:** rozmiar zawsze z wysokości wersalika — liczy to generator.
+
+## 9. Zła animacja napisów i zdjęć
+
+**Objaw:** cała fraza wskakuje naraz z przyskokiem; zdjęcia jako kartki z
+białą ramką, flagą i obrotem.
+**Przyczyna:** animacja zgadnięta, nie zmierzona. Próbka klatek trafiła w
+moment, gdy napis już stał.
+**Rób tak:** animacje tylko ze `STYL.md`. Mierząc nowy przykład — najpierw
+znajdź moment zmiany (różnica klatek), dopiero potem wycinaj klatki 60 kl/s.
+
+## 10. Pełny dysk
+
+**Objaw:** render odmawia startu („Low disk space").
+**Przyczyna:** dysk zapełniony w 99%; modele i środowiska zajmują GB.
+**Rób tak:** `df -h` przed renderem; render 10 s w 60 kl/s potrzebuje
+~0,5 GB tymczasowo. Modele (Parakeet 640 MB) trzymaj, ale nie instaluj
+dodatkowych bez potrzeby.
+
+## 11. Ciche nagranie
+
+**Objaw:** gotowy film na −28 LUFS.
+**Rób tak:** generator mierzy głośność wszystkich wybranych segmentów razem
+i nakłada **jedno** wzmocnienie do −16 LUFS plus limiter. Nie normalizuj
+segmentów osobno — skakałaby głośność między cięciami.
+
+## 12. Film wychodzi w HDR
+
+**Objaw:** gotowy plik to HEVC 10-bit BT.2020 (HLG), a przykłady to H.264
+SDR; na Macu wygląda jaśniej niż na Instagramie i zwykłych ekranach.
+**Przyczyna:** iPhone nagrywa w HDR (HLG). HyperFrames widzi HDR w źródle i
+sam przełącza wynik na HDR („HDR auto-promotion" w logu).
+**Rób tak:** render zawsze z `--sdr` (generator tak robi). Mapowania
+HDR→SDR w ffmpeg nie rób — ten build nie ma `zscale` ani `libplacebo`,
+a sam `tonemap` bez nich daje złe kolory. Chrome w HyperFrames mapuje dobrze.
+Sprawdź po renderze: `ffprobe … color_transfer` nie może być `arib-std-b67`.
+
+## 13. Cisza w większości filmu
+
+**Objaw:** `hyperframes audio` pokazuje ciszę od 0,7 s do końca; segmenty
+2 i 3 mają −91 dB.
+**Przyczyna:** przy `-ss` **po** `-i` ffmpeg filtruje cały plik od zera i
+dopiero potem odrzuca początek. `afade=t=out:st=6.668` liczył się więc od
+początku nagrania i wyciszył wszystko po 6,7 s pliku — czyli cały segment
+od 14,30 s. `asetpts=PTS-STARTPTS` tego **nie** naprawia (sprawdzone).
+**Rób tak:** `-ss` **przed** `-i` — znaczniki startują od zera, a przy
+przekodowaniu cięcie i tak jest dokładne co do klatki (generator tak robi). Po wycięciu sprawdź każdy segment:
+`ffmpeg -i seg.mp4 -af volumedetect -f null -` — średnia nie może być −91 dB.
+
+## 14. Fałszywy alarm kontroli zgodności
+
+**Objaw:** kontrola zgłasza „JAK" i „ŻE" jako 0,12–0,14 s za wcześnie.
+**Przyczyna:** detektor szukał skoku głośności o 15 dB, czyli samogłoski.
+Słowa na miękką spółgłoskę (j, ż, w, z, l, m, n) zaczynają się cicho —
+samogłoska przychodzi 0,1–0,15 s po początku słowa.
+**Rób tak:** początek słowa = pierwszy wzrost o ≥ 5 dB po dołku (tak liczy
+`kontrola.py`). Zanim poprawisz czas słowa po alarmie — obejrzyj obwiednię.
+
+## 15. Wyprany, „czarno-biały" obraz po zamianie HDR → SDR
+
+**Objaw:** gotowa rolka jaśniejsza i szarawa w porównaniu z tym, jak nagranie
+wygląda w telefonie. Użytkownik: „nie chcę czarno-białego vibe'u, nie zmieniaj
+filtru".
+**Przyczyna:** `render --sdr` w HyperFrames mapuje HDR (HLG z iPhone'a) przez
+Chrome. Zmierzone na PIETUSZEWSKI względem mapowania Apple: **+59% jasności,
+−33% nasycenia**. HyperFrames sam ostrzega w logu, że wychodzi inaczej.
+`avconvert` robi poprawne SDR, ale jego presety H.264 obcinają do 30 kl/s.
+**Rób tak:** segmenty z HDR tnij przez `scripts/sdr_apple` (AVFoundation,
+mapowanie Apple, 60 kl/s) — generator robi to sam, gdy wykryje HLG/PQ.
+Kolor nagrania to dla użytkownika „filtr" i **ma zostać jak w telefonie** —
+nie koryguj, nie rozjaśniaj, nie desaturuj bez wyraźnej prośby.
+
+## 16. Wykrywanie HDR po cichu nie działało
+
+**Objaw:** segmenty z iPhone'a wychodziły z `arib-std-b67`, w logu brak
+linii o mapowaniu Apple.
+**Przyczyna:** `ffprobe … -of csv=p=0` zwraca `arib-std-b67,` — z przecinkiem
+(pusta kolumna danych bocznych); porównanie z `"arib-std-b67"` zawsze
+fałszywe. (To znaczy, że PIETUSZEWSKI też poszło przez Chrome.)
+**Rób tak:** `split(",")[0]`. Generator ma teraz strażnika: segment z HDR
+po cięciu musi być w bt709, inaczej przerywa.
+
+## 17. `hyperframes init` odmawia
+
+**Objaw:** „Directory already exists and is not empty".
+**Rób tak:** init **przed** zapisaniem czegokolwiek do `MONTAZ_HF`
+(mapy mowy, plan). Gdy już za późno: init do katalogu tymczasowego i
+przenieś `index.html`, `hyperframes.json`, `package.json`, `meta.json`,
+`CLAUDE.md`, `AGENTS.md`.
+
+## 18. Kolizje liter w napisach edytorskich
+
+**Objaw:** drobna linia nachodzi na wydłużenia słowa-klucza („tego całego"
+na „claude'a"), dopowiedzenie na ogonek „p" w kursywie, napis na linii sufitu.
+**Rób tak:** po każdej zmianie planu podgląd każdej frazy w chwili, gdy
+stoi w całości, wycinek samego pasa napisów w powiększeniu. Odstępy
+poprawiaj `dy` o 20–30 px — zmiana o 10–15 px jest na podglądzie
+praktycznie niewidoczna. Sprawdzaj też tło za napisem (linie, krawędzie).
+
+## 19. Kontrola synchronizacji mierzyła poprzednie słowo
+
+**Objaw:** `kontrola.py` zgłaszała 22 słowa, z czego połowa fałszywie:
+okno ±0,18 s sięgało do startu poprzedniego słowa („nie" dostawało start
+„jeżeli").
+**Rób tak:** okno detektora jest teraz przycięte do przedziału między
+sąsiednimi słowami (`lewo + 0,04`, `prawo − 0,02`). Zostające zgłoszenia
+sprawdzaj na obwiedni co 20 ms. Fałszywe bywają słowa na spółgłoskę
+cichą: s/z/sz (szum), m/n (nosowa), oraz start na zwarciu p/t/k. Wtedy
+głos „rośnie" dopiero na samogłosce. ±0,09 s na takim słowie zostaw.
+
+## 20. Parakeet na długim nagraniu gubi słowa
+
+**Objaw:** w napisie „zwykły czat do plików", a mówione było „czat
+**z dostępem** do plików". Parakeet w transkrypcji całego 2-minutowego
+pliku wchłonął dwa słowa w „czat" (79,13–80,17, czyli 1 s na jedno słowo).
+**Rób tak:**
+- Słowo dłuższe niż ~0,5 s w mapie mowy to sygnał ostrzegawczy.
+  Przetranskrybuj sam wycinek (2–3 s): `ffmpeg -ss … -t … k.wav` i
+  `npx hyperframes transcribe k.wav --engine parakeet`.
+- Po renderze przetranskrybuj **gotowy MP4** i porównaj tekst z napisami
+  słowo po słowie. To łapie każdy brak.
+
+## 21. Fragment mowy zaczynał się od oddechu
+
+**Objaw:** segment „Claude Cowork" startował 0,3 s przed pierwszą sylabą.
+Wdech (−60 dB przy szumie −75) przekroczył próg fragmentu (szum + 15 dB).
+Na ekranie był martwy moment, a napis pojawił się za wcześnie.
+**Rób tak:** dla każdego segmentu sprawdź, po ilu sekundach od `od`
+obwiednia pierwszy raz przekracza −45 dB. Jeśli po więcej niż ~0,1 s,
+przesuń `od` na 0,06 s przed ten moment. Przesuń też pierwsze słowo i
+zdjęcie, które na nim wchodzą.
+
+## 22. Grafiki „wskakiwały" (feedback do CLAUDE W 4 KROKACH)
+
+**Objaw:** użytkownikowi nie podobało się, że grafiki pojawiają się, „nie
+wjeżdżają ładnie": nie powiększały się powoli i nie malały na wyjściu.
+Zmierzone wejście z przykładów TFF (0,18 s) i twarde wyjście wyglądały
+przy edytorskim stylu za ostro.
+**Rób tak:** w stylu edytorskim działają `edytorski.zdjecie` w `styl.json`
+(SKILL §5). Wyjście kończy się na `do` zdjęcia. Jeśli `do` wypada na
+cięciu, grafika maleje jeszcze przed cięciem.
+
+## 23. Trzęsąca się kamera → przebitka, nie przycinanie
+
+**Objaw:** w hooku („bardzo prosto ci to wytłumaczę") kamera się trzęsła.
+**Rób tak:** nie wycinaj zdania, tylko zakryj obraz przebitką (SKILL §5b),
+bo mowa jest potrzebna. Wcześniejszą zmianę kadru tuż przed przebitką
+usuń (tu 30,08 s), bo inaczej na 5 klatek przed przebitką mignie skok kadru.
+
+## 24. Render padł: brak miejsca na klatki
+
+**Objaw:** „Disk capture may need ~2348 MB of temporary frame storage… only
+985 MB is free". Przy kilku wątkach HyperFrames zapisuje każdą klatkę na
+dysk, co daje ok. 60 MB na sekundę filmu 1080×1920.
+**Rób tak:** generator sam przełącza się na `--workers 1`, gdy wolnego
+miejsca jest mniej niż ok. 1,5× tyle. Jeden wątek przesyła klatki prosto do
+enkodera: jest wolniej, ale się mieści. Własne pliki tymczasowe (venv,
+testy) usuwaj od razu po użyciu.
+
+## 25. Kilka klipów: kolejność filmu = kolejność przesunięć
+
+**Objaw:** generator sortuje segmenty po `od`, więc kolejność w filmie
+wynika z przesunięć, a nie z kolejności w `segmenty`.
+**Rób tak:** przesunięcia nadawaj klipom w kolejności, w jakiej mają iść w
+filmie (+1000 wstęp, +2000 pierwszy temat…), nie według numerów plików.
+
+## 26. Porównania i grafiki na cały film = jedna przezroczysta przebitka
+
+W rolce ZŁOTA PIŁKA porównania (dwie karty, „VS", procenty, podświetlenie
+wygranego) i karta subskrypcji to jedna kompozycja `przebitki/porownania.html`
+na cały film (`od` = start, `do` = koniec), z czasami `{{t:…}}`. Tło
+przezroczyste, więc nagranie i napisy są widoczne. Wzór:
+`szablony/porownania_przyklad.html`.
+**Uwaga:** GSAP 3 nie animuje `className`. Podświetlenie ustawiaj
+właściwościami (`color`, `textShadow`).
+
+## 27. Gotowy plik głośniejszy niż cel
+
+**Objaw:** w rolce ZŁOTA PIŁKA cięcie celowało w −16 LUFS, a gotowy MP4
+miał −13,9 LUFS. Mowa była bliżej mikrofonu i bardziej skompresowana,
+miksu efektów było mało.
+**Rób tak:** zawsze czytaj LUFS z `kontrola.py` na gotowym pliku. Jeśli
+wychodzi poza −15…−17, przesuń `glosnosc_lufs` w planie o różnicę i wytnij
+ponownie (bez `--bez-ciecia`, bo wzmocnienie nakłada się przy cięciu).
+
+## 28. Jedno słowo naraz wymaga dokładniejszych czasów
+
+**Objaw:** w stylu Division każde słowo zastępuje poprzednie, więc rozjazd 0,1 s widać od
+razu. Po pierwszym renderze `kontrola.py` zgłosiła 20 słów (0,08–0,18 s).
+**Rób tak:** po pierwszym renderze przesuń zgłoszone słowa o zmierzoną różnicę (głos −
+napis) i wyrenderuj ponownie. Zostające zgłoszenie sprawdź na obwiedni. Detektor myli się
+po wielosylabowym imieniu: przy „Alexia, jak" złapał sylabę „-ksja" jako start „jak".
+
+## 29. Pusta górna połówka
+
+**Objaw:** w Division górna połówka stała pusta przez 1,5–3 s na wstępach zdań („Bo
+spójrzcie…", „I co ciekawe…").
+**Rób tak:** każda scena musi mieć coś na ekranie od pierwszego słowa. Przedłuż poprzednią
+scenę albo pokaż pierwszy element sceny (herb, tytuł) od razu, a resztę na słowach-kluczach.
+
+
+## 30. Błysk na każdym cięciu (pierwsza klatka eksportu Apple)
+
+**Objaw:** na każdym cięciu nagrania jedna klatka była ~30 poziomów jaśniejsza.
+`sdr_apple` (AVAssetExportSession) oddaje pierwszą klatkę bez pełnego mapowania tonów.
+**Rób tak:** generator eksportuje od 2 klatek wcześniej i te klatki pomija przy cięciu
+(`zapas` w `wytnij`). Sprawdzisz to tak: średnia jasność pierwszych klatek `seg_N.mp4`
+ma być równa.
+
+## 31. Drugi „pop" tego samego elementu psuł pierwszy
+
+**Objaw:** napis „DRUGIE MIEJSCE W RANKINGU" był za mały. Późniejszy `fromTo` (pop na
+„napastnikami") z `immediateRender` ustawił skalę 0,6 już od początku osi czasu.
+**Rób tak:** kolejne animacje tego samego elementu rób z `immediateRender: false` albo
+podawaj pełny stan (`scale: 1`) w pierwszej animacji.
+
+## 32. Pusta ściana nad głową w układzie Division
+
+**Objaw:** w dolnej połówce nad czubkiem głowy zostawał pas pustej ściany; użytkownik:
+„jak ja mam tę swoją dolną część, to nie może być pustych przestrzeni nade mną".
+**Przyczyna:** jedno `zrodlo_y0` dla całej rolki. Między ujęciami głowa wędruje —
+w tej rolce czubek siedział raz na 283 px, raz na 499 px (różnica ponad 200 px).
+**Rób tak:**
+- `zrodlo_y0` podawaj **osobno dla segmentu** (`segmenty[].zrodlo_y0`, generator to umie);
+- zmierz czubek głowy co ~0,35 s w obrębie segmentu i weź `min + 0,3 × (max − min)` —
+  przy jego najwyższej pozycji ucina się trochę włosów, przy najniższej zostaje wąski pas;
+- **włosy mogą być lekko ucięte**, pod warunkiem że szew ma miękkie przejście (§33);
+- w Division **nie dawaj przybliżeń `kadry`** — przy tak ciasnym kadrze każde zbliżenie
+  podnosi głowę i zjada czubek. Rytm niosą zmiany w górnej połówce.
+
+## 33. Twarda krawędź na szwie
+
+**Objaw:** widać ostrą linię między nagraniem a górną połówką, a przy uciętych włosach
+wygląda to na błąd, nie na zamysł.
+**Rób tak:** `#brzeg` to nie 26-px kreska, tylko ciemny gradient ~150 px schodzący **w dół,
+na nagranie** (`rgba(18,13,7,.46)` → przezroczysty), a `#cien` nad szwem zaczyna się
+odpowiednio wyżej, żeby oba przechodziły w siebie płynnie. Ciemny, nie jasny — pod spodem
+stoi biały napis i musi zachować kontrast.
+
+## 34. Widać, że wycinanka jest ucięta
+
+**Objaw:** użytkownik: „wziąłeś zdjęcie Lewandowskiego, które jest kompletnie ucięte —
+ma ucięte ręce i tułów… to jest dramat".
+**Przyczyna:** kadr pod wycinanie obcinał ręce w połowie, a wycinanka stała na środku
+kolumny, więc amputacja była na widoku.
+**Rób tak:**
+- po wycięciu **sprawdź, których krawędzi dotyka maska** (alfa w pasie 3 px przy każdym
+  brzegu) — to jedna linijka i od razu wiadomo, czy coś jest ucięte;
+- cięcie **w pasie** jest w porządku, jeśli wycinanka stoi dołem na szwie — podział ekranu
+  je chowa;
+- cięcie **z boku** chowaj, wypychając wycinankę poza kadr: ucięta z lewej idzie do lewej
+  kolumny z ujemnym `left`, ucięta z prawej do prawej;
+- ucięta **z obu stron** nie nadaje się — poszerz kadr albo weź inne zdjęcie;
+- nigdy nie odbijaj zdjęcia w poziomie, żeby cięcie „trafiło" na dobrą stronę — numery
+  i herby wyjdą lustrzane.
+
+## 35. Model wycina trofeum razem z tłem — kiedy odpuścić
+
+**Objaw:** przy Pucharze Ligi Mistrzów model zostawiał samą głowę, a po ratowaniu maski
+progiem koloru puchar wychodził jako sinawa plama. Użytkownik: „ten puchar kompletnie
+jest źle wycięty".
+**Rób tak:** trofeum w rękach próbuj najwyżej dwa razy (inne ujęcie, maska z progu koloru).
+Jak nadal wygląda źle — **weź czyste zdjęcie bez trofeum**, a punkt niech poniesie liczba
+i napis. Lepsza czysta sylwetka niż rozpoznawalne trofeum w kawałkach.
+
+## 36. Podmiana `src` w locie gubi obrazek w renderze
+
+**Objaw:** w podglądzie wszystko gra, a w renderze górna połówka stoi pusta od pierwszej
+zmiany zdjęcia.
+**Przyczyna:** `tl.set(img, {attr:{src:…}})` — renderer robi zrzut, zanim przeglądarka
+zdąży wczytać i zdekodować nowy plik. Ukryty „zapas" z tymi samymi plikami nie wystarcza.
+**Rób tak:** wszystkie wersje trzymaj jako **osobne warstwy w drzewie** i przełączaj samą
+przezroczystością — tak jak działa montaż wstępu. Żadnego `src` na osi czasu.
+
+## 37. Liczby schowane za postacią
+
+**Objaw:** użytkownik: „tych liczb nie zawsze widać".
+**Przyczyna:** liczba wyśrodkowana na wysokości tułowia znika za sylwetką.
+**Rób tak:** liczba ma stać **wysoko** (`top` ~26 px) i być na tyle duża (~430 px),
+żeby nad głową zostało widoczne **ponad połowę jej wysokości**. Wysokość wycinanek ogranicz
+do ~720 px, żeby było na to miejsce. Sprawdź to na klatce, nie na oko w kodzie.
+
+## 38. Ogon segmentu łapie początek następnego take'a
+
+**Objaw:** użytkownik: „tam wydaje jakiś dziwny dźwięk na koniec, który nie jest ucięty",
+„wstawiasz jakiś taki dziwny klip, jak mlaskasz".
+**Przyczyna:** `do` ustawione „0,08 s po ostatnim słowie" z mapy mowy, a mapa kończyła
+słowo za późno — w zapasie mieścił się początek kolejnego podejścia albo mlaśnięcie.
+**Rób tak:** dla **każdego** końca segmentu obejrzyj obwiednię 1 s za `do`. Jeśli po
+ostatnim słowie obwiednia znowu rośnie w ciągu 0,3 s, to nie jest cisza — tnij tuż za
+spadkiem. Szczególnie na segmentach, które kończą myśl.
+
+## 39. Zgłoszenia kontroli dopasowane po tekście, nie po kolejności
+
+**Objaw:** po `kontrola.py` przesunąłem „że", „ale" i „miał" — ale nie te, o które chodziło,
+bo każde z nich występuje w rolce kilka razy.
+**Rób tak:** lista z kontroli jest **w kolejności filmu**. Dopasowuj ją wskaźnikiem, który
+idzie do przodu po słowach posortowanych po czasie filmu, nigdy „pierwszym pasującym
+tekstem". Po poprawkach sprawdź, czy czasy w każdej frazie dalej rosną.
+
+## 40. Dwa sąsiednie słowa z tym samym startem
+
+**Objaw:** kontrola żąda przesunięcia „cztery" w przód i „bramki" w tył — po obu
+poprawkach oba napisy stanęłyby w tej samej klatce.
+**Przyczyna:** słowa wymawiane jednym tchem nie mają między sobą dołka obwiedni, więc
+detektor znajduje dla nich jeden start.
+**Rób tak:** gdy dwa sąsiednie zgłoszenia pokazują ten sam „głos", **zostaw oba** i napisz
+to w raporcie. Poprawiaj tylko te, które mają własny, odrębny start.
+
+## 41. Szukaj zdjęć, które są już wycięte (PNG)
+
+**Uwaga użytkownika:** „na przyszłość szukaj zdjęć, które oryginalnie są w formacie PNG".
+**Dlaczego:** gotowe rendery zawodników (PNG z przezroczystością albo na białym tle) nie
+wymagają modelu — postać jest cała, trofeum w rękach jest całe, nic nie trzeba ratować.
+Dwa zdjęcia, które użytkownik podrzucił sam, rozwiązały w minutę problem, z którym model
+przegrał pięć razy.
+**Rób tak:**
+- w wyszukiwarce zaczynaj od `filetype:png` / „png render" / „cutout" i dopiero potem od
+  zwykłych zdjęć prasowych;
+- białe tło zdejmuj **wypełnieniem od brzegu** (biel połączona z krawędzią), nie progiem
+  jasności — inaczej wytniesz białą flagę albo białe paski na koszulce;
+- dopiero gdy nie ma gotowego PNG, idź do `remove-background`.
+
+## 42. Krótki segment to „wrzucony obcy klip"
+
+**Objaw:** użytkownik: „po tej części pojawia się jakieś takie dziwne cięcie, tak jakbyś
+wrzucił pół sekundy jakiegoś innego klipu".
+**Przyczyna:** pojedyncze słowo po pauzie (tu „spotkań.") wycięte jako **osobny segment**
+trwający 0,22 s. Dwa twarde cięcia wokół 13 klatek innego kadru czytają się jak wpadka
+montażowa, nawet jeśli dźwięk jest poprawny.
+**Rób tak:** segment krótszy niż ~0,6 s nie może stać sam. Albo **scal go z sąsiednim**
+(zostaje naturalna pauza, znika cięcie), albo wytnij to słowo razem z pauzą. Pauza
+w środku zdania jest mniej widoczna niż mignięcie kadru.
+
+## 43. „0,08 s po ostatnim słowie" to za mało, gdy zaraz jest mlask
+
+**Objaw:** mimo docięcia końcówki użytkownik dalej słyszał mlaśnięcie po „o dwie więcej".
+**Przyczyna:** liczyłem zapas od **końca słowa z mapy mowy** (7,67 s), a słowo naprawdę
+gaśnie wcześniej (7,33 s) — mapa doliczyła do niego ciszę. W zapasie zmieścił się cały
+mlask (7,43–7,53).
+**Rób tak:** koniec segmentu bierz z **obwiedni**, nie z mapy: znajdź ostatni moment, gdy
+sygnał spada poniżej ~−55 dB i już nie wraca, i tnij 0,06 s za nim. Obwiednię oglądaj
+**na wyciętym segmencie**, nie tylko na źródle — tam od razu widać, co zostało w ogonie.
+
+## 44. Wycinanka stojąca sama na środku nie ma gdzie schować ucięcia
+
+**Objaw:** na wstępie do porównań stał sam Lewy z fotki uciętej z lewej. Przesunięcie
+w bok (§34) nic nie dało — w środku kadru nie ma krawędzi, za którą cięcie znika,
+więc użytkownik widział postać bez ręki.
+**Przyczyna:** sztuczka z przesuwaniem działa **tylko w kolumnie dotykającej brzegu ekranu**.
+**Rób tak:** na solo bierz wyłącznie zdjęcie całe ze wszystkich stron (najlepiej gotowy
+render PNG albo materiał od użytkownika). Fotki ucięte zostaw do scen dwukolumnowych,
+i to po tej stronie, w którą są ucięte.
+
+## 45. Nie podmieniaj postaci pół sekundy po tym, jak weszła
+
+**Objaw:** Kane wchodził na „porównajmy go z Kane'em", a 0,5 s później pierwszy punkt
+podmieniał obie postacie na inne zdjęcia — wyglądało jak mignięcie.
+**Rób tak:** jeśli wstęp do porównań i pierwszy punkt dzieli mniej niż ~1,5 s, **wstęp ma
+pokazać tę samą parę co pierwszy punkt**. Pierwszy punkt wtedy tylko zapala liczby
+i przestawia światło. Oszczędza to jedno cięcie i czyta się spokojniej.
+
+## 46. Słowo wypowiedziane szeptem to nie jest słowo w filmie
+
+**Objaw:** „spotkań" po 0,76 s ciszy miało w nagraniu ~−48 dB przy mowie na −14 dB.
+W filmie było niesłyszalne, a zostawiało 0,9 s martwego kadru z napisem i dziwną
+końcówką, na którą użytkownik narzekał dwa razy.
+**Rób tak:** zanim zostawisz ostatnie słowo zdania, sprawdź jego poziom w obwiedni.
+Jeśli jest ponad ~25 dB poniżej reszty mowy, **zakończ zdanie na ostatnim słyszalnym
+słowie** i skasuj tamtą frazę z napisów. „Lewy rozegrał trochę mniej." jest po polsku
+pełnym zdaniem — lepsze niż szept z pauzą.
+
+## 47. ZASADA TWARDA: ucięty piłkarz nie wchodzi do filmu
+
+**Mikołaj, 28.10.2026:** „jeżeli piłkarz jest ucięty, ma ucięte zdjęcie, to nie masz prawa
+wrzucać go do filmu".
+To nie jest wskazówka do rozważenia, tylko warunek wejścia. Dotyczy też **fragmentów
+innych osób** przyklejonych do wycinanki — ręki, głowy, kawałka koszulki przy krawędzi.
+
+**Jak sprawdzać (zanim zdjęcie trafi do kompozycji):** policz, jaka część 4-pikselowego
+paska przy każdej krawędzi PNG jest nieprzezroczysta. Dół prawie zawsze dotyka (postać
+stoi na szwie) i to jest w porządku. **Góra, lewo, prawo powyżej ~3 % = ucięcie** —
+zdjęcie odpada. Potem i tak obejrzyj wszystkie wycinanki na jednym arkuszu, bo liczba
+nie pokaże, że obok głównej postaci stoi pół kolegi z drużyny.
+
+**Czego NIE robić:** nie ratuj takiego zdjęcia przesuwaniem poza kadr (działa tylko
+w kolumnie przy brzegu, §44) ani wymazywaniem prostokątów — zostają proste krawędzie
+i kremowe dziury po obwódce, czyli widać, że ktoś ciął. Sprawdziłem, wygląda gorzej
+niż oryginał.
+
+**Co robić:** szukaj zdjęcia, na którym postać stoi sama. Najpewniejsze są renderery
+PNG (wallpapers.com, uniqrenders, citypng — sprawdź plik, bo część „przezroczystych"
+podglądów ma tło) i zdjęcia z meczu, gdzie zawodnik biegnie w pustym kadrze.
+**Zdjęcia z dekoracji za puchar prawie zawsze odpadają** — tam zawsze stoi tłum.
+Jeśli nie ma całego zdjęcia z danego trofeum, **lepiej pokazać zawodnika bez pucharu**
+niż wyciętego kolegę obok: punkt niosą liczby i to, co mówi Mikołaj.
+
+## 48. Czasy w przebitce są w czasie PLANU, nie nagrania
+
+**Objaw:** „✗ przebitka 1: czas 17.91 poza segmentami”.
+**Przyczyna:** `{{t:…}}` generator przelicza funkcją `os_czasu`, która zna czasy **planu** —
+czyli z doliczonym `przesuniecie` segmentu (LEKCJE §25). W rolce z kilku nagrań czas
+17.91 z drugiego klipu to w planie 2017.91.
+**Rób tak:** w szablonie przebitki pisz te same liczby, co w `segmenty` i `frazy_edytorskie`.
+Gdy przebitkę generuje skrypt, trzymaj przesunięcie w jego danych, nie dolepiaj go w locie.
+
+## 49. Napis „za sylwetką" — jak ustawić wysokość
+
+**Skąd:** CLAUDE 4 KROKI _2 (Time for Marketing), prośba o napisy jak na wisprflow.ai —
+„czasami za mną, czasami przede mną".
+**Jak to działa:** wycinek gotowego segmentu przez `npx hyperframes remove-background`
+→ przezroczysty WebM → przebitka z `"z": 4` (nad napisami, które mają 3). Napis spod
+spodu chowa się dokładnie tam, gdzie stoi postać.
+**Rób tak:**
+- zmierz **czubek głowy w tym konkretnym segmencie** (między ujęciami wędruje o 100 px i więcej);
+- słowo-klucz ustaw tak, żeby jego linia bazowa była ~80–120 px **poniżej** czubka. Mniej niż
+  40 px nie czyta się jako „za", tylko jako błąd; więcej niż ~200 px chowa pół słowa;
+- okno wycinki **nie może zawierać zmiany kadru** (`kadry`) — wycinka nie jest skalowana
+  razem z nagraniem i rozjedzie się o piksele;
+- w oknie wycinki nie pokazuj **zdjęć** (warstwa `zdjecia` ma z-index 2, czyli pod wycinką) —
+  grafika na klatce piersiowej zniknęłaby za postacią.
+
+## 50. Wycinka sylwetki rozjeżdża się o klatkę i widać dwóch Mikołajów
+
+**Objaw:** Mikołaj: „jak patrzę na swoją warstwę wyciętą z tła, chyba jestem tam dwa razy".
+Przy włosach widać drugi, przesunięty kontur.
+**Przyczyna:** przezroczysty WebM z `remove-background` dostał inną długość niż wycinek,
+z którego powstał (0,80 s zamiast 0,82 s), więc leżał na nagraniu przesunięty o klatkę.
+Przy ruchomych włosach to od razu widać jako duch.
+**Rób tak:** albo sprawdź po wygenerowaniu, czy `ffprobe` daje WebM-owi **dokładnie** tę samą
+liczbę klatek co wycinkowi (i porównaj jedną klatkę pikselowo), albo nie używaj tej sztuczki —
+napis nad głową robi to samo bez ryzyka. W CLAUDE 4 KROKI _2 wycinki zostały usunięte.
+
+## 51. Napisy nachodzą, bo liczyłem pudełko wiersza, a nie farbę
+
+**Objaw:** Mikołaj: „bardzo często teksty na siebie nachodzą". Kursywa Garamonda schodzi
+ogonkami `p`, `g`, `j` grubo poniżej swojego pudełka `line-height`, a następna linia
+stoi tam, gdzie kończy się pudełko.
+**Rób tak:** `MONTAZ_HF/sprawdz_napisy.py` (CLAUDE 4 KROKI _2) odtwarza układ generatora,
+rysuje każdą linię pikselowo z tym samym half-leading co CSS i porównuje **pola farby**
+parami. Przy okazji mierzy czubek głowy w oknie, w którym fraza stoi, i zgłasza, jeśli napis
+schodzi poniżej. Kopiuj ten skrypt do każdej nowej rolki i puszczaj po każdej zmianie planu.
+
+## 52. „Krok 1 / 4", podpis i stopka to śmieci na ekranie
+
+**Mikołaj, 28.10.2026:** „mega mi się nie podoba fakt, że dajesz na przykład »krok jeden
+z czterech«, »time for marketing«. Po co to? To ma być proste. Mają być tylko zdjęcia.
+Napisy mają się pojawiać tylko wtedy, jak np. mówię o skillu — to ma być po prostu »skill«."
+**Rób tak:** na przebitce stoi grafika i **tylko to słowo, które w tym momencie pada**.
+Żadnych numerów kroków, podpisów pod grafiką ani nazwy kanału w stopce.
+
+## 53. Ruch ma chodzić w krokach, nie płynnie
+
+**Mikołaj:** „chciałbym, żeby te animacje nie były takie smuów, tylko żeby to było takie
+trochę lekko przycinane, tak jakby brakowało pewnych klatek".
+**Rób tak:** cała animacja przebitki siedzi na osi wewnętrznej, a zewnętrzna przestawia ją
+tylko na pełne 1/12 s:
+```js
+const in_ = gsap.timeline({ paused: true });
+const KROK = 1/12;
+const tl = gsap.timeline({ paused: true, onUpdate: () =>
+  in_.time(Math.floor(tl.time() / KROK) * KROK) });
+tl.to({}, { duration: DLUGOSC });
+window.__timelines[id] = tl;
+```
+Sprawdź to tak: dwie klatki w obrębie jednego kroku muszą wyjść co do piksela identyczne.
+
+## 54. Paleta rolki bierze się ze zdjęcia profilowego kanału
+
+**Mikołaj:** „pobierz kolory mojej marki z mojego zdjęcia profilowego. To one mają dyktować
+kolory, jakie będą pojawiały się na filmie".
+**Rób tak:** zmierz awatar (pierścień tła poza sylwetką, końce gradientu, kolor ubrania),
+nie dobieraj na oko. Dla Time for Marketing wyszło: atrament `#121225`, indygo `#3130BB`,
+denim `#324761`. Odznaka obserwowania też idzie w kolor marki, nie w czerwień TikToka.
+
+## 55. Grafika w prostokątnej karcie to nie jest wycinanka
+
+**Mikołaj, 28.10.2026:** „nie chcę, żebyś wstawił grafiki w tych prostokątach. One mają być
+wycięte w stół. To jest dla mnie najważniejsze."
+**Rób tak:** znak ma leżeć na tle bez ramki, bez białej karty i bez cienia pod spodem.
+Kolejność szukania materiału:
+1. **oryginalny SVG** (wektor, idealne krawędzie, Chrome renderuje go w `<img>` z gradientami
+   — tak poszło logo Canvy i znak Claude z Wikimedia Commons);
+2. **PNG z przezroczystością** — Mikołaj: „szukaj zdjęć, które są w oryginale PNG, bo wtedy
+   masz pewność, że są dobrze wycięte". Sprawdź `mode` i realną alfę, bo favicony bywają
+   PNG z pełnym tłem;
+3. dopiero na końcu zdejmowanie tła z og-obrazka (`przebitki/wytnij.py`, wypełnienie
+   od brzegu — LEKCJE §41).
+Znak jasny na kolorowym tle przemaluj na atrament, inaczej zginie na papierze.
+
+## 56. B-roll ma odgrywać zdanie, nie ilustrować hasła
+
+**Mikołaj:** „problem z tymi b-rollami to że one są takie statyczne… B-rolle muszą dokładnie
+odzwierciedlać to, co mówię w danym momencie."
+**Rób tak:** rozpisz zdanie na czasowniki i zbuduj z nich scenę. „Wgrana instrukcja" to
+kartka wjeżdżająca w szczelinę i tik; „zwykły czat" to dwa dymki z kropkami pisania;
+„sterować komputerem" to kursor, który przejeżdża po terminalu, klika i ciągnie pasek;
+„metoda, dzięki której Claude" to graf połączeń, w którego środku na słowo „claude" staje
+znak Claude. Żaden element nie stoi dłużej niż ~1,5 s bez zmiany.
+
+## 57. Captions lecą też nad b-rollem — jedną warstwą
+
+**Mikołaj:** „nawet jak masz b-roll, to chcę, żeby był napis z tego, co mówię w danym
+momencie… ten zwykły napis, hasło, nic mi nie daje."
+**Rób tak:** daj przebitce `"z": 2` (pod warstwą „napisy", która ma 3) i pisz wszystkie
+captions w `frazy_edytorskie`. Jeden system nad całym filmem, jeden styl i jedna kontrola
+(`sprawdz_napisy.py`). Napisów w samym HTML przebitki nie dubluj.
+
+## 58. Przybliżenie podnosi głowę — kontrola napisów musi to wiedzieć
+
+**Objaw:** napisy sprawdzone przy skali 1,0 wchodzą na włosy, gdy ujęcie ma przybliżenie.
+**Przyczyna:** `transform-origin: 50% 40%`, czyli y = 768 px. Punkt `y` przechodzi na
+`768 + (y − 768) × skala`, więc przy 1,12 czubek 530 px ląduje na 501 px.
+**Rób tak:** `sprawdz_napisy.py` bierze największą skalę obowiązującą w oknie frazy
+(z `kadry` segmentu) i przelicza przez nią zmierzony czubek głowy.
+
+## 59. Dwa układy napisów: pod twarzą na biało, na środku na czarno
+
+**Mikołaj, 28.10.2026:** „kiedy są klipy ze mną, chciałbym, żeby napisy były pod moją twarzą
+i białe. W sytuacji, w której pojawia się B-roll, napisy bardziej na środku, w okolicach
+35–40 % od dołu, a nad nimi grafiki, i czarne, bo są na białym tle."
+**Rób tak:**
+- nad ujęciem: `"kolor": "jasny"`, `y` = górna krawędź bluzy + ~30 px (mierzona w oknie frazy
+  i przeliczona przez przybliżenie), wyrównanie do lewej;
+- nad b-rollem: linie z `"x": "srodek"` (edytorski.py centruje po zmierzeniu szerokości),
+  blok wyśrodkowany w pionie na ~1200 px, kolor atramentowy;
+- scena b-rolla mieści się wtedy w pasie 380–1010 px, nad napisem.
+Białe napisy na ciemnej bluzie z jasnym nadrukiem potrzebują poświaty — bez niej gubią się
+na literach „WARSAW".
+
+## 60. Logo ma wjechać na swoim słowie
+
+**Mikołaj o hooku:** „jak mówię »Clodda«, to żeby wjechało to logo Clodda."
+**Rób tak:** na b-rollu, gdzie pada nazwa, nie trzymaj znaku przez całą scenę — niech wjedzie
+dokładnie na tym słowie (tu: wjazd z prawej, 0,34 s, `power3.out`, plus kreska akcentu
+0,2 s później). Przed tym słowem na papierze stoi sam napis.
+
+## 61. Animacja obserwowania idzie nad głowę, nie na klatkę piersiową
+
+**Mikołaj, 28.10.2026:** „chciałbym, żeby ta animacja obserwacji była nad moją głową".
+**Rób tak:** `obserwuj.srodek_y_px` ustaw tak, żeby **odznaka** (nie sam okrąg) kończyła się
+nad czubkiem głowy. Odznaka sięga `srednica/2 + 0,18 × srednica` poniżej środka awatara,
+czyli dla 220 px jest to 150 px. Czubek mierz przy **największym przybliżeniu** w oknie,
+w którym awatar stoi (tu: 542 px przy skali 1,09), i zostaw ~40 px zapasu.
+W CLAUDE 4 KROKI _2 wyszło `srodek_y_px: 350, srednica_px: 220`.
+
+## 62. „Od razu" znaczy bez tweena, nie „szybko"
+
+**Mikołaj o kwiatku Claude na wstępie:** „żeby się od razu pojawił, nie w formie animacji,
+tylko od razu. I nie chciałbym, żeby to był ten kwiatek i napis, tylko sam kwiatek."
+**Rób tak:** element bez żadnego `fromTo`/`set` na osi — stoi w HTML z `opacity: 1` od
+pierwszej klatki przebitki. Żadnego wejścia 0,1 s „dla efektu". I bierz wtedy sam znak
+(`claude-symbol.svg`), nie lockup z wordmarkiem (`claude-logo.svg`).
+
+## 63. Klip z innego nagrania rozciąga się przy cięciu
+
+**Objaw:** wklejony short (1080×1230 po kadrowaniu) wyszedł w segmencie rozciągnięty w pionie.
+**Przyczyna:** `wytnij` tnie każdy segment przez `scale=1080:1920` **bez zachowania proporcji** —
+cokolwiek przyjdzie, zostanie naciągnięte do kadru rolki.
+**Rób tak:** klip obcego nagrania zostawiaj w oryginalnych proporcjach 9:16 (bez `crop`),
+a kadruj go dopiero w przebitce: boks z `overflow: hidden` i wideo przesunięte ujemnym
+`left`/`top`. Tak samo chowa się wypalone napisy i naklejki oryginalnego shorta.
+
+## 64. Klip w boksie na papierze: dźwięk z segmentu, obraz z przebitki
+
+**Po co:** hook ma być „ładnie wklejony" na papier, a nie na cały kadr — ale mowa z klipu
+musi lecieć w filmie.
+**Rób tak:** klip wchodzi **jako segment** (`zrodlo` + `przesuniecie`), więc generator wycina go
+razem z dźwiękiem i wyrównuje głośność. Obraz segmentu zakrywa pełnoekranowa przebitka
+z papierem, a w niej drugi `<video muted>` z tego samego pliku, ustawiony w boksie.
+Dwie kopie tego samego pliku na tej samej osi nie rozjeżdżają się (inaczej niż wycinka
+z `remove-background`, LEKCJE §50).
+**Uwaga na poziom:** zmierz obcy klip przed cięciem. Tu był 7,8 dB głośniejszy od nagrania
+Mikołaja, a generator nakłada **jedno** wzmocnienie na wszystko — różnica zostałaby w filmie.
+Wyrównanie (`volume=-7dB`) wchodzi przy cięciu klipu, nie w planie.
+
+## 65. Wideo w przebitce musi pokrywać całą scenę
+
+**Objaw:** boks z reakcją Siarki robił się pustą, białą kartką w połowie sceny.
+**Przyczyna:** `data-duration` wideo (9,2 s) było krótsze niż scena (12,9 s). Po końcu klipu
+element nie znika — zostaje pusty prostokąt.
+**Rób tak:** policz długość sceny w **czasie filmu** (`{{t:koniec}} − {{t:start}}`) i wytnij klip
+co najmniej tak długi. Jeśli materiału nie starcza, zamień go na stopklatkę przez przełączenie
+przezroczystości (osobna warstwa, LEKCJE §36) — nigdy nie zostawiaj pustego boksu.
+
+## 66. GSAP interpolujący `filter` od „none" daje czarne sylwetki
+
+**Objaw:** w połowie tweena przyciemniającego grupę pucharów wszystkie trzy wychodziły jako
+czarne kształty; na początku i na końcu były poprawne.
+**Przyczyna:** element nie miał własnego `filter`, więc GSAP interpolował od `none` do
+`brightness(.66) saturate(.55)` i po drodze składał nieprawidłową listę funkcji.
+**Rób tak:** elementowi, któremu będziesz animować `filter`, wpisz stan wyjściowy wprost
+w `style` (`filter: brightness(1) saturate(1)`). Wtedy interpolacja idzie liczba po liczbie.
+Sprawdzaj to **w środku** tweena, nie tylko na jego końcach.
+
+## 67. Grafiki o różnych proporcjach w jednym rzędzie
+
+**Objaw:** Puchar Ligi Mistrzów, trofeum Ekstraklasy i Premier League ustawione na tę samą
+wysokość miały zupełnie różne szerokości — jedno wychodziło poza kadr, drugie ginęło.
+**Rób tak:** każda grafika dostaje **stałe pudełko** (`width` + `height`) i `object-fit: contain`,
+a nie samą wysokość. Maska błysku musi mieć wtedy `mask-size: contain` i `mask-position: center`,
+żeby trzymała się obrazka.
+**Srebro na beżowym papierze** gubi kontur — dodaj `brightness(.9) contrast(1.14)` i cienką
+ciemną obwódkę `drop-shadow(0 0 3px …)`, inaczej puchar wygląda jak duch.
+
+## 68. Sceny pełnoekranowe w Division potrzebują własnej wysokości napisu
+
+**Objaw:** przy pełnoekranowej przebitce treść siedziała w górnych dwóch trzecich, a dolna
+jedna trzecia kadru stała pusta.
+**Rób tak:** w rolce mieszanej (część scen Division, część na pełnym kadrze) ustal dwa pasy:
+treść 190–1360 px i napis na 1560 px z własnym pasem przyciemnienia (`#pasCien`), a w scenach
+Division napis zostaje na szwie (960). Biel na papierze bez przyciemnienia ma kontrast 2,2:1.

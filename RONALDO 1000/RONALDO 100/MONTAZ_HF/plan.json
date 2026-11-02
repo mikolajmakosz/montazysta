@@ -1,0 +1,594 @@
+{
+ "zrodlo": "../IMG_3266.MOV",
+ "wynik": "../RONALDO 100_9x16.mp4",
+ "glosnosc_lufs": -16,
+ "fps": 60,
+ "styl": {
+  "font": {
+   "plik": "fonts/BebasNeue-Regular.ttf",
+   "rodzina": "Bebas Neue",
+   "wysokosc_wersalika_px": 60,
+   "letter_spacing_em": 0.01
+  },
+  "napis": {
+   "srodek_pierwszej_linii_px": 1560,
+   "max_szerokosc_linii_px": 900,
+   "interlinia": 1.04,
+   "poswiata": "0 0 3px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8), 0 5px 24px rgba(0,0,0,.6)",
+   "wejscie_slowa_s": 0.0001,
+   "wyprzedzenie_slowa_s": 0.02
+  },
+  "division": {
+   "panel_y": 960,
+   "panel_h": 960,
+   "zrodlo_y0": 480
+  }
+ },
+ "segmenty": [
+  {
+   "od": 17.82,
+   "do": 22.24,
+   "zrodlo": "../IMG_3266.MOV",
+   "przesuniecie": 0,
+   "uklad": "division",
+   "zrodlo_y0": 480
+  },
+  {
+   "od": 22.24,
+   "do": 26.13,
+   "zrodlo": "../IMG_3266.MOV",
+   "przesuniecie": 0
+  },
+  {
+   "od": 43.08,
+   "do": 48.28,
+   "zrodlo": "../IMG_3266.MOV",
+   "przesuniecie": 0,
+   "kadry": [
+    [
+     43.08,
+     1.0
+    ],
+    [
+     46.4,
+     1.06
+    ]
+   ]
+  },
+  {
+   "od": 1004.8,
+   "do": 1008.39,
+   "zrodlo": "../IMG_3267.MOV",
+   "przesuniecie": 1000
+  },
+  {
+   "od": 2021.54,
+   "do": 2027.8,
+   "zrodlo": "../IMG_3268.MOV",
+   "przesuniecie": 2000,
+   "uklad": "division",
+   "zrodlo_y0": 455
+  },
+  {
+   "od": 2028.52,
+   "do": 2032.1,
+   "zrodlo": "../IMG_3268.MOV",
+   "przesuniecie": 2000
+  },
+  {
+   "od": 3019.58,
+   "do": 3024.51,
+   "zrodlo": "../IMG_3269.MOV",
+   "przesuniecie": 3000,
+   "uklad": "division",
+   "zrodlo_y0": 415
+  }
+ ],
+ "frazy": [
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "psy",
+    17.88
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "szczekają",
+    18.16
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "a",
+    19.17
+   ],
+   [
+    "karawana",
+    19.22
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "jedzie",
+    19.76
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "dalej",
+    20.08
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "Ronaldo",
+    20.56
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "z",
+    21.12
+   ],
+   [
+    "kolejnym",
+    21.2
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "hat-trickiem",
+    21.86
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "i",
+    22.24
+   ],
+   [
+    "teraz",
+    22.32
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "spójrzcie",
+    22.66
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "ma",
+    23.44
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "985",
+    24.0
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "A",
+    43.14
+   ],
+   [
+    "to",
+    43.31
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "oznacza",
+    43.36
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "że",
+    44.0
+   ],
+   [
+    "jeszcze",
+    44.16
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "w",
+    44.56
+   ],
+   [
+    "2026",
+    44.64
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "roku",
+    46.51
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "może",
+    46.56
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "wbić",
+    46.88
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "te",
+    47.28
+   ],
+   [
+    "1000",
+    47.44
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 1560
+   },
+   [
+    "bramek",
+    47.84
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "Mogą",
+    1004.86
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "go",
+    1005.2
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "wyrzucać",
+    1005.36
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "z",
+    1005.92
+   ],
+   [
+    "reprezentacji",
+    1006.08
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "Mogą",
+    1006.72
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "mówić",
+    1007.04
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "że",
+    1007.36
+   ],
+   [
+    "jest",
+    1007.52
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "arogancki",
+    1007.68
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    " ",
+    2021.55
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "A",
+    2028.58
+   ],
+   [
+    "te",
+    2028.7
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "1000",
+    2028.75
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "bramek",
+    2029.2
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "jest",
+    2029.92
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "po",
+    2030.17
+   ],
+   [
+    "prostu",
+    2030.32
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "wisienką",
+    2031.02
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "na",
+    2031.43
+   ],
+   [
+    "torcie",
+    2031.68
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "Ronaldo",
+    3019.64
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "trzymam",
+    3020.42
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "kciuki",
+    3020.86
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "że",
+    3021.64
+   ],
+   [
+    "ten",
+    3021.99
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "1000",
+    3022.04
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "wbijemy",
+    3022.67
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "jeszcze",
+    3023.26
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "przed",
+    3023.58
+   ]
+  ],
+  [
+   {
+    "srodek_y_px": 960
+   },
+   [
+    "sylwestrem",
+    3023.82
+   ]
+  ]
+ ],
+ "zdjecia": [],
+ "przebitki": [
+  {
+   "od": 17.82,
+   "do": 22.24,
+   "html": "przebitki/div1.html",
+   "z": 2
+  },
+  {
+   "od": 22.24,
+   "do": 26.13,
+   "html": "przebitki/broll1.html",
+   "z": 2
+  },
+  {
+   "od": 1004.8,
+   "do": 1008.39,
+   "html": "przebitki/broll2.html",
+   "z": 2
+  },
+  {
+   "od": 2021.54,
+   "do": 2027.8,
+   "html": "przebitki/div2.html",
+   "z": 2
+  },
+  {
+   "od": 2028.52,
+   "do": 2032.1,
+   "html": "przebitki/broll3.html",
+   "z": 2
+  },
+  {
+   "od": 3019.58,
+   "do": 3024.51,
+   "html": "przebitki/div3.html",
+   "z": 2
+  }
+ ]
+}

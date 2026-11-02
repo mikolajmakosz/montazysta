@@ -1,0 +1,157 @@
+{
+  "_opis": "Styl rolek Time for Football / Time for Business. Każda wartość zmierzona na przykładach z ANIMATIONS/EXAMPLES (4K, 60 kl/s) i przeliczona na kadr 1080x1920. Skąd która liczba — patrz ../INSTRUCTIONS/STYL.md.",
+  "kadr": {
+    "szer": 1080,
+    "wys": 1920,
+    "fps": 60
+  },
+  "font": {
+    "plik": "fonts/Anton-Regular.ttf",
+    "rodzina": "Anton",
+    "_uwaga": "W programie użytkownika krój nazywa się 'Capital'. Anton to najbliższy darmowy odpowiednik z polskimi znakami; po zdobyciu oryginału podmień plik i rodzinę.",
+    "wysokosc_wersalika_px": 59.5,
+    "letter_spacing_em": 0.033
+  },
+  "kolory": {
+    "bialy": "#FFFFFF",
+    "lawenda": "#DA80FA",
+    "zielony": "#60FC08"
+  },
+  "napis": {
+    "srodek_pierwszej_linii_px": 1430,
+    "max_szerokosc_linii_px": 620,
+    "interlinia": 1.04,
+    "poswiata": "0 0 2px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.85), 0 3px 14px rgba(0,0,0,0.65)",
+    "wejscie_slowa_s": 0.07,
+    "wyprzedzenie_slowa_s": 0.02
+  },
+  "zdjecie": {
+    "max_szer_px": 580,
+    "max_wys_px": 340,
+    "odstep_nad_napisem_px": 30,
+    "zaokraglenie_px": 12,
+    "cien": "0 8px 30px rgba(0,0,0,0.5)",
+    "wejscie_s": 0.18,
+    "skala_startowa": 0.2,
+    "rozmycie_startowe_px": 24
+  },
+  "kadr_srodek_przyblizenia": "50% 40%",
+  "edytorski": {
+    "_opis": "Styl napisów 'edytorski' — baza: inspiracja 4 z CLAUDE W 4 KROKACH ('create culture not content'). Jedno ogromne słowo-klucz w otoczeniu drobnych słów, małe litery, ciasne odstępy. Rozmiary zmierzone na inspiracji (kadr 1080x1920): wstęp ~54 px, klucz ~184 px, dopowiedzenie ~87 px. Pierwsza rolka: CLAUDE W 4 KROKACH.",
+    "kolor": "#161616",
+    "kolor_jasny": "#F2EEE8",
+    "akcent": "#D97757",
+    "margines_px": 70,
+    "kroje": {
+      "helvetica": {
+        "local": "HelveticaNeue",
+        "pil": [
+          "/System/Library/Fonts/HelveticaNeue.ttc",
+          0
+        ]
+      },
+      "helvetica-medium": {
+        "local": "HelveticaNeue-Medium",
+        "pil": [
+          "/System/Library/Fonts/HelveticaNeue.ttc",
+          10
+        ]
+      },
+      "helvetica-italic": {
+        "local": "HelveticaNeue-MediumItalic",
+        "pil": [
+          "/System/Library/Fonts/HelveticaNeue.ttc",
+          11
+        ]
+      },
+      "helvetica-light": {
+        "local": "HelveticaNeue-Light",
+        "pil": [
+          "/System/Library/Fonts/HelveticaNeue.ttc",
+          7
+        ]
+      },
+      "garamond-italic": {
+        "plik": "fonts/EBGaramond-Italic.ttf",
+        "pil": [
+          "fonts/EBGaramond-Italic.ttf",
+          0
+        ],
+        "waga": 400
+      },
+      "pinyon": {
+        "plik": "fonts/PinyonScript-Regular.ttf",
+        "pil": [
+          "fonts/PinyonScript-Regular.ttf",
+          0
+        ]
+      }
+    },
+    "style": {
+      "m": {
+        "_": "wstęp / dopowiedzenie",
+        "krój": "helvetica",
+        "px": 54,
+        "ls": -0.01,
+        "lh": 1.05
+      },
+      "s": {
+        "_": "średnie (jak 'content')",
+        "krój": "helvetica",
+        "px": 88,
+        "ls": -0.025,
+        "lh": 1.0
+      },
+      "k": {
+        "_": "klucz (jak 'culture')",
+        "krój": "helvetica-medium",
+        "px": 190,
+        "ls": -0.045,
+        "lh": 0.92
+      },
+      "ki": {
+        "_": "klucz pochylony",
+        "krój": "helvetica-italic",
+        "px": 180,
+        "ls": -0.045,
+        "lh": 0.92
+      },
+      "kk": {
+        "_": "klucz szeryfowa kursywa",
+        "krój": "garamond-italic",
+        "px": 200,
+        "ls": -0.01,
+        "lh": 0.95
+      },
+      "kp": {
+        "_": "klucz pisany",
+        "krój": "pinyon",
+        "px": 170,
+        "ls": 0,
+        "lh": 1.0
+      },
+      "p": {
+        "_": "pigułka KROK n/4",
+        "krój": "helvetica",
+        "px": 34,
+        "ls": 0.08,
+        "lh": 1.0
+      }
+    },
+    "wejscie_slowa_s": 0.16,
+    "uniesienie_slowa_px": 10,
+    "wyprzedzenie_slowa_s": 0.03,
+    "zdjecie": {
+      "_": "Płynne wejście i wyjście grafik — prośba użytkownika (CLAUDE W 4 KROKACH): grafika ma się powoli powiększać na wejściu i zmniejszać na wyjściu, nie wskakiwać.",
+      "wejscie_s": 0.55,
+      "skala_startowa": 0.55,
+      "krycie_startowe": 0,
+      "rozmycie_startowe_px": 14,
+      "wejscie_ease": "power3.out",
+      "dryf": 0.04,
+      "wyjscie_s": 0.32,
+      "skala_wyjscia": 0.6,
+      "wyjscie_ease": "power2.in"
+    }
+  }
+}

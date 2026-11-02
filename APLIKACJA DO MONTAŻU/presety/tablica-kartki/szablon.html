@@ -1,0 +1,159 @@
+<!-- STYL „TABLICA KORKOWA + KARTKI” — gotowy szablon przebitki (wzór: Pinterest 0:06–0:10, presety/tablica-kartki).
+     Zasady Mikołaja: STYLE ANIMACJI/ZASADY.md. Skopiuj do MONTAZ_HF/przebitki/<nazwa>.html i zmień TYLKO blok USTAWIENIA:
+       START / KONIEC  czasy NAGRANIA początku i końca przebitki ({{t:…}}, jak w planie)
+       uklad           "broll" (cały kadr) albo "division" (górna połowa, nagranie pod spodem)
+       kartki          2–5 zdjęć (ścieżki od MONTAZ_HF) w kolejności, w jakiej kamera ma je pokazać. Zwykłe zdjęcia
+                       z tłem, bez znaków wodnych; są „wydrukowane” na kartkach. Pozostałe kartki szablon wypełnia sam
+                       (puste i w linie), żeby kartki zakrywały całą tablicę jak na wzorze.
+       kadry           object-position każdego zdjęcia: NIE na oko, tylko z kadry.py (twarz na środku kartki):
+                         python3 "<APLIKACJA>/presety/tablica-kartki/kadry.py" zdj1.jpg zdj2.jpg …
+                       skrypt wypisze gotową linię `const kadry = [...]` i ostrzeże, gdy twarzy nie widać
+     Korek to prawdziwe zdjęcie: assets/style/korek.jpg (aplikacja kopiuje je z presety/_wspolne).
+     Przebieg: pusta tablica z bliska → kartki wjeżdżają z boków i zakrywają korek → zoom na pierwszą → przejazd na kolejne.
+     Nie przerabiaj ruchu, światła ani faktur. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #scena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: #3a2a1b; perspective: 2200px; }
+    #swiat { position: absolute; left: 0; top: 0; width: 2400px; height: 3000px; transform-origin: 0 0; will-change: transform; }
+    #korek { position: absolute; inset: -900px; background: #a8743e url("assets/style/korek.jpg") 0 0 / 760px 760px repeat;
+      filter: saturate(1.15) contrast(1.05); }
+    .kartka { position: absolute; width: 900px; height: 1270px; background: #dedcd6; transform-origin: 50% 50%;
+      box-shadow: 0 3px 6px rgba(30,18,6,.30), 0 18px 40px rgba(30,18,6,.28); overflow: hidden; }
+    .kartka.pozioma { width: 1270px; height: 900px; }
+    .kartka img { position: absolute; inset: 34px; width: calc(100% - 68px); height: calc(100% - 68px); object-fit: cover;
+      mix-blend-mode: multiply; filter: saturate(.42) contrast(.8) brightness(1.24); opacity: .78; }
+    .kartka .papier { position: absolute; inset: 0; opacity: .7; mix-blend-mode: multiply; }
+    .kartka .mora { position: absolute; inset: 0; opacity: .24; mix-blend-mode: multiply; }
+    .kartka.linie::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply;
+      background: linear-gradient(90deg, transparent 0 120px, rgba(190,70,70,.35) 120px 123px, transparent 123px),
+                  repeating-linear-gradient(180deg, transparent 0 52px, rgba(70,90,120,.32) 52px 54px); }
+    /* światło z okna: jasne plamy i ukośne cienie na całej tablicy */
+    #cienie { position: absolute; inset: -900px; mix-blend-mode: multiply; pointer-events: none;
+      background: repeating-linear-gradient(64deg, rgba(0,0,0,0) 0 240px, rgba(30,18,6,.46) 380px 520px, rgba(0,0,0,0) 660px 860px); }
+    #blask { position: absolute; inset: -900px; mix-blend-mode: screen; pointer-events: none;
+      background: repeating-linear-gradient(64deg, rgba(255,250,240,0) 0 560px, rgba(255,250,240,.34) 650px 790px, rgba(255,250,240,0) 860px); }
+    #ostrosc { position: absolute; inset: 0; pointer-events: none; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      -webkit-mask-image: radial-gradient(ellipse 58% 44% at 50% 50%, transparent 35%, #000 92%);
+              mask-image: radial-gradient(ellipse 58% 44% at 50% 50%, transparent 35%, #000 92%); }
+    #mgla { position: absolute; inset: 0; pointer-events: none; background: rgba(215,212,205,.10); mix-blend-mode: screen; }
+    #swiatlo { position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 80% 62% at 50% 46%, rgba(0,0,0,0) 48%, rgba(0,0,0,.42) 100%); }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="k-papier" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="9" />
+          <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .48  0 0 0 -.9 .75" />
+        </filter>
+        <pattern id="k-mora" width="70" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
+          <path d="M0 5 Q17.5 1.5 35 5 T70 5" fill="none" stroke="#222" stroke-width="1.5" />
+        </pattern>
+      </defs>
+    </svg>
+    <div id="scena">
+      <div id="swiat">
+        <div id="korek"></div>
+        <div id="kartki"></div>
+        <div id="cienie"></div>
+        <div id="blask"></div>
+      </div>
+      <div id="ostrosc"></div>
+      <div id="mgla"></div>
+      <div id="swiatlo"></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "broll";
+      const kartki = [
+        "assets/foto/alnassr_foto1.jpg",
+        "assets/foto/alnassr_foto2.jpg",
+        "assets/foto/alnassr_foto3.jpg",
+      ];
+      const kadry = [];
+      // ===========================================
+
+      const D = Math.max(KONIEC - START, 0.8);
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const W = 1080, H = uklad === "division" ? 960 : 1920;
+      if (uklad === "division") { root.style.clipPath = "inset(0 0 50% 0)"; $("#scena").style.height = H + "px"; }
+
+      // 9 kartek zakrywa tablicę wokół drogi kamery; pierwsze 2–5 to zdjęcia (kolejność przejazdu),
+      // reszta to puste kartki i kartki w linie, jak na wzorze. Zachodzą na siebie, korek tylko w szczelinach.
+      // Zdjęcia nachodzą na siebie TYLKO rogami: kamera pokazuje środek kartki (ok. 670×1180 px przy zbliżeniu),
+      // więc tam nic nie może leżeć (Mikołaj 31.10: twarz zasłonięta przez inną kartkę = „karygodne”).
+      // Wszystkie kartki ze zdjęciami są pionowe; kadr zdjęcia na kartce liczy kadry.py z wykrytej twarzy.
+      const miejsca = [
+        { x: 760,  y: 1150, r: -6, poz: false },  // zdjęcie 1
+        { x: 1700, y: 1090, r: 5,  poz: false },  // zdjęcie 2
+        { x: 1230, y: 2390, r: -3, poz: false },  // zdjęcie 3
+        { x: 2170, y: 2320, r: 7,  poz: false },  // zdjęcie 4
+        { x: 290,  y: 2420, r: 5,  poz: false },  // zdjęcie 5
+        { x: 1230, y: 1760, r: 3,  poz: true  },  // puste: pod spodem, w szczelinach między rzędami
+        { x: 1230, y: 300,  r: 4,  poz: true  },
+        { x: 2560, y: 1040, r: -6, poz: false },
+        { x: -150, y: 1150, r: -9, poz: false },
+      ];
+      const wjazd = [[-1900, -200], [1900, -300], [300, 2100], [2000, 700], [-1900, 900], [0, -2000], [-1900, -900], [1900, -1100], [-500, 2200]];
+      const nZdj = Math.min(kartki.length, 5);
+      const pudlo = $("#kartki");
+      const el = [];
+      miejsca.forEach((mi, i) => {
+        const k = document.createElement("div");
+        const pusta = i >= nZdj;
+        k.className = "kartka" + (mi.poz ? " pozioma" : "") + (pusta && i % 2 === 0 ? " linie" : "");
+        const w = mi.poz ? 1270 : 900, h = mi.poz ? 900 : 1270;
+        k.style.left = (mi.x - w / 2) + "px"; k.style.top = (mi.y - h / 2) + "px";
+        k.style.zIndex = pusta ? i - 9 : 20 - i;    // zdjęcia na wierzchu, puste kartki pod spodem
+        k.innerHTML = (pusta ? "" : `<img src="${kartki[i]}" alt="" style="object-position:${kadry[i] || "50% 35%"}" />`)
+          + `<svg class="papier" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#k-papier)" /></svg>`
+          + `<svg class="mora" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#k-mora)" /></svg>`;
+        pudlo.appendChild(k); el.push(k);
+      });
+
+      // kamera: punkt tablicy w środku kadru, skala, obroty (blisko i pod kątem, jak na wzorze)
+      const sKartka = uklad === "division" ? 1.0 : 1.62;
+      const kam = { x: 1240, y: 1500, s: uklad === "division" ? 0.9 : 1.3, r: -10, rx: 18, ry: -8 };
+      const swiat = $("#swiat");
+      function ustaw() {
+        swiat.style.transform = `translate(${W / 2}px, ${H / 2}px) rotateX(${kam.rx}deg) rotateY(${kam.ry}deg) rotate(${kam.r}deg) scale(${kam.s}) translate(${-kam.x}px, ${-kam.y}px)`;
+      }
+      ustaw();
+
+      const tl = gsap.timeline({ paused: true, onUpdate: ustaw });
+      const k = Math.min(1, D / 3.6);
+      tl.call(ustaw, null, 0);
+      // 1. pusta tablica z bliska, kamera lekko płynie
+      tl.to(kam, { x: 1200, y: 1440, duration: 0.3 * k, ease: "none" }, 0);
+      // 2. kartki wjeżdżają szybko z boków jedna po drugiej i zakrywają korek
+      const kolejnoscWjazdu = [...el.keys()];   // od kartek w kadrze do tych na brzegach
+      tl.set(el, { opacity: 0 }, 0);
+      kolejnoscWjazdu.forEach((i, n) => {
+        const t = (0.12 + n * 0.055) * k, [dx, dy] = wjazd[i];
+        tl.set(el[i], { opacity: 1 }, t);
+        tl.fromTo(el[i], { x: dx, y: dy, rotation: miejsca[i].r + (dx > 0 ? 16 : -16) },
+          { x: 0, y: 0, rotation: miejsca[i].r, duration: 0.34 * k, ease: "power3.out" }, t);
+      });
+      // 3. zoom na pierwszą kartkę ze zdjęciem, potem przejazd na kolejne
+      const tZoom = (0.12 + el.length * 0.055 + 0.25) * k;
+      const naKartke = (i) => ({ x: miejsca[i].x + 30, y: miejsca[i].y + 20, s: sKartka * (miejsca[i].poz ? 0.86 : 1),
+                                 r: miejsca[i].r * 0.5 - 6, rx: 12, ry: -6 });
+      tl.to(kam, { ...naKartke(0), duration: 0.5 * k, ease: "power2.inOut" }, tZoom);
+      const reszta = Math.max(D - tZoom - 0.5 * k, 0.4);
+      const ile = Math.min(nZdj, Math.max(1, Math.floor(reszta / 0.7) + 1));
+      const krok = reszta / ile;
+      for (let i = 1; i < ile; i++) {
+        const jazda = Math.min(0.45, krok * 0.6);
+        tl.to(kam, { ...naKartke(i), duration: jazda, ease: "power2.inOut" }, tZoom + 0.5 * k + krok * i - jazda);
+      }
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

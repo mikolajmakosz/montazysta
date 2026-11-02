@@ -1,0 +1,201 @@
+{
+ "nazwa": "Grafika na starym telewizorze.",
+ "opis": "Gotowa animacja: szablon.html w folderze stylu (wersja 3, 1.11). Telewizor, pokój, ruch kamery (obrót i najazd), szyba z odblaskiem, biała ramka obrazu i napisy VHS to PRAWDZIWE klatki wzoru (zgoda autora): 52 klatki 30 kl/s w presety/_wspolne/telewizor/plNN.webp, z przezroczystą dziurą dokładnie wewnątrz białej ramki obrazu, zmierzoną na każdej klatce. Grafika Mikołaja leży pod klatką i jedzie z ekranem (matrix3d z tych samych pomiarów), więc nigdy nie wychodzi poza ekran; podpis autora pod ekranem jest usunięty. Przy montażu Claude ustawia TYLKO blok USTAWIENIA: START, KONIEC, uklad (broll albo division), grafika (lista plików; ekran ma proporcje 4:3, jeden plik stoi, kilka to pokaz slajdów), kadr (object-position, domyślnie twarz w górnej części), ekran_look (bw jak we wzorze albo kolor), dopasuj (cover/contain). Ujęcie trwa 1,73 s; dłuższa przebitka jedzie tam i z powrotem. Najlepiej wygląda zdjęcie z twarzą albo kontrastowa grafika. Napisy generatora: we wzorze podpis leży pod ekranem na obudowie (y około 1380 px), nie na obrazie.",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://pl.pinterest.com/pin/1063623637048241384/ (0–1 s)",
+   "stan": "gotowe"
+  }
+ ],
+ "budowa": {
+  "zrodlo": "https://pl.pinterest.com/pin/1063623637048241384/",
+  "od": 0.0,
+  "do": 1.0,
+  "opis": "Generalnie, jak odpalisz ten film, no to zobaczysz, że jest taki stary telewizor i jest taki delikatny ruch od prawej do lewej strony. Chciałbym mieć możliwość wrzucić tam swoją grafikę lub film w tym telewizorze.",
+  "uklad": "B-roll i Division",
+  "stan": "gotowy",
+  "sesja": "e5363fb2-b7f9-4dbc-9b2f-a13e9988bfcf",
+  "poprawki": [
+   {
+    "czas": "2026-10-31 23:28",
+    "uwagi": "No ale ty nie widzisz tego, że ten telewizor się obraca? To nie jest tak, że on się przesuwa, tylko że też się obraca, jakby zmieniał się jego kąt. To nie jest dokładnie ten sam telewizor co po lewej stronie, nie? Jakby nie widzisz, że ten ekran jest też jakiś bardziej zakrzywiony w przypadku tego oryginału? Tutaj zrobiłeś po prostu jakąś taką tanią wersję po prawej stronie, nie? Nie ma tych cieni, nie ma tego błysku. Masz to odwzorować jeden do jednego, rozumiesz?"
+   }
+  ],
+  "blad": null,
+  "porownanie": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/grafika-na-starym-telewizorze/porownanie.mp4",
+  "krytyk": [
+   {
+    "runda": 1,
+    "ocena": 5,
+    "roznice": [
+     {
+      "waga": "duża",
+      "co": "treść ekranu nie wypełnia szkła — siedzi w mniejszym zaokrąglonym pudełku z szarym marginesem i ciemną obwódką; we wzorze obraz sięga od krawędzi do krawędzi szyby",
+      "gdzie": "para_1,3,5 – prawa strona, cały ekran",
+      "jak_naprawic": "zwarpować treść na pełny zmierzony czworokąt szkła (edge-to-edge), usunąć wklejoną obwódkę i prześwit czyszczonego plate; dopasować do jasnej wewnętrznej ramki ekranu"
+     },
+     {
+      "waga": "duża",
+      "co": "ekran mleczny, niski kontrast — szare czernie, przygaszone biele, mgiełka; wzór ma głębokie czernie i czysty punch B&W",
+      "gdzie": "zblizenie_1,3,5; wyglad.txt (L 26->30, swiatla 2.1->0.8)",
+      "jak_naprawic": "podbić kontrast treści (levels/czarny punkt w dół, biały w górę), zdjąć szarą zasłonę, dodać właściwy black level + glow kineskopu"
+     },
+     {
+      "waga": "średnia",
+      "co": "brak górnego i dolnego rzędu OSD VHS na ekranie — render ma pustą górę/dół, wzór ma charakterystyczny napis VHS",
+      "gdzie": "zblizenie_1,3,5 – góra i dół ekranu",
+      "jak_naprawic": "dodać stylizowany, nieczytelny rząd znaków VHS/OSD u góry i dołu jako warstwę optyki szkła (nie jako czytelną treść)"
+     },
+     {
+      "waga": "średnia",
+      "co": "słabsze wybrzuszenie szkła — render niemal płaski zaokrąglony prostokąt, wzór wyraźnie wypukły z wciągniętymi rogami",
+      "gdzie": "zblizenie_1,3,5",
+      "jak_naprawic": "nałożyć barrel-warp na treść, mocniej zaokrąglić i przyciemnić rogi (kopuła CRT)"
+     },
+     {
+      "waga": "średnia",
+      "co": "brak pęknięć i brudu szkła na treści — render czysty, wzór ma rysy/pęknięcia przechodzące przez obraz",
+      "gdzie": "para_3,5 lewa (łuk rysy przy ramieniu)",
+      "jak_naprawic": "warstwa rys/pęknięć/brudu NA WIERZCHU treści (screen/multiply), żeby wady szyby leżały na obrazie"
+     },
+     {
+      "waga": "średnia",
+      "co": "render ogólnie bardziej miękki niż wzór",
+      "gdzie": "wyglad.txt (krawedzie 2.5 vs 4.6, INACZEJ na każdej klatce)",
+      "jak_naprawic": "treść ekranu w wyższej rozdzielczości + wyostrzenie; nie polegać wyłącznie na skali 720->1080"
+     },
+     {
+      "waga": "średnia",
+      "co": "treść za mało obraca się w perspektywie — prawa strona wychodzi za słabo do przodu",
+      "gdzie": "ruch_porownanie.txt (L/P wzor 1.22 vs render 1.12)",
+      "jak_naprawic": "track czworokąta treści dopasować do realnego L/P ekranu (do ~1.22), nie niedokręcać homografii"
+     },
+     {
+      "waga": "mała",
+      "co": "scanlines zbyt równe i wyraźne, wzór subtelniejszy i wtopiony w ziarno",
+      "gdzie": "zblizenie_1,3,5",
+      "jak_naprawic": "zmniejszyć kontrast/amplitudę scanlines, dodać delikatną nieregularność i wtopić w ziarno VHS"
+     }
+    ]
+   },
+   {
+    "runda": 2,
+    "ocena": 5,
+    "roznice": [
+     {
+      "waga": "duża",
+      "co": "treść renderu to płaski, przeskalowany prostokąt PŁYWAJĄCY PRZED telewizorem — wystaje ponad i w prawo poza ekran (na pokój/drzwi), przechylony jak kartka z cienką czarną ramką; we wzorze obraz jest OSADZONY w zagłębionym, wypukłym kineskopie za plastikową ramką",
+      "gdzie": "para_1,2,3,5 prawa strona; najwyraźniej para_2 (prawy-górny róg renderu ponad i poza szkłem wzoru)",
+      "jak_naprawic": "dopasować czworokąt treści DOKŁADNIE do otworu szkła mierzonego na każdej klatce (telewizor_track.json za duży: x3-93/y13-67 to przeskok), przyciąć treść maską szkła, nigdy nie wychodzić poza obudowę; dołożyć warstwę plastikowej ramki/lipy szkła NA wierzch krawędzi, żeby obraz był ZA szybą"
+     },
+     {
+      "waga": "duża",
+      "co": "ekran renderu wyprany i za jasny — biały, płaski, bez głębokich czerni i bez przepaleń; wzór to mleczna szarość z czernią w garniturze i jasnym bloomem na szkle",
+      "gdzie": "wszystkie pary; pomiar.txt +13..+18 jasności, wyglad.txt L 31-33 vs 26, swiatla 0,8 vs 2,1-2,7",
+      "jak_naprawic": "zbić jasność treści ~ -18, docisnąć czernie (crush blacks + wyższy kontrast look szkła), dodać bloom/przepalenie na światłach zamiast płaskiego bieli, zmapować treść do mlecznej szarości CRT (podniesiony czarny punkt, gamma)"
+     },
+     {
+      "waga": "duża",
+      "co": "brak krzywizny szkła na treści — twarz w renderze płaska, krawędzie proste, rogi ostre i jasne; we wzorze obraz wybrzusza się (barrel) i ma ciemne zaokrąglone rogi (kopuła/winieta)",
+      "gdzie": "zblizenie_1,3,5 — render płaski vs wzór wypukły; para_* rogi renderu jasne/kwadratowe",
+      "jak_naprawic": "nałożyć realny barrel-warp na treść (mocniejszy feDisplacementMap), wciągnąć i przyciemnić narożniki (dome CRT), zaokrąglić rogi osadzone w masce szkła"
+     },
+     {
+      "waga": "średnia",
+      "co": "treść i napis PRZYKŁAD nie przejmują miękkości/rozmazania VHS ekranu — czysta ostra czcionka i ostra twarz; wzór ma miękki, niskokontrastowy, ziarnisty obraz VHS z rozlewaniem",
+      "gdzie": "zblizenie_1,3,5; napis PRZYKŁAD ostry krój na para_*",
+      "jak_naprawic": "przepuścić CAŁĄ treść (obraz + napisy) przez look VHS: poziomy bleed/chroma, lekkie rozmycie, ziarno, obniżony kontrast — żeby czytała się jako 'na kineskopie', nie nakładka"
+     },
+     {
+      "waga": "średnia",
+      "co": "OSD VHS za czyste i czytelne — 'P8J VHS · 2 S M SCSY · RF V VHS' równo rozstawione i ostre; we wzorze OSD jest zdegradowane, połamane, brudne, rozlane",
+      "gdzie": "dolny i górny rząd ekranu, para_2,3,5 render vs wzór",
+      "jak_naprawic": "zdegradować OSD: nierówne odstępy, rozmycie, bleed poziomy, obniżony kontrast, lekka chroma; dopasować stopień zniszczenia do wzoru"
+     },
+     {
+      "waga": "średnia",
+      "co": "brud, rysy i blik szkła prawie nieobecne na treści renderu; we wzorze widać pęknięcia, smugi, kurz i miękki sheen na szybie",
+      "gdzie": "zblizenie_3,5 (wzór ma pęknięcia i smugi w lewym-górnym), render czysty",
+      "jak_naprawic": "wzmocnić szklo_brud.png (rysy+kurz+pęknięcia) w masce szkła, dodać miękki diagonalny blik lewy-górny jak we wzorze, opacity dobrany do porównania"
+     },
+     {
+      "waga": "mała",
+      "co": "dolly i obrót dochodzą za słabo — render kończy na mniejszej skali i mniejszym obrocie niż wzór",
+      "gdzie": "ruch_porownanie.txt: skala 1,076 vs 1,091, obrot -2,32 vs -2,78, L/P 1,11 vs 1,22",
+      "jak_naprawic": "zwiększyć docelowy najazd (+~1,5%) i obrót/perspektywę na końcu krzywej, żeby prawa krawędź cofała się mocniej (L/P do ~1,22)"
+     }
+    ]
+   },
+   {
+    "runda": 3,
+    "ocena": 5,
+    "roznice": [
+     {
+      "waga": "duża",
+      "co": "grafika w ekranie odkleja się od szkła i pływa jako osobna płaska karta - z PRAWEJ widać pokój/drzwi za panelem, z LEWEJ wystaje stary ekran ('PBN VIHBUSK'); treść jest mniejsza niż otwór szkła i nie wypełnia go jak we wzorze (obraz od krawędzi do krawędzi)",
+      "gdzie": "para_2, para_3, para_5 - prawa krawędź ekranu",
+      "jak_naprawic": "zaryglować czworokąt treści DOKŁADNIE do dziury w plate (ten sam matrix3d/track co otwór), powiększyć treść tak, by wypełniała całą szybę z lekkim zapasem; treść musi jechać 1:1 z otworem, nigdy osobno"
+     },
+     {
+      "waga": "duża",
+      "co": "treść przekręca się ZA mocno względem korpusu TV - karta skręca jak płaski obraz, korpus prawie stoi; to przeregulowanie po rundzie 2 (obrot render tylko -2,28 ale L/P skacze do 1,245, rozjazd z plate)",
+      "gdzie": "para_5, ruch_porownanie.txt (obrot ŹLE, LP ŹLE), porownanie_klatki 0.7-0.9s",
+      "jak_naprawic": "zmniejszyć rfac/narastający obrót treści do wartości korpusu (ok. 1,2 st, L/P do ~1,10-1,15, nie 1,22); obrót ekranu to inna płaszczyzna niż front, ma być subtelny"
+     },
+     {
+      "waga": "duża",
+      "co": "ekran wyprany/mleczny - render jaśniejszy i płaski, brak głębokich czerni; we wzorze bogaty zakres: czarny garnitur i tło = czerń, koszula = jasny biel",
+      "gdzie": "zblizenie_3, zblizenie_5, para_3-5; wyglad.txt L 25,7 wzór vs 29,8 render (render jaśniejszy)",
+      "jak_naprawic": "obniżyć jasność treści i wciągnąć czernie (lift/gamma w dół, mocniejszy kontrast w cieniach), zdjąć bloom ze świateł który rozmywa biele na szaro"
+     },
+     {
+      "waga": "duża",
+      "co": "ekran jest płaski (skos karty), nie wypukły; we wzorze szkło się wybrzusza (kopuła), linie OSD i rogi się krzywią",
+      "gdzie": "para_1-5, zblizenie wszystkie",
+      "jak_naprawic": "realny barrel na treści (środek wypchnięty do przodu), nie samo tilt-3D; krzywizna ma być widoczna na prostych liniach - sprawdzić na siatce testowej"
+     },
+     {
+      "waga": "średnia",
+      "co": "dodana jasna ramka/obrys wokół treści (cyjanowo-biała krawędź), której we wzorze NIE MA - zdradza 'div z border-radius'",
+      "gdzie": "para_2, para_3, para_5 - obrys panelu",
+      "jak_naprawic": "usunąć outline/border ekranu; krawędź obrazu ma znikać pod plastikową ramką TV ze źródła, bez własnej linii"
+     },
+     {
+      "waga": "średnia",
+      "co": "pęknięcia/rysy szkła za mocne - grube białe pajęczyny przez twarz; we wzorze rysy są ledwo widoczne",
+      "gdzie": "zblizenie_1, para_2 (pajęczyna na twarzy)",
+      "jak_naprawic": "obniżyć opacity szklo_brud (z 0,5 na ~0,2), scieńczyć rysy, przesunąć je bardziej na rogi/krawędzie niż na środek twarzy"
+     },
+     {
+      "waga": "średnia",
+      "co": "OSD VHS źle umieszczone - w renderze wisi w środku/dolnej części ekranu ('P8J-VHS 2 S M SCSY' ok. 65% wysokości), we wzorze oba rzędy przyklejone do samej górnej i dolnej krawędzi szyby i krzywią się ze szkłem",
+      "gdzie": "zblizenie_1 (dolny rząd za wysoko), para_2",
+      "jak_naprawic": "przyciągnąć OSD do górnej i dolnej krawędzi otworu, poddać tej samej krzywiźnie barrel co obraz"
+     },
+     {
+      "waga": "średnia",
+      "co": "napis 'PRZYKŁAD' jest ostry, duży i czysty - przebija stylizację VHS i wygląda jak nałożony w edytorze, nie jak treść na kineskopie",
+      "gdzie": "para_1-5, środek ekranu",
+      "jak_naprawic": "to treść testowa (zasada 10), ale dla uczciwej oceny poddać ją temu samemu filtrowi CRT/bleed/krzywiźnie co obraz, żeby nie myliła z wyglądem stylu"
+     },
+     {
+      "waga": "mała",
+      "co": "render lekko bardziej miękki na detalu ekranu (krawędzie 3,1-3,5 vs 4,4-4,8 we wzorze)",
+      "gdzie": "wyglad.txt wszystkie chwile",
+      "jak_naprawic": "część to sufit 720p (zaznaczone w raporcie, uczciwe); po zaryglowaniu i pociemnieniu ekranu dobić delikatny unsharp na treści"
+     }
+    ]
+   }
+  ],
+  "zgoda_autora": true,
+  "zgoda_zrodlo": "Mikołaj 1.11: filmy od kolegów, pozwolili użyć",
+  "historia": [
+   {
+    "czas": "2026-11-01 23:00",
+    "co": "Wersja 3 zbudowana ręcznie w sesji Claude Code: prawdziwe klatki wzoru, ekran mierzony na każdej klatce, poprawka gubienia perspektywy (GSAP), odblask szyby ze wzoru, podpis autora usunięty. Krytyk nie był uruchamiany."
+   }
+  ]
+ }
+}

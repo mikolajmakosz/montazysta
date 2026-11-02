@@ -1,0 +1,1303 @@
+// Montażysta: interfejs aplikacji do montażu (bez bibliotek, bez budowania).
+"use strict";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const NAZWY_TYPOW = { ja: "Ja", division: "Division", broll: "B-roll", wytnij: "Wytnij" };
+const GRAFIKI = { tylko_moje: "Tylko moje (folder + biblioteka)", moje_i_szukaj: "Moje + szukaj", tylko_szukaj: "Tylko szukaj" };
+const OBRAZ = /\.(png|jpe?g|webp|gif)$/i;
+
+const st = {
+  stan: null,          // /api/stan: ustawienia, ostatnie, presety
+  folder: null,
+  p: null,             // projekt
+  zadania: [],
+  wybrany: null,       // id segmentu w inspektorze
+  klip: null,          // id klipu w odtwarzaczu
+  widok: "zrodlo",     // zrodlo | podglad
+  transkrypcja: "surowka", // surowka | montaz (słowa, które zostały po cięciach)
+  odtw: null,          // co gra w odtwarzaczu: klip | mp4 | zywy (cięcia na żywo z kopii klipów)
+  zywy: 0,             // segment montażu odtwarzany na żywo
+  stylEdytowany: null,
+  folderRecznie: false,
+};
+
+// ---------------------------------------------------------------- narzędzia
+
+async function api(sciezka, dane) {
+  const r = await fetch(sciezka, dane === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dane) });
+  const j = await r.json().catch(() => ({ blad: `HTTP ${r.status}` }));
+  if (!r.ok || j.blad) throw new Error(j.blad || `HTTP ${r.status}`);
+  return j;
+}
+
+let komTimer;
+function komunikat(tekst, zly = false) {
+  const k = $("#komunikat");
+  k.textContent = tekst;
+  k.classList.toggle("zle", zly);
+  k.hidden = false;
+  clearTimeout(komTimer);
+  komTimer = setTimeout(() => (k.hidden = true), zly ? 6000 : 3000);
+}
+const proba = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { komunikat(e.message, true); } };
+
+const url = (sciezka, v) => "/plik?p=" + encodeURIComponent(sciezka) + (v ? "&v=" + v : "");
+const abs = (wzgl) => st.folder + "/" + wzgl;
+const nazwaPliku = (s) => s.split("/").pop();
+function czas(s) {
+  s = Math.max(0, s);
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+function el(tag, atrybuty = {}, ...dzieci) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(atrybuty)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...plaskie(dzieci));
+  return e;
+}
+// zagnieżdżone tablice i puste pozycje → lista węzłów do append/replaceChildren
+const plaskie = (lista) => lista.flat(Infinity).filter((d) => d != null && d !== false)
+  .map((d) => (d.nodeType ? d : document.createTextNode(d)));
+
+// wysyłanie pliku z postępem (klipy mają setki MB)
+function wyslij(plik, parametry, naPostep) {
+  return new Promise((ok, zle) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", "/api/upload?" + new URLSearchParams({ ...parametry, nazwa: plik.name }));
+    x.upload.onprogress = (e) => e.lengthComputable && naPostep && naPostep(e.loaded / e.total);
+    x.onload = () => {
+      const j = JSON.parse(x.responseText || "{}");
+      x.status === 200 && !j.blad ? ok(j) : zle(new Error(j.blad || "Błąd wysyłania"));
+    };
+    x.onerror = () => zle(new Error("Błąd połączenia z aplikacją"));
+    x.send(plik);
+  });
+}
+
+function strefaUpuszczania(etykieta, naPliki) {
+  const input = $("input[type=file]", etykieta);
+  input.addEventListener("change", () => { naPliki([...input.files]); input.value = ""; });
+  etykieta.addEventListener("dragover", (e) => { e.preventDefault(); etykieta.classList.add("nad"); });
+  etykieta.addEventListener("dragleave", () => etykieta.classList.remove("nad"));
+  etykieta.addEventListener("drop", (e) => {
+    e.preventDefault(); etykieta.classList.remove("nad");
+    naPliki([...e.dataTransfer.files]);
+  });
+}
+
+// ---------------------------------------------------------------- start
+
+async function ekranStartowy() {
+  st.folder = null; st.p = null;
+  history.replaceState(null, "", "/");
+  st.stan = await api("/api/stan");
+  $("#edytor").hidden = true;
+  $("#start").hidden = false;
+  if (!st.folderRecznie) $("#np-folder").value = st.stan.animations + "/";
+  const lista = $("#ostatnie");
+  lista.replaceChildren(...(st.stan.ostatnie.length ? st.stan.ostatnie.map((o) =>
+    el("li", {}, el("button", { onclick: () => otworzProjekt(o.folder) }, el("strong", {}, o.nazwa), el("small", {}, o.folder))))
+    : [el("li", { class: "pusto" }, "Jeszcze nie ma projektów.")]));
+  await listaScenariuszy();
+  $("#sc-temat").focus();
+}
+
+// ---------------------------------------------------------------- scenariusz z tematu (przed nagraniem)
+
+const STANY_SC = { trwa: "Claude pisze…", gotowy: "do sprawdzenia", zatwierdzony: "✓ w bazie", blad: "błąd" };
+const sc = { styl: "scenka", id: null, timer: null, wczytany: "" };
+
+async function listaScenariuszy() {
+  const lista = await api("/api/scenariusze");
+  $("#sc-lista").replaceChildren(...lista.slice(0, 6).map((s) =>
+    el("li", {}, el("button", { onclick: () => otworzScenariusz(s.id) },
+      el("strong", {}, s.tytul || s.temat),
+      el("small", {}, el("span", { class: "sc-styl" }, s.styl), ` · ${STANY_SC[s.stan] || s.stan} · ${s.utworzono}`)))));
+}
+
+$$("#sc-styl button").forEach((b) => b.addEventListener("click", () => {
+  sc.styl = b.dataset.styl;
+  $$("#sc-styl button").forEach((x) => x.classList.toggle("aktywna", x === b));
+}));
+$("#sc-napisz").addEventListener("click", proba(async () => {
+  const temat = $("#sc-temat").value.trim();
+  if (!temat) throw new Error("Podaj temat albo link do artykułu");
+  const r = await api("/api/scenariusz/nowy", { temat, styl: sc.styl, uwagi: $("#sc-uwagi").value });
+  $("#sc-temat").value = ""; $("#sc-uwagi").value = "";
+  await otworzScenariusz(r.id);
+}));
+
+async function otworzScenariusz(id) {
+  sc.id = id; sc.wczytany = null;
+  $("#scenariusz").showModal();
+  await odswiezScenariusz();
+}
+
+async function odswiezScenariusz() {
+  clearTimeout(sc.timer);
+  if (!sc.id || !$("#scenariusz").open) return;
+  const s = await api("/api/scenariusz?id=" + sc.id);
+  const trwa = s.stan === "trwa", pole = $("#sc-tekst");
+  $("#sc-tytul").textContent = s.tytul || s.temat;
+  $("#sc-info").textContent = `${s.styl === "scenka" ? "Scenka" : "News"} · ${s.utworzono}` +
+    (s.zatwierdzono ? ` · zatwierdzony ${s.zatwierdzono}` : "");
+  $("#sc-stan").replaceChildren(
+    el("span", { class: "kropka " + (trwa ? "trwa" : s.stan === "blad" ? "blad" : "gotowe") }),
+    trwa ? "Claude czyta Twoje scenariusze i pisze (zwykle 2–5 min)…" : s.blad ? "Błąd: " + s.blad : STANY_SC[s.stan] || s.stan);
+  const log = s.zadanie ? s.zadanie.log.slice(-8) : [];
+  $("#sc-log").hidden = !trwa || !log.length;
+  $("#sc-log").replaceChildren(...log.map((l) => el("div", { class: l.startsWith("Claude:") ? "claude" : "narz" }, l)));
+  $("#sc-uwagi-claude").hidden = !s.uwagi_claude;
+  $("#sc-uwagi-claude").textContent = s.uwagi_claude ? "Uwagi Claude'a: " + s.uwagi_claude : "";
+  $("#sc-zrodla-blok").hidden = !s.zrodla;
+  $("#sc-zrodla").textContent = s.zrodla || "";
+  // nie nadpisuj tekstu, który Mikołaj właśnie zmienia
+  if (sc.wczytany === null || pole.value === sc.wczytany) { pole.value = s.tekst || ""; sc.wczytany = pole.value; }
+  pole.readOnly = trwa;
+  pole.placeholder = trwa ? "Tu pojawi się scenariusz." : "";
+  for (const b of ["#sc-popraw", "#sc-zatwierdz", "#sc-kopiuj"]) $(b).disabled = trwa || !s.tekst;
+  if (trwa) sc.timer = setTimeout(proba(odswiezScenariusz), 2500);
+}
+
+async function zapiszTekstScenariusza() {
+  const tekst = $("#sc-tekst").value;
+  if (!sc.id || tekst === sc.wczytany || $("#sc-tekst").readOnly) return;
+  await api("/api/scenariusz/zapisz", { id: sc.id, tekst });
+  sc.wczytany = tekst;
+}
+$("#sc-tekst").addEventListener("blur", proba(zapiszTekstScenariusza));
+$("#sc-popraw").addEventListener("click", proba(async () => {
+  const uwagi = $("#sc-poprawki").value.trim();
+  if (!uwagi) throw new Error("Napisz, co poprawić");
+  await api("/api/scenariusz/popraw", { id: sc.id, uwagi, tekst: $("#sc-tekst").value });
+  $("#sc-poprawki").value = ""; sc.wczytany = null;
+  await odswiezScenariusz();
+}));
+$("#sc-poprawki").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#sc-popraw").click(); });
+$("#sc-kopiuj").addEventListener("click", proba(async () => {
+  await navigator.clipboard.writeText($("#sc-tekst").value);
+  komunikat("Skopiowane");
+}));
+$("#sc-zatwierdz").addEventListener("click", proba(async () => {
+  if (!confirm("Zapisać ten scenariusz do bazy (Social media scripts: .md i .docx)?")) return;
+  const r = await api("/api/scenariusz/zatwierdz", { id: sc.id, tekst: $("#sc-tekst").value });
+  sc.wczytany = null;
+  komunikat("W bazie: " + nazwaPliku(r.md));
+  await odswiezScenariusz();
+}));
+$("#sc-zamknij").addEventListener("click", () => $("#scenariusz").close());
+$("#scenariusz").addEventListener("close", proba(async () => {
+  await zapiszTekstScenariusza();
+  clearTimeout(sc.timer); sc.id = null;
+  await listaScenariuszy();
+}));
+
+$("#np-nazwa").addEventListener("input", (e) => {
+  if (!st.folderRecznie && st.stan) $("#np-folder").value = st.stan.animations + "/" + e.target.value.trim();
+});
+$("#np-folder").addEventListener("input", () => (st.folderRecznie = true));
+$("#np-wybierz").addEventListener("click", proba(async () => {
+  const r = await api("/api/wybierz-folder", { tytul: "Folder z nagraniami do tego filmu" });
+  if (r.folder) {
+    const nazwa = $("#np-nazwa").value.trim();
+    // Folder z nagraniami jest folderem projektu. Podfolder z nazwą filmu tylko dla pustego folderu
+    const tutaj = r.klipy > 0 || r.projekt || !nazwa || r.folder.endsWith("/" + nazwa);
+    $("#np-folder").value = tutaj ? r.folder : r.folder + "/" + nazwa;
+    $("#np-info").textContent = r.projekt ? "W tym folderze jest już projekt. Otworzę go."
+      : r.klipy ? `W folderze ${r.klipy === 1 ? "jest 1 nagranie" : [2, 3, 4].includes(r.klipy % 10) && ![12, 13, 14].includes(r.klipy % 100) ? `są ${r.klipy} nagrania` : `jest ${r.klipy} nagrań`}. Wszystkie trafią na listę klipów.`
+      : "W tym folderze nie ma nagrań. Dodasz je potem przeciągając.";
+    st.folderRecznie = true;
+  }
+}));
+$("#np-utworz").addEventListener("click", proba(async () => {
+  const nazwa = $("#np-nazwa").value.trim(), folder = $("#np-folder").value.trim();
+  if (!nazwa) throw new Error("Podaj nazwę filmu");
+  if (!folder || folder.endsWith("/")) throw new Error("Podaj folder zapisu");
+  const r = await api("/api/projekt/nowy", { nazwa, folder, notatka: $("#np-notatka").value });
+  await otworzProjekt(r.folder);
+  if (r.dodane?.length) komunikat(`Wgrano ${r.dodane.length} z folderu: ${r.dodane.join(", ")}`);
+}));
+$("#otworz-folder").addEventListener("click", proba(async () => {
+  const r = await api("/api/wybierz-folder", { tytul: "Folder z projektem" });
+  if (r.folder) {
+    await api("/api/projekt/otworz", { folder: r.folder });
+    await otworzProjekt(r.folder);
+  }
+}));
+
+// ---------------------------------------------------------------- projekt
+
+async function otworzProjekt(folder) {
+  st.folder = folder;
+  st.stan = await api("/api/stan");
+  st.p = await api("/api/projekt?folder=" + encodeURIComponent(folder));
+  st.wybrany = null;
+  st.klip = st.p.klipy[0]?.id || null;
+  st.transkrypcja = st.p.montaz ? "montaz" : "surowka";
+  history.replaceState(null, "", "/?projekt=" + encodeURIComponent(folder));
+  $("#start").hidden = true;
+  $("#edytor").hidden = false;
+  $("#p-nazwa").value = st.p.nazwa;
+  $("#p-folder").textContent = folder;
+  $("#p-notatka").value = st.p.notatka || "";
+  st.materialy = null;
+  renderWszystko();
+  ustawWideo();
+  odpytuj();
+  wczytajMaterialy().catch((e) => komunikat(e.message, true));
+}
+
+function renderWszystko() {
+  renderDomyslne();
+  renderKlipy();
+  renderMedia();
+  renderTranskrypcja();
+  renderInspektor();
+  renderGenerowanie();
+  renderMiniaturka();
+}
+
+let zapisTimer;
+function zapisz() {
+  renderAktualizuj();
+  clearTimeout(zapisTimer);
+  zapisTimer = setTimeout(proba(async () => {
+    const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy } });
+  }), 500);
+}
+
+// pola serwera (klipy, media, inspiracje, wyniki) odświeżamy bez ruszania tego, co edytuje przeglądarka
+async function odswiezZSerwera() {
+  if (!st.folder) return;
+  const s = await api("/api/projekt?folder=" + encodeURIComponent(st.folder));
+  const stareKlipy = JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length]));
+  const staryMontaz = kluczMontazu();
+  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka"]) st.p[k] = s[k];
+  if (!staryMontaz && st.p.montaz) st.transkrypcja = "montaz";   // pierwszy montaż: od razu tekst po cięciach
+  if (!st.klip && st.p.klipy[0]) { st.klip = st.p.klipy[0].id; ustawWideo(); }
+  renderKlipy();
+  renderMedia();
+  if (stareKlipy !== JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length])) || staryMontaz !== kluczMontazu()) {
+    renderTranskrypcja();
+    if (st.widok === "zrodlo") ustawWideo(true);
+  }
+  renderInspektor(true);
+  renderGenerowanie();
+}
+
+$("#p-nazwa").addEventListener("input", (e) => { st.p.nazwa = e.target.value; zapisz(); });
+$("#p-notatka").addEventListener("input", (e) => { st.p.notatka = e.target.value; zapisz(); });
+$("#p-folder").addEventListener("click", () => api("/api/pokaz-w-finderze", { sciezka: st.folder }));
+$("#do-startu").addEventListener("click", proba(ekranStartowy));
+
+// ---------------------------------------------------------------- domyślne
+
+// pusta wartość = domyślny styl Paper PNG (serwer: DOMYSLNY_STYL), więc nie ma go drugi raz na liście
+function opcjePresetow(select, wartosc, pusta = "Paper PNG (domyślny)") {
+  select.replaceChildren(el("option", { value: "" }, pusta),
+    ...st.stan.presety.filter((p) => p.slug !== "paper-png")
+      .map((p) => el("option", { value: p.slug, selected: p.slug === wartosc }, p.nazwa)));
+}
+function renderDomyslne() {
+  $("#p-napisy").value = st.p.napisy || "tff";
+}
+$("#p-napisy").addEventListener("change", (e) => {
+  st.p.napisy = e.target.value;
+  zapisz();
+  if (st.p.montaz) komunikat("Nowy styl napisów wejdzie po „Popraw” (panel Generowanie): napisy przerabia Claude");
+});
+
+// ---------------------------------------------------------------- miniaturka
+// Claude ustala bohatera filmu i jego zdjęcie, wybiera Twoją klatkę, skrypt składa w Twoim stylu.
+
+let ostatniaMin = null;
+function renderMiniaturka() {
+  const z = ostatnie(["miniaturka"]);
+  const w = st.p.miniaturka;
+  const trwaM = !!zadanieTrwa("miniaturka");
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length], w]);
+  $("#m-generuj").disabled = trwaM;
+  $("#m-generuj").textContent = trwaM ? "Generuję…" : "Generuj";
+  if (klucz === ostatniaMin) return;
+  ostatniaMin = klucz;
+  if (w && !$("#m-tytul").value) { $("#m-tytul").value = w.tytul; $("#m-ja").checked = w.ja !== false; }
+  const ostatniaLinia = z ? [...z.log].reverse().find((l) => l.startsWith("Claude: ") || l.startsWith("✗") || l.startsWith("✓")) : null;
+  $("#m-stan").replaceChildren(...plaskie([
+    z && z.status !== "gotowe" ? el("div", { class: "status" }, el("span", { class: "kropka " + z.status }),
+      `${OPIS_STATUSU[z.status]}${ostatniaLinia ? ": " + ostatniaLinia.replace(/^Claude: /, "") : ""}`) : null,
+    z && trwaM ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null,
+    w ? el("a", { href: "/plik?p=" + encodeURIComponent(w.plik) + "&v=" + encodeURIComponent(w.czas), target: "_blank", class: "m-obraz" },
+      el("img", { src: "/plik?p=" + encodeURIComponent(w.plik) + "&v=" + encodeURIComponent(w.czas), alt: "Miniaturka" })) : null,
+    w ? el("div", { class: "wiersz miedzy" }, el("span", { class: "info" }, w.czas),
+      el("button", { class: "drugi maly", onclick: () => api("/api/pokaz-w-finderze", { sciezka: w.plik }) }, "Pokaż w Finderze")) : null,
+  ]));
+}
+$("#m-generuj").addEventListener("click", proba(async () => {
+  const tytul = $("#m-tytul").value.trim();
+  if (!tytul) throw new Error("Wpisz tytuł miniaturki");
+  await api("/api/miniaturka", { folder: st.folder, tytul, ja: $("#m-ja").checked });
+  ostatniaMin = null;
+  odpytuj();
+}));
+
+// ---------------------------------------------------------------- klipy
+
+const OPIS_STANU = { czeka: "w kolejce", proxy: "kopia do podglądu…", transkrypcja: "transkrypcja…", gotowe: "gotowe", blad: "błąd" };
+
+function renderKlipy() {
+  const ul = $("#klipy");
+  ul.replaceChildren(...st.p.klipy.map((k, i) => el("li", { class: "klip" },
+    el("span", { class: "nr" }, i + 1),
+    el("div", {},
+      el("div", { class: "nazwa-k", title: k.plik }, nazwaPliku(k.plik)),
+      el("div", { class: "stan " + (k.stan || "") },
+        OPIS_STANU[k.stan] || k.stan, k.dlugosc ? ` · ${czas(k.dlugosc)}` : "")),
+    el("div", { class: "przyciski" },
+      k.stan === "blad" ? el("button", { title: "Spróbuj ponownie", onclick: proba(async () => {
+        await api("/api/klipy/ponow", { folder: st.folder, id: k.id }); odpytuj(); }) }, "↻") : null,
+      el("button", { title: "Wyżej", "aria-label": "Przesuń wyżej", disabled: i === 0, onclick: () => przesunKlip(i, -1) }, "↑"),
+      el("button", { title: "Niżej", "aria-label": "Przesuń niżej", disabled: i === st.p.klipy.length - 1, onclick: () => przesunKlip(i, 1) }, "↓"),
+      el("button", { title: "Usuń z projektu (plik zostaje)", "aria-label": "Usuń z projektu", onclick: proba(async () => {
+        if (!confirm(`Usunąć ${nazwaPliku(k.plik)} z projektu? Plik zostanie na dysku, ale zaznaczenia w tym klipie znikną.`)) return;
+        await api("/api/klipy/usun", { folder: st.folder, id: k.id });
+        st.p.segmenty = st.p.segmenty.filter((s) => s.klip !== k.id);
+        if (st.klip === k.id) st.klip = null;
+        await odswiezZSerwera(); renderTranskrypcja();
+      }) }, "✕")))));
+}
+
+const przesunKlip = proba(async (i, o) => {
+  const k = st.p.klipy;
+  [k[i], k[i + o]] = [k[i + o], k[i]];
+  await api("/api/klipy/kolejnosc", { folder: st.folder, kolejnosc: k.map((x) => x.id) });
+  renderKlipy(); renderTranskrypcja();
+});
+
+strefaUpuszczania($("#upusc-klipy"), proba(async (pliki) => {
+  pliki.sort((a, b) => a.name.localeCompare(b.name, "pl", { numeric: true }));
+  const pasek = $("#postep");
+  pasek.hidden = false;
+  try {
+    for (const [n, plik] of pliki.entries()) {
+      await wyslij(plik, { folder: st.folder, gdzie: "klip" }, (f) => {
+        $("div", pasek).style.width = (f * 100) + "%";
+        $("span", pasek).textContent = `${n + 1}/${pliki.length} · ${plik.name} · ${Math.round(f * 100)}%`;
+      });
+      await odswiezZSerwera();
+    }
+  } finally { pasek.hidden = true; }
+  odpytuj();
+}));
+
+$("#skanuj").addEventListener("click", proba(async () => {
+  const r = await api("/api/klipy/skanuj", { folder: st.folder });
+  komunikat(r.dodane.length ? `Dodano: ${r.dodane.join(", ")}` : "Brak nowych plików wideo w folderze projektu");
+  await odswiezZSerwera(); odpytuj();
+}));
+
+// ---------------------------------------------------------------- media
+
+function renderMedia() {
+  const seg = segment();
+  $("#media").replaceChildren(...st.p.media.map((m) => {
+    const sc = abs(m.plik);
+    const b = el("button", {
+      class: "miniatura" + (seg && (seg.media || []).includes(m.id) ? " wybrana" : ""),
+      title: seg ? "Kliknij, żeby dodać do zaznaczonego fragmentu albo z niego zdjąć" : nazwaPliku(m.plik),
+      style: OBRAZ.test(sc) ? `background-image:url("${url(sc)}")` : "",
+      onclick: () => przelaczMedia(m.id),
+    }, OBRAZ.test(sc) ? null : el("span", { class: "znak" }, "wideo"),
+      el("span", { class: "podpis" }, nazwaPliku(m.plik)),
+      el("span", { class: "x", title: "Usuń z biblioteki", onclick: proba(async (e) => {
+        e.stopPropagation();
+        await api("/api/media/usun", { folder: st.folder, id: m.id });
+        for (const s of st.p.segmenty) s.media = (s.media || []).filter((x) => x !== m.id);
+        await odswiezZSerwera();
+      }) }, "✕"));
+    return b;
+  }));
+}
+
+function przelaczMedia(id) {
+  const seg = segment();
+  if (!seg) return komunikat("Najpierw zaznacz fragment w transkrypcji");
+  if (seg.typ === "wytnij") return komunikat("Wycięty fragment nie ma grafik");
+  seg.media = seg.media || [];
+  seg.media = seg.media.includes(id) ? seg.media.filter((x) => x !== id) : [...seg.media, id];
+  zapisz(); renderMedia(); renderInspektor();
+}
+
+async function wyslijMedia(pliki, doSegmentu) {
+  const seg = doSegmentu ? segment() : null;
+  for (const plik of pliki) {
+    const r = await wyslij(plik, { folder: st.folder, gdzie: "media" });
+    if (seg && r.id && !(seg.media || []).includes(r.id)) seg.media = [...(seg.media || []), r.id];
+  }
+  if (seg) zapisz();
+  await odswiezZSerwera();
+}
+strefaUpuszczania($("#upusc-media"), proba((p) => wyslijMedia(p, false)));
+
+// ---------------------------------------------------------------- materiały z folderu
+// tylko podgląd tego, co Claude dostanie w zleceniu: wybiera z nich sam według notatek
+
+async function wczytajMaterialy() {
+  if (!st.folder) return;
+  st.materialy = await api("/api/materialy", { folder: st.folder });
+  renderMaterialy();
+}
+
+function renderMaterialy() {
+  const m = st.materialy || { foldery: [], pliki: [] };
+  $("#materialy").replaceChildren(...m.pliki.map((f) => el("button", {
+    class: "miniatura",
+    title: `${f.nazwa}${f.wymiary ? " · " + f.wymiary : ""}${f.dlugosc ? " · " + czas(f.dlugosc) : ""}\nKliknij, żeby pokazać w Finderze`,
+    style: f.podglad ? `background-image:url("${url(f.podglad)}")` : "",
+    onclick: () => api("/api/pokaz-w-finderze", { sciezka: f.plik }),
+  }, f.rodzaj !== "zdjecie" ? el("span", { class: "znak" }, f.rodzaj === "wideo" ? "wideo" : "dźwięk") : null,
+    el("span", { class: "podpis" }, nazwaPliku(f.nazwa)))));
+  if (!m.pliki.length) $("#materialy").append(el("p", { class: "przyp" }, "Brak zdjęć i klipów poza klipami z mową."));
+  const reczne = st.p.foldery_materialow || [];
+  $("#foldery-materialow").replaceChildren(...m.foldery.map((f) => el("li", { title: f },
+    el("span", {}, nazwaPliku(f)),
+    reczne.includes(f) ? el("button", { title: "Przestań przeszukiwać ten folder", "aria-label": "Usuń folder", onclick: proba(async () => {
+      await zapiszFolderyMaterialow(reczne.filter((x) => x !== f));
+    }) }, "✕") : null)));
+}
+
+async function zapiszFolderyMaterialow(lista) {
+  st.p.foldery_materialow = lista;
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { foldery_materialow: lista } });
+  await wczytajMaterialy();
+}
+
+$("#odswiez-materialy").addEventListener("click", proba(wczytajMaterialy));
+$("#dodaj-folder-materialow").addEventListener("click", proba(async () => {
+  const r = await api("/api/wybierz-folder", { tytul: "Folder z materiałami do tego filmu" });
+  if (!r.folder) return;
+  await zapiszFolderyMaterialow([...new Set([...(st.p.foldery_materialow || []), r.folder])]);
+}));
+// wrzucił pliki w Finderze i wrócił do okna: od razu widać nowe
+window.addEventListener("focus", () => { if (st.folder) wczytajMaterialy().catch(() => {}); });
+
+// ---------------------------------------------------------------- transkrypcja
+
+const segment = (id = st.wybrany) => st.p?.segmenty.find((s) => s.id === id) || null;
+function przesuniecieKlipu(id) {
+  let t = 0;
+  for (const k of st.p.klipy) { if (k.id === id) return t; t += k.dlugosc || 0; }
+  return t;
+}
+function mapaSegmentow(klipId, n) {
+  const m = new Array(n).fill(null);
+  for (const s of st.p.segmenty) if (s.klip === klipId) for (let i = s.w0; i <= Math.min(s.w1, n - 1); i++) m[i] = s;
+  return m;
+}
+
+const trybMontazu = () => st.transkrypcja === "montaz" && !!st.p.montaz;
+const kluczMontazu = () => st.p.montaz ? JSON.stringify([st.p.montaz.czas, st.p.montaz.slowa.length, st.p.montaz.cofnij]) : "";
+
+function renderLegenda() {
+  const m = trybMontazu();
+  $("#tryb-transkrypcji").hidden = !st.p.montaz;
+  $$("#tryb-transkrypcji button").forEach((b) => b.classList.toggle("aktywna", b.dataset.tryb === (m ? "montaz" : "surowka")));
+  $("#cofnij-ciecie").hidden = !(m && st.p.montaz.cofnij);
+  $("#podpowiedz").textContent = m
+    ? `Film po cięciach: ${czas(st.p.montaz.dlugosc)} · zaznacz słowa → typ albo Wytnij · klik w słowo = przewiń podgląd`
+    : "Zaznacz tekst myszką · klik w słowo = przewiń wideo";
+}
+$$("#tryb-transkrypcji button").forEach((b) => b.addEventListener("click", () => {
+  st.transkrypcja = b.dataset.tryb;
+  renderTranskrypcja();
+}));
+
+// tekst gotowego filmu: jeden wiersz na ujęcie, czas = czas w filmie
+// słowo z montażu → słowo w swoim klipie (typy fragmentów są zapisane na słowach klipów)
+function slowoKlipu(w) {
+  const k = st.p.klipy.find((x) => x.id === w.klip);
+  const i = k ? k.slowa.findIndex((x) => x.s === w.ks) : -1;
+  return i < 0 ? null : [k.id, i];
+}
+function segmentSlowaMontazu(w) {
+  const r = slowoKlipu(w);
+  return r ? st.p.segmenty.find((s) => s.klip === r[0] && s.w0 <= r[1] && r[1] <= s.w1) || null : null;
+}
+// zaznaczenie w montażu → ciągłe kawałki słów w klipach (słowa wycięte pomiędzy nie wchodzą)
+function zakresyZMontazu(a, b) {
+  const zakresy = [];
+  for (const w of st.p.montaz.slowa.slice(a, b + 1)) {
+    const r = slowoKlipu(w);
+    if (!r) continue;
+    const ost = zakresy[zakresy.length - 1];
+    if (ost && ost[0] === r[0] && ost[1][1] === r[1] - 1) ost[1][1] = r[1];
+    else zakresy.push([r[0], [r[1], r[1]]]);
+  }
+  return zakresy;
+}
+
+function renderMontaz(kont) {
+  const m = st.p.montaz, czesci = [];
+  m.segmenty.forEach((seg, n) => {
+    if (n) czesci.push(el("div", { class: "ciecie" }, "✂ cięcie"));
+    const tekst = el("div", { class: "tekst" });
+    m.slowa.forEach((w, i) => {
+      if (w.n !== n) return;
+      const s = segmentSlowaMontazu(w);
+      tekst.append(el("span", { class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (s && s.id === st.wybrany ? " wybrany" : ""),
+        "data-m": i }, w.t), " ");
+    });
+    czesci.push(el("div", { class: "fragment" },
+      el("span", { class: "czas", title: "Przewiń podgląd tutaj", onclick: () => przewinMontaz(seg.wy) }, czas(seg.wy)), tekst));
+  });
+  kont.replaceChildren(...czesci);
+  poprzednieSlowo = null;
+}
+
+function renderTranskrypcja() {
+  const kont = $("#transkrypcja");
+  const przewin = kont.scrollTop;
+  renderLegenda();
+  if (trybMontazu()) {
+    renderMontaz(kont);
+    kont.scrollTop = przewin;
+    return;
+  }
+  const czesci = [];
+  if (!st.p.klipy.length) czesci.push(el("p", { class: "pusto" }, "Wrzuć klipy po lewej. Transkrypcja pojawi się tutaj."));
+  for (const [nk, k] of st.p.klipy.entries()) {
+    const off = przesuniecieKlipu(k.id);
+    czesci.push(el("div", { class: "klip-naglowek" }, `Klip ${nk + 1} · ${nazwaPliku(k.plik)}`));
+    if (!k.slowa.length) {
+      czesci.push(el("p", { class: "pusto" }, k.stan === "blad" ? "Transkrypcja nie powiodła się. Kliknij ↻ przy klipie." :
+        k.stan === "gotowe" ? "W tym klipie nie wykryto mowy." : "Trwa przygotowanie i transkrypcja…"));
+      continue;
+    }
+    const segs = mapaSegmentow(k.id, k.slowa.length);
+    let fr = null, tekst = null, poprzKoniec = null;
+    k.slowa.forEach((w, i) => {
+      if (w.f !== fr) {
+        if (poprzKoniec != null && w.s - poprzKoniec >= 1)
+          czesci.push(el("div", { class: "cisza" }, `· ${(w.s - poprzKoniec).toFixed(1).replace(".", ",")} s ciszy ·`));
+        fr = w.f;
+        tekst = el("div", { class: "tekst" });
+        czesci.push(el("div", { class: "fragment" },
+          el("span", { class: "czas", title: "Przewiń wideo tutaj", onclick: () => przewinDo(k.id, w.s) }, czas(off + w.s)), tekst));
+      }
+      const s = segs[i];
+      const span = el("span", {
+        class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (s && s.id === st.wybrany ? " wybrany" : ""),
+        "data-k": k.id, "data-i": i,
+      }, w.t);
+      tekst.append(span, " ");
+      poprzKoniec = w.e;
+    });
+  }
+  kont.replaceChildren(...czesci);
+  kont.scrollTop = przewin;
+}
+
+// klik w słowo: przewiń; klik w zaznaczone słowo: pokaż fragment
+$("#transkrypcja").addEventListener("click", (e) => {
+  const w = e.target.closest(".w");
+  if (!w || !getSelection().isCollapsed) return;
+  if (w.dataset.m != null) {
+    const sm = st.p.montaz.slowa[+w.dataset.m];
+    przewinMontaz(sm.wy);
+    return wybierz(segmentSlowaMontazu(sm)?.id || null);
+  }
+  const k = st.p.klipy.find((x) => x.id === w.dataset.k);
+  const i = +w.dataset.i;
+  przewinDo(k.id, k.slowa[i].s);
+  const s = mapaSegmentow(k.id, k.slowa.length)[i];
+  wybierz(s ? s.id : null);
+});
+
+// podwójny klik w słowo: poprawka źle rozpoznanego słowa („Barz” → „Bartosz”), bez Claude'a
+$("#transkrypcja").addEventListener("dblclick", proba(async (e) => {
+  const w = e.target.closest(".w");
+  if (!w) return;
+  getSelection().removeAllRanges();
+  ukryjPasek();
+  let klip, ks, stare;
+  if (w.dataset.m != null) {
+    const sm = st.p.montaz.slowa[+w.dataset.m];
+    klip = sm.klip; ks = sm.ks; stare = sm.t;
+  } else {
+    const k = st.p.klipy.find((x) => x.id === w.dataset.k);
+    klip = k.id; ks = k.slowa[+w.dataset.i].s; stare = k.slowa[+w.dataset.i].t;
+  }
+  const nowe = prompt("Popraw słowo (zmieni się w transkrypcji i w napisach filmu):", stare.replace(/[.,!?:;…]+$/, ""));
+  if (nowe == null || !nowe.trim() || nowe.trim() === stare) return;
+  const r = await api("/api/popraw-slowo", { folder: st.folder, klip, ks, tekst: nowe.trim() });
+  st.p.klipy = r.klipy;
+  st.p.montaz = r.montaz;
+  if (r.w_napisach) st.p.podglad_w_toku = true;
+  renderTranskrypcja();
+  komunikat(r.w_napisach ? `Poprawione: „${nowe.trim()}”. Podgląd z napisami renderuje się w tle`
+                         : `Poprawione w transkrypcji: „${nowe.trim()}”`);
+  if (r.w_napisach) odpytuj();
+}));
+
+// zaznaczenie myszką → pasek z typami
+let zaznaczenie = null;
+$("#transkrypcja").addEventListener("mouseup", () => setTimeout(() => {
+  const sel = getSelection();
+  if (sel.isCollapsed || !sel.rangeCount) return ukryjPasek();
+  const zakres = sel.getRangeAt(0);
+  const slowa = $$("#transkrypcja .w").filter((w) => zakres.intersectsNode(w.firstChild));
+  if (!slowa.length) return ukryjPasek();
+  if (trybMontazu()) {
+    const idx = slowa.map((w) => +w.dataset.m);
+    zaznaczenie = { montaz: [Math.min(...idx), Math.max(...idx)] };
+  } else {
+    const grupy = {};
+    for (const w of slowa) {
+      const g = (grupy[w.dataset.k] ||= [Infinity, -Infinity]);
+      g[0] = Math.min(g[0], +w.dataset.i); g[1] = Math.max(g[1], +w.dataset.i);
+    }
+    zaznaczenie = grupy;
+  }
+  const r = zakres.getBoundingClientRect(), kont = $(".srodek").getBoundingClientRect();
+  const pasek = $("#pasek");
+  pasek.hidden = false;
+  pasek.style.left = Math.max(8, Math.min(r.left - kont.left, kont.width - pasek.offsetWidth - 8)) + "px";
+  // nad zaznaczeniem, żeby nie zasłaniać następnej linii; pod nim tylko przy górnej krawędzi
+  const nad = r.top - kont.top - pasek.offsetHeight - 8;
+  pasek.style.top = (nad > 50 ? nad : r.bottom - kont.top + 8) + "px";
+}, 0));
+document.addEventListener("mousedown", (e) => { if (!e.target.closest("#pasek")) ukryjPasek(); });
+function ukryjPasek() { $("#pasek").hidden = true; }
+$$("#pasek button").forEach((b) => b.addEventListener("mousedown", (e) => {
+  e.preventDefault();
+  if (zaznaczenie?.montaz && b.dataset.typ === "wytnij") wytnijZMontazu(...zaznaczenie.montaz);
+  else if (zaznaczenie?.montaz) {
+    nadajTyp(zakresyZMontazu(...zaznaczenie.montaz), b.dataset.typ);
+    komunikat("Zaznaczone. Ustaw styl po prawej, a potem „Popraw” w panelu Generowanie: animację robi Claude");
+  } else if (zaznaczenie) nadajTyp(zaznaczenie, b.dataset.typ);
+  getSelection().removeAllRanges();
+  ukryjPasek();
+}));
+
+// cięcie w gotowym montażu robi aplikacja (bez Claude'a): plan zmienia się od razu,
+// odtwarzacz gra cięcia z kopii klipów, a podgląd z napisami renderuje się w tle
+const poCieciu = (r, tekst, wy = 0) => {
+  st.p.montaz = r.montaz;
+  st.p.podglad_w_toku = true;
+  renderTranskrypcja();
+  st.odtw = null;
+  st.widok === "podglad" ? ustawWideo() : przelaczWidok("podglad");
+  przewinMontaz(Math.max(0, wy - 1.5));   // odtwarzacz staje tuż przed miejscem cięcia
+  komunikat(tekst);
+  odpytuj();
+};
+const wytnijZMontazu = proba(async (a, b) => {
+  const wy = st.p.montaz.slowa[a].wy;
+  poCieciu(await api("/api/wytnij", { folder: st.folder, a, b }), "Wycięte. Podgląd z napisami renderuje się w tle", wy);
+});
+$("#cofnij-ciecie").addEventListener("click", proba(async () => {
+  poCieciu(await api("/api/cofnij-ciecie", { folder: st.folder }), "Cofnięte. Podgląd z napisami renderuje się w tle");
+}));
+
+function nowyId() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function uzupelnij(s) {
+  const k = st.p.klipy.find((x) => x.id === s.klip);
+  s.od = k.slowa[s.w0].s; s.do = k.slowa[s.w1].e;
+  s.tekst = k.slowa.slice(s.w0, s.w1 + 1).map((w) => w.t).join(" ");
+  return s;
+}
+
+// nowy fragment przykrywa stare: te, które nachodzą, są przycinane albo dzielone
+function nadajTyp(grupy, typ) {
+  const d = st.p.domyslne;
+  let ostatni = null;
+  for (const [klip, [a, b]] of Array.isArray(grupy) ? grupy : Object.entries(grupy)) {
+    const zostaja = [];
+    for (const s of st.p.segmenty) {
+      if (s.klip !== klip || s.w1 < a || s.w0 > b) { zostaja.push(s); continue; }
+      if (s.w0 < a) zostaja.push(uzupelnij({ ...s, w1: a - 1 }));
+      if (s.w1 > b) zostaja.push(uzupelnij({ ...structuredClone(s), id: nowyId(), w0: b + 1 }));
+    }
+    const nowy = uzupelnij({ id: nowyId(), klip, w0: a, w1: b, typ, notatka: "", preset: d.preset,
+      grafiki: d.grafiki, png: d.png, referencje: [], media: [] });
+    st.p.segmenty = [...zostaja, nowy];
+    ostatni = nowy;
+  }
+  zapisz();
+  wybierz(ostatni?.id || null);
+  przelaczPanel("fragment");
+}
+
+function wybierz(id) {
+  st.wybrany = id;
+  renderTranskrypcja();
+  renderInspektor();
+  renderMedia();
+}
+
+// ---------------------------------------------------------------- odtwarzacz
+
+// podgląd z napisami pasuje do obecnego planu (nie jest starszy niż ostatnie cięcie)
+const podgladAktualny = () => !!st.p.podglad && !st.p.podglad_w_toku &&
+  (!st.p.montaz || st.p.podglad.czas >= st.p.montaz.czas);
+
+function ustawWideo(tylkoGdyPuste = false) {
+  const v = $("#wideo");
+  if (st.widok === "podglad") {
+    if (st.p.montaz && !podgladAktualny()) {
+      if (st.odtw !== "zywy") zagrajSegment(0);
+    } else {
+      st.odtw = "mp4";
+      const zrodlo = st.p.podglad ? url(st.p.podglad.sciezka, st.p.podglad.czas) : "";
+      if (v.getAttribute("src") !== zrodlo) v.src = zrodlo;
+    }
+    renderStanPodgladu();
+    return;
+  }
+  st.odtw = "klip";
+  renderStanPodgladu();
+  const k = st.p.klipy.find((x) => x.id === st.klip);
+  const zrodlo = k && k.proxy ? url(abs(k.proxy)) : "";
+  if (tylkoGdyPuste && v.getAttribute("src")) return;
+  if (v.getAttribute("src") !== zrodlo) v.src = zrodlo;
+}
+
+function renderStanPodgladu() {
+  const s = $("#stan-podgladu");
+  s.hidden = st.odtw !== "zywy";
+  if (s.hidden) return;
+  s.textContent = st.p.podglad_w_toku || zadanieTrwa("podglad")
+    ? "Na żywo z klipów: same cięcia, bez napisów. Podgląd z napisami renderuje się w tle…"
+    : "Na żywo z klipów: same cięcia, bez napisów. Podgląd z napisami jest nieaktualny (zobacz „Generowanie”).";
+}
+
+// cięcia na żywo: kolejne ujęcia montażu z kopii klipów, bez czekania na render
+function zagrajSegment(n, off = 0, graj = false) {
+  const seg = st.p.montaz?.segmenty[n], k = seg && st.p.klipy.find((x) => x.id === seg.klip);
+  if (!k?.proxy) return;
+  st.odtw = "zywy";
+  st.zywy = n;
+  const v = $("#wideo"), zrodlo = url(abs(k.proxy));
+  const ustaw = () => { v.currentTime = seg.ks + off; if (graj) v.play(); };
+  if (v.getAttribute("src") !== zrodlo) {
+    v.src = zrodlo;
+    v.addEventListener("loadedmetadata", ustaw, { once: true });
+  } else ustaw();
+}
+// timeupdate przychodzi co ~250 ms, za rzadko na cięcie, więc przy odtwarzaniu na żywo pilnujemy każdej klatki
+function petlaNaZywo() {
+  const v = $("#wideo"), m = st.p.montaz;
+  if (st.odtw !== "zywy" || v.paused || !m) return;
+  const seg = m.segmenty[st.zywy];
+  if (seg && v.currentTime >= seg.kd - 0.02) {
+    if (st.zywy + 1 < m.segmenty.length) return zagrajSegment(st.zywy + 1, 0, true);
+    v.pause();
+  }
+  requestAnimationFrame(petlaNaZywo);
+}
+$("#wideo").addEventListener("play", () => requestAnimationFrame(petlaNaZywo));
+
+function przewinMontaz(wy) {
+  if (st.widok !== "podglad") przelaczWidok("podglad");
+  const v = $("#wideo"), m = st.p.montaz;
+  if (st.odtw === "zywy") {
+    let n = 0;
+    while (n + 1 < m.segmenty.length && m.segmenty[n + 1].wy <= wy) n++;
+    return zagrajSegment(n, Math.max(0, wy - m.segmenty[n].wy - 0.05), !v.paused);
+  }
+  const ustaw = () => { v.currentTime = Math.max(0, wy - 0.05); };
+  v.readyState >= 1 ? ustaw() : v.addEventListener("loadedmetadata", ustaw, { once: true });
+}
+
+let poprzednieM = null;
+function podswietlMontaz(t) {
+  const sl = st.p.montaz?.slowa;
+  if (!sl?.length || !trybMontazu()) return;
+  let lo = 0, hi = sl.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; sl[m].wy <= t ? (lo = m) : (hi = m - 1); }
+  const span = $(`#transkrypcja .w[data-m="${lo}"]`);
+  if (span !== poprzednieM) {
+    poprzednieM?.classList.remove("teraz");
+    span?.classList.add("teraz");
+    poprzednieM = span;
+  }
+}
+
+function przewinDo(klipId, t) {
+  if (st.widok !== "zrodlo") przelaczWidok("zrodlo");
+  const v = $("#wideo");
+  if (st.klip !== klipId) { st.klip = klipId; ustawWideo(); }
+  const ustaw = () => { v.currentTime = Math.max(0, t - 0.05); };
+  v.readyState >= 1 ? ustaw() : v.addEventListener("loadedmetadata", ustaw, { once: true });
+}
+
+let poprzednieSlowo = null;
+$("#wideo").addEventListener("timeupdate", () => {
+  if (!st.p) return;
+  if (st.widok === "podglad") {
+    const v = $("#wideo"), seg = st.p.montaz?.segmenty[st.zywy];
+    podswietlMontaz(st.odtw === "zywy" ? (seg ? seg.wy + v.currentTime - seg.ks : 0) : v.currentTime);
+    return;
+  }
+  if (st.widok !== "zrodlo") return;
+  const v = $("#wideo"), k = st.p.klipy.find((x) => x.id === st.klip);
+  if (!k || !k.slowa.length) return;
+  const t = v.currentTime;
+  if ($("#pomijaj").checked && !v.paused) {
+    const s = st.p.segmenty.find((s) => s.klip === k.id && s.typ === "wytnij" && t >= s.od && t < s.do);
+    if (s) { v.currentTime = s.do; return; }
+  }
+  let lo = 0, hi = k.slowa.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; k.slowa[m].s <= t ? (lo = m) : (hi = m - 1); }
+  const span = $(`#transkrypcja .w[data-k="${k.id}"][data-i="${lo}"]`);
+  if (span !== poprzednieSlowo) {
+    poprzednieSlowo?.classList.remove("teraz");
+    span?.classList.add("teraz");
+    poprzednieSlowo = span;
+  }
+});
+// koniec klipu → następny klip, jak w gotowym filmie
+$("#wideo").addEventListener("ended", () => {
+  if (st.widok !== "zrodlo") return;
+  const i = st.p.klipy.findIndex((x) => x.id === st.klip);
+  const nast = st.p.klipy[i + 1];
+  if (nast && nast.proxy) { st.klip = nast.id; ustawWideo(); $("#wideo").play(); }
+});
+
+function przelaczWidok(w) {
+  st.widok = w;
+  $$(".zakladki [data-widok]").forEach((b) => b.classList.toggle("aktywna", b.dataset.widok === w));
+  $("#pomijaj").parentElement.hidden = w !== "zrodlo";
+  ustawWideo();
+}
+$$(".zakladki [data-widok]").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.widok === "podglad" && !st.p.podglad && !st.p.montaz) return komunikat("Podglądu jeszcze nie ma. Kliknij „Generuj podgląd”");
+  przelaczWidok(b.dataset.widok);
+}));
+
+function przelaczPanel(p) {
+  $$(".zakladki [data-panel]").forEach((b) => b.classList.toggle("aktywna", b.dataset.panel === p));
+  $("#panel-fragment").hidden = p !== "fragment";
+  $("#panel-generowanie").hidden = p !== "generowanie";
+}
+$$(".zakladki [data-panel]").forEach((b) => b.addEventListener("click", () => przelaczPanel(b.dataset.panel)));
+
+// ---------------------------------------------------------------- inspektor fragmentu
+
+function miniaturaInspiracji(r, naUsun) {
+  const podglad = r.podglad && OBRAZ.test(r.podglad) ? r.podglad : null;
+  return el("div", {
+    class: "miniatura", title: r.url || nazwaPliku(r.plik || ""),
+    style: podglad ? `background-image:url("${url(podglad)}")` : "",
+  },
+    r.rodzaj === "link" ? el("span", { class: "znak" }, r.stan === "pobieranie" ? "pobieram…" : r.stan === "blad" ? "nie pobrano" : (r.klatki ? "wideo" : "link")) : null,
+    el("span", { class: "podpis" }, r.url ? r.url.replace(/^https?:\/\/(www\.)?/, "") : nazwaPliku(r.plik || "")),
+    el("button", { class: "x", title: "Usuń", "aria-label": "Usuń inspirację", onclick: naUsun }, "✕"));
+}
+
+function polaInspiracji(lista, { naObrazy, naLink, naUsun }) {
+  const input = el("input", { placeholder: "Link: Pinterest, TikTok, YouTube, Instagram…" });
+  const dodaj = proba(async () => {
+    if (!input.value.trim()) return;
+    await naLink(input.value.trim()); input.value = "";
+  });
+  input.addEventListener("keydown", (e) => e.key === "Enter" && dodaj());
+  const strefa = el("label", { class: "upuść maly-upusc" },
+    el("input", { type: "file", accept: "image/*", multiple: true, hidden: true }), "Upuść zrzuty ekranu / obrazy");
+  strefaUpuszczania(strefa, proba(naObrazy));
+  return [
+    el("div", { class: "siatka" }, lista.map((r) => miniaturaInspiracji(r, proba(() => naUsun(r))))),
+    strefa,
+    el("div", { class: "wiersz" }, input, el("button", { class: "drugi", onclick: dodaj }, "Dodaj")),
+  ];
+}
+
+function przyciskiOpcji(opcje, wartosc, naZmiane, klasa = "opcje") {
+  return el("div", { class: klasa }, Object.entries(opcje).map(([k, v]) =>
+    el("button", { class: k === wartosc ? "aktywny" : "", onclick: () => naZmiane(k) }, v)));
+}
+
+let ostatniInspektor = null;
+function renderInspektor(tylkoGdyZmiana = false) {
+  const seg = segment();
+  const panel = $("#panel-fragment");
+  // przy odpytywaniu nie przerysowuj, gdy nic się nie zmieniło (pisanie w notatce)
+  const klucz = JSON.stringify([seg, st.p.referencje, st.stan.presety.map((p) => p.slug)]);
+  if (tylkoGdyZmiana && klucz === ostatniInspektor) return;
+  if (tylkoGdyZmiana && panel.contains(document.activeElement) && document.activeElement.matches("textarea, input")) return;
+  ostatniInspektor = klucz;
+
+  if (!seg) {
+    const n = (t) => st.p.segmenty.filter((s) => s.typ === t).length;
+    panel.replaceChildren(
+      el("p", { class: "info" }, "Zaznacz tekst w transkrypcji myszką i wybierz typ. Niezaznaczony tekst to „Ja + napisy”."),
+      el("p", { class: "info" }, `Fragmenty: ${n("ja")} ja · ${n("division")} division · ${n("broll")} b-roll · ${n("wytnij")} wytnij`));
+    return;
+  }
+  const zmienSeg = (pola, przerysuj = true) => { Object.assign(seg, pola); zapisz(); if (przerysuj) { renderTranskrypcja(); renderInspektor(); renderMedia(); } };
+  const off = przesuniecieKlipu(seg.klip);
+  const refs = (seg.referencje || []).map((id) => st.p.referencje.find((r) => r.id === id)).filter(Boolean);
+  const media = (seg.media || []).map((id) => st.p.media.find((m) => m.id === id)).filter(Boolean);
+  const animacja = seg.typ === "division" || seg.typ === "broll";
+  const presetSel = el("select", { onchange: (e) => zmienSeg({ preset: e.target.value || null }, false) });
+  opcjePresetow(presetSel, seg.preset);
+  const notatka = el("textarea", { rows: 3, placeholder: animacja ? "np. pokaż herb Bayernu i statystykę 36 goli" : "np. tu zdjęcie Kane'a z trofeum" },
+    seg.notatka || "");
+  notatka.addEventListener("input", () => zmienSeg({ notatka: notatka.value }, false));
+
+  panel.replaceChildren(...plaskie([
+    el("div", { class: "wiersz miedzy" },
+      el("strong", {}, `${czas(off + seg.od)}–${czas(off + seg.do)}`),
+      el("button", { class: "drugi maly", onclick: () => {
+        st.p.segmenty = st.p.segmenty.filter((s) => s.id !== seg.id); zapisz(); wybierz(null);
+      } }, "Przywróć domyślne")),
+    el("div", { class: "cytat" }, seg.tekst),
+    el("div", { class: "pole" }, el("span", {}, "Typ"),
+      el("div", { class: "typy" }, Object.entries(NAZWY_TYPOW).map(([k, v]) =>
+        el("button", { "data-typ": k, class: seg.typ === k ? "aktywny" : "", onclick: () => zmienSeg({ typ: k }) }, v)))),
+    seg.typ === "wytnij" ? el("p", { class: "info" }, "Ten fragment nie wejdzie do filmu. Cięcie wypadnie na granicy mowy, nigdy w środku słowa.") : [
+      animacja ? el("div", { class: "pole" }, el("span", {}, "Styl animacji (zapisany)"), presetSel) : null,
+      animacja ? el("div", { class: "pole" }, el("span", {}, "Inspiracje tylko dla tego fragmentu"),
+        polaInspiracji(refs, {
+          naObrazy: async (pliki) => {
+            for (const p of pliki) {
+              const r = await wyslij(p, { folder: st.folder, gdzie: "referencja" });
+              seg.referencje = [...(seg.referencje || []), r.id];
+            }
+            zapisz(); await odswiezZSerwera(); renderInspektor();
+          },
+          naLink: async (adres) => {
+            const r = await api("/api/referencja/link", { folder: st.folder, url: adres });
+            seg.referencje = [...(seg.referencje || []), r.id];
+            zapisz(); await odswiezZSerwera(); renderInspektor(); odpytuj();
+          },
+          naUsun: async (r) => { zmienSeg({ referencje: seg.referencje.filter((x) => x !== r.id) }); },
+        })) : null,
+      el("div", { class: "pole" }, el("span", {}, "Moje grafiki i wideo do tego fragmentu"),
+        media.length ? el("div", { class: "siatka" }, media.map((m) => el("button", {
+          class: "miniatura wybrana", title: "Kliknij, żeby zdjąć z fragmentu",
+          style: OBRAZ.test(m.plik) ? `background-image:url("${url(abs(m.plik))}")` : "",
+          onclick: () => przelaczMedia(m.id) }, el("span", { class: "podpis" }, nazwaPliku(m.plik)))))
+          : el("p", { class: "info" }, "Kliknij grafikę w bibliotece po lewej albo upuść nową tutaj."),
+        (() => {
+          const s = el("label", { class: "upuść maly-upusc" }, el("input", { type: "file", accept: "image/*,video/*", multiple: true, hidden: true }), "Upuść grafiki do tego fragmentu");
+          strefaUpuszczania(s, proba((p) => wyslijMedia(p, true)));
+          return s;
+        })()),
+      el("div", { class: "pole" }, el("span", {}, "Szukanie grafik"),
+        przyciskiOpcji(GRAFIKI, seg.grafiki, (v) => zmienSeg({ grafiki: v }))),
+      seg.grafiki !== "tylko_moje" ? el("div", { class: "pole" }, el("span", {}, "Szukane grafiki (zawsze całe, nieucięte)"),
+        przyciskiOpcji({ png: "PNG bez tła", dowolne: "Dowolny format" }, seg.png, (v) => zmienSeg({ png: v }), "opcje dwie")) : null,
+      el("div", { class: "pole" }, el("span", {}, "Notatka dla Claude'a"), notatka),
+    ]]));
+}
+
+// ---------------------------------------------------------------- generowanie
+
+function zadanieTrwa(rodzaj) { return st.zadania.find((z) => z.rodzaj === rodzaj && (z.status === "trwa" || z.status === "czeka")); }
+function ostatnie(rodzaje) { return [...st.zadania].reverse().find((z) => rodzaje.includes(z.rodzaj)); }
+
+function renderLog(z) {
+  const log = el("div", { class: "log" }, z.log.map((l) => el("div", {
+    class: l.startsWith("Claude: ") ? "claude" : l.startsWith("▸") || l.startsWith("$") ? "narz" : l.startsWith("✗") || l.includes("⚠") ? "zle" : "",
+  }, l)));
+  return log;
+}
+
+const OPIS_STATUSU = { czeka: "czeka", trwa: "w toku", gotowe: "gotowe", blad: "błąd", zatrzymane: "zatrzymane" };
+let ostatniGen = null;
+function renderGenerowanie() {
+  const z = ostatnie(["claude", "render", "podglad"]);
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.podsumowanie], st.p.podglad, st.p.raport, st.p.film, st.p.claude_sesja]);
+  const panel = $("#panel-generowanie");
+  const wPanelu = panel.contains(document.activeElement) && document.activeElement.matches("textarea");
+  const gotowe = st.p.klipy.length && st.p.klipy.every((k) => k.stan === "gotowe");
+  const zajete = !!(zadanieTrwa("claude") || zadanieTrwa("render") || zadanieTrwa("podglad"));
+  renderAktualizuj();
+  $("#aktualizuj").disabled = zajete || !gotowe;
+  $("#generuj").disabled = zajete || !gotowe;
+  $("#generuj").title = !gotowe ? "Poczekaj na transkrypcję wszystkich klipów" : "";
+  $("#render").disabled = zajete || !st.p.podglad;
+  $("#znacznik-gen").replaceChildren(z ? el("span", { class: "kropka " + z.status }) : "");
+  if (klucz === ostatniGen || wPanelu) {
+    const log = $(".log", panel);
+    if (log && z) { const nowy = renderLog(z); log.replaceWith(nowy); nowy.scrollTop = nowy.scrollHeight; }
+    return;
+  }
+  ostatniGen = klucz;
+  const uwagi = el("textarea", { rows: 4, id: "uwagi", placeholder: "Co poprawić w podglądzie? np. „0:12: division za długo, skróć do końca zdania. Napisy w hooku wyżej.”" });
+  const log = z ? renderLog(z) : null;
+  panel.replaceChildren(...plaskie([
+    z ? el("div", { class: "wiersz miedzy" },
+      el("span", { class: "status" }, el("span", { class: "kropka " + z.status }), `${z.opis}: ${OPIS_STATUSU[z.status]}`),
+      zajete ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null)
+      : el("p", { class: "info" }, gotowe ? "Wszystko gotowe do pierwszego podglądu. Claude dostaje Twoje zaznaczenia, notatki, style i grafiki."
+        : "Najpierw wrzuć klipy i poczekaj na transkrypcję."),
+    z && z.podsumowanie ? el("div", { class: "cytat" }, z.podsumowanie) : null,
+    log,
+    st.p.film ? el("div", { class: "wiersz miedzy" }, el("span", { class: "info" }, "Gotowy film: " + nazwaPliku(st.p.film.sciezka)),
+      el("button", { class: "drugi maly", onclick: () => api("/api/pokaz-w-finderze", { sciezka: st.p.film.sciezka }) }, "Pokaż w Finderze")) : null,
+    st.p.podglad || st.p.claude_sesja ? el("div", { class: "pole" }, el("span", {}, "Poprawki do podglądu"), uwagi,
+      el("button", { class: "glowny", disabled: zajete, onclick: proba(async () => {
+        // bez uwag: Claude wprowadza to, co zmieniło się w zleceniu (nowe fragmenty, style, napisy)
+        await uruchomGenerowanie("poprawki", uwagi.value.trim() ||
+          "Wprowadź zmiany ze zlecenia: nowe lub zmienione fragmenty, ich style i styl napisów.");
+      }) }, "Popraw")) : null,
+    st.p.raport ? el("details", { open: true }, el("summary", {}, "Raport Claude'a"), el("div", { class: "raport" }, st.p.raport)) : null,
+  ]));
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+// ---------------------------------------------------------------- niezastosowane zmiany
+
+// to, co o fragmencie wie Claude; kolejność i pola tylko dla przeglądarki nie są zmianą
+function odciskSegmentu(s) {
+  return JSON.stringify([s.typ, s.preset || null, s.grafiki, s.png, s.notatka || "", s.referencje || [], s.media || []]);
+}
+// liczba fragmentów (i stylu napisów) różnych od tego, co dostał Claude przy ostatniej udanej wersji
+function niezastosowane() {
+  const z = st.p.zastosowane;
+  if (!z) return null;   // projekt sprzed tej funkcji: nie wiadomo, co Claude dostał
+  const klucz = (s) => `${s.klip}:${s.w0}-${s.w1}`;
+  const stare = new Map(z.segmenty.map((s) => [klucz(s), odciskSegmentu(s)]));
+  const nowe = new Map(st.p.segmenty.map((s) => [klucz(s), odciskSegmentu(s)]));
+  let n = (z.napisy || "tff") !== (st.p.napisy || "tff") ? 1 : 0;
+  if (st.p.nowe_zasady) n++;   // zmieniona INSTRUKCJA_DLA_CLAUDE.md: Claude dopasuje do niej cały film
+  for (const [k, o] of nowe) if (stare.get(k) !== o) n++;
+  for (const k of stare.keys()) if (!nowe.has(k)) n++;
+  return n;
+}
+
+function renderAktualizuj() {
+  const b = $("#aktualizuj");
+  const jestMontaz = !!(st.p.claude_sesja && (st.p.podglad || st.p.montaz));
+  b.hidden = !jestMontaz;
+  $("#generuj").textContent = jestMontaz ? "Montaż od nowa" : "Generuj podgląd";
+  $("#generuj").className = jestMontaz ? "drugi" : "glowny";
+  if (!jestMontaz) return;
+  const n = niezastosowane();
+  b.className = n ? "glowny" : "drugi";
+  b.replaceChildren("Zaktualizuj film", n ? el("span", { class: "licznik", title: "Niezastosowane zmiany" }, String(n)) : "");
+  b.title = n ? `Niezastosowane zmiany: ${n}. Claude wprowadzi je do obecnego montażu (jak „Popraw”)`
+    : n === 0 ? "Film ma już wszystkie Twoje oznaczenia. Możesz też dopisać uwagi w panelu Generowanie"
+    : "Claude wprowadzi do obecnego montażu to, co oznaczyłeś (jak „Popraw”)";
+}
+$("#aktualizuj").addEventListener("click", proba(async () => {
+  const uwagi = $("#uwagi")?.value.trim() || "";
+  if (niezastosowane() === 0 && !uwagi)
+    throw new Error("Nie ma nowych oznaczeń. Dopisz uwagi w panelu Generowanie albo oznacz fragmenty");
+  await uruchomGenerowanie("poprawki", uwagi ||
+    "Wprowadź zmiany ze zlecenia: nowe lub zmienione fragmenty, ich style i styl napisów.");
+}));
+
+async function uruchomGenerowanie(tryb, uwagi = "") {
+  clearTimeout(zapisTimer);
+  const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy } });
+  await api("/api/generuj", { folder: st.folder, tryb, uwagi });
+  przelaczPanel("generowanie");
+  odpytuj();
+}
+$("#generuj").addEventListener("click", proba(() => {
+  const tryb = st.p.claude_sesja && st.p.podglad ? (confirm("Jest już podgląd. Zrobić montaż od nowa?\n\nOK = od nowa, Anuluj = nic nie rób (do zmian użyj „Popraw”).") ? "podglad" : null) : "podglad";
+  return tryb && uruchomGenerowanie(tryb);
+}));
+$("#render").addEventListener("click", proba(async () => {
+  await api("/api/render", { folder: st.folder });
+  przelaczPanel("generowanie");
+  odpytuj();
+}));
+
+// ---------------------------------------------------------------- odpytywanie zadań
+
+let pollTimer, poprzedniStan = "", ostatnieOdswiezenie = 0;
+async function odpytuj() {
+  clearTimeout(pollTimer);
+  if (!st.folder) return;
+  try {
+    st.zadania = await api("/api/zadania?folder=" + encodeURIComponent(st.folder));
+    const stan = JSON.stringify(st.zadania.map((z) => [z.id, z.status]));
+    const trwa = st.zadania.some((z) => z.status === "trwa" || z.status === "czeka");
+    // Claude potrafi wyrenderować podgląd w trakcie pracy, więc w czasie zadania też zaglądamy co 5 s
+    if (stan !== poprzedniStan || (trwa && Date.now() - ostatnieOdswiezenie > 5000)) {
+      const bylPodglad = podgladAktualny() && st.p.podglad.czas;
+      poprzedniStan = stan;
+      ostatnieOdswiezenie = Date.now();
+      await odswiezZSerwera();
+      if (podgladAktualny() && st.p.podglad.czas !== bylPodglad) {
+        if (!zadanieTrwa("claude")) {
+          st.widok === "podglad" ? ustawWideo() : przelaczWidok("podglad");
+          komunikat("Podgląd z napisami gotowy");
+        } else {
+          if (st.widok === "podglad") ustawWideo();
+          komunikat("Roboczy podgląd gotowy (Claude jeszcze sprawdza): zakładka „Podgląd montażu”");
+        }
+      } else if (st.widok === "podglad") ustawWideo();
+    }
+    renderGenerowanie();
+    renderMiniaturka();
+    if ($("#style").open) { await renderStyle(true); renderBudowa(); }
+  } catch (e) { /* serwer chwilowo zajęty, spróbuj za chwilę */ }
+  const aktywne = st.zadania.some((z) => z.status === "trwa" || z.status === "czeka");
+  pollTimer = setTimeout(odpytuj, aktywne ? 1200 : 5000);
+}
+
+// ---------------------------------------------------------------- style (presety)
+
+$("#otworz-style").addEventListener("click", proba(async () => {
+  st.stan = await api("/api/stan");
+  st.stylEdytowany ||= st.stan.presety[0]?.slug || null;
+  renderStyle();
+  $("#style").showModal();
+}));
+$("#zamknij-style").addEventListener("click", () => $("#style").close());
+$("#style").addEventListener("close", proba(async () => {
+  st.stan = await api("/api/stan");
+  renderDomyslne(); renderInspektor();
+}));
+$("#nowy-styl-z-filmu").addEventListener("click", () => { st.stylEdytowany = "__nowy"; renderStyle(); });
+
+// formularz: efekt z filmu → Claude buduje szablon i porównanie ze wzorem (budowa_stylu/METODA.md)
+function formularzNowegoStylu() {
+  const nazwa = el("input", { placeholder: "np. Szybkie zdjęcia z nametagiem" });
+  const link = el("input", { placeholder: "Link: Pinterest, Instagram, YouTube, TikTok…" });
+  const plik = el("input", { type: "file", accept: "video/*" });
+  const od = el("input", { placeholder: "np. 2.5 albo 0:02.5", inputmode: "decimal" });
+  const doo = el("input", { placeholder: "np. 5.7 albo 0:05.7", inputmode: "decimal" });
+  const opis = el("textarea", { rows: 5, placeholder: "Co Ci się podoba w tym efekcie i co jest najważniejsze? np. „szybkie przeskoki zdjęć, imię nad głową jak w Minecrafcie, na końcu najazd na jedno zdjęcie”" });
+  const zgoda = el("input", { type: "checkbox" });
+  const uklad = el("select", {}, ...["B-roll i Division", "Tylko B-roll (cały ekran)", "Tylko Division (górna połówka)"].map((t) => el("option", {}, t)));
+  const start = el("button", { class: "glowny", onclick: proba(async () => {
+    if (!nazwa.value.trim()) throw new Error("Podaj nazwę stylu");
+    if (!link.value.trim() && !plik.files[0]) throw new Error("Wklej link albo wybierz plik wideo");
+    start.disabled = true; start.textContent = "Uruchamiam…";
+    try {
+      const dane = { nazwa: nazwa.value.trim(), url: link.value.trim(), od: od.value, do: doo.value, opis: opis.value, uklad: uklad.value, zgoda_autora: zgoda.checked };
+      if (!dane.url) {   // plik: najpierw folder stylu, potem wysyłka, potem budowa
+        const r = await api("/api/preset/nowy", { nazwa: dane.nazwa });
+        const w = await wyslij(plik.files[0], { gdzie: "preset", preset: r.slug });
+        Object.assign(dane, { slug: r.slug, plik: w.plik });
+      }
+      const r = await api("/api/styl/zbuduj", dane);
+      st.stylEdytowany = r.slug;
+      st.stan = await api("/api/stan");
+      renderStyle();
+      odpytuj();
+    } finally { start.disabled = false; start.textContent = "Zbuduj styl"; }
+  }) }, "Zbuduj styl");
+  return [
+    el("p", { class: "info" }, "Wklej film z efektem, który Ci się podoba, i zaznacz, od której do której sekundy jest ten efekt. "
+      + "Claude rozłoży go na klatki, zbuduje szablon i zrobi film porównawczy: wzór obok wersji z aplikacji. "
+      + "Obejrzysz go i dasz uwagi albo zaakceptujesz. Trwa to zwykle 20–40 minut."),
+    el("label", {}, "Nazwa stylu", nazwa),
+    el("label", {}, "Link do filmu", link),
+    el("label", {}, "…albo plik wideo (np. nagranie ekranu)", plik),
+    el("div", { class: "wiersz" }, el("label", {}, "Efekt od (s)", od), el("label", {}, "do (s)", doo)),
+    el("label", {}, "Co Ci się podoba", opis),
+    el("label", {}, "Gdzie ma działać", uklad),
+    el("label", { class: "wiersz", title: "Wtedy Claude bierze telewizor, papier, tło prosto z filmu (najbliżej 1:1). Bez zgody tylko mierzy film i szuka zdjęć na wolnej licencji." }, zgoda, "Mam zgodę autora filmu na użycie jego materiału"),
+    start,
+  ];
+}
+
+const OPIS_BUDOWY = { czeka: "czeka", trwa: "Claude buduje styl", do_oceny: "gotowy do oceny", gotowy: "zaakceptowany", blad: "błąd" };
+let ostatniaBudowa = null;
+function renderBudowa() {
+  const box = $("#budowa-stylu");
+  const p = (st.stan.presety || []).find((x) => x.slug === st.stylEdytowany);
+  if (!box || !p || !p.budowa) return;
+  const b = p.budowa;
+  const z = [...st.zadania].reverse().find((x) => x.rodzaj === "styl" && x.cel === p.slug);
+  const trwaB = z && (z.status === "trwa" || z.status === "czeka");
+  const klucz = JSON.stringify([b, z && [z.id, z.status, z.log.length]]);
+  if (klucz === ostatniaBudowa || box.contains(document.activeElement)) return;
+  ostatniaBudowa = klucz;
+  const uwagi = el("textarea", { rows: 4, placeholder: "Co poprawić? Pisz konkretnie, z czasem z filmu porównawczego, np. „0:01.2: błysk za długi, we wzorze to jedna klatka”." });
+  const stan = trwaB ? "trwa" : b.stan;
+  box.replaceChildren(...plaskie([
+    el("div", { class: "wiersz miedzy" },
+      el("span", { class: "status" }, el("span", { class: "kropka " + (stan === "do_oceny" || stan === "gotowy" ? "gotowe" : stan === "blad" ? "blad" : "trwa") }),
+        `Budowa z filmu: ${OPIS_BUDOWY[stan] || stan}`),
+      trwaB ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null),
+    b.blad && !trwaB ? el("p", { class: "info zle" }, b.blad) : null,
+    trwaB && z ? renderLog(z) : null,
+    !trwaB && z && z.podsumowanie ? el("div", { class: "cytat" }, z.podsumowanie) : null,
+    !trwaB && b.krytyk && b.krytyk.length ? el("p", { class: "info" + (b.krytyk[b.krytyk.length - 1].ocena >= 8 ? "" : " zle") },
+      `Niezależny krytyk: ${b.krytyk.map((k) => k.ocena + "/10").join(" → ")}` +
+      (b.krytyk[b.krytyk.length - 1].ocena >= 8 ? "" : ". Poniżej progu 8 — zostały różnice ze wzorem.")) : null,
+    !trwaB && b.porownanie ? el("div", { class: "pole" }, el("span", {}, "Porównanie: wzór (lewo) | Twój styl (prawo)"),
+      el("video", { src: url(b.porownanie) + "&v=" + encodeURIComponent(JSON.stringify(b.poprawki || []).length), controls: true, loop: true, playsinline: true, class: "porownanie" })) : null,
+    !trwaB && (b.stan === "do_oceny" || b.stan === "gotowy" || b.stan === "blad") && b.sesja ? el("div", { class: "pole" }, el("span", {}, "Poprawki"), uwagi,
+      el("div", { class: "wiersz" },
+        el("button", { class: "drugi", onclick: proba(async () => { await api("/api/styl/popraw", { slug: p.slug, uwagi: uwagi.value }); ostatniaBudowa = null; odpytuj(); }) }, "Popraw"),
+        el("button", { class: "drugi", title: "Odkłada obecną wersję do _poprzednie/ i buduje styl od zera według aktualnych wytycznych (Twoje uwagi zostają)", onclick: proba(async () => { if (!confirm("Zbudować ten styl od nowa? Obecna wersja trafi do folderu _poprzednie.")) return; await api("/api/styl/od-nowa", { slug: p.slug }); ostatniaBudowa = null; odpytuj(); }) }, "Zbuduj od nowa"),
+        b.stan !== "gotowy" ? el("button", { class: "glowny", onclick: proba(async () => { await api("/api/styl/akceptuj", { slug: p.slug }); st.stan = await api("/api/stan"); ostatniaBudowa = null; renderBudowa(); }) }, "Akceptuj styl") : null)) : null,
+  ]));
+  const log = $(".log", box);
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+let ostatniStyl = null;
+async function renderStyle(tylkoGdyZmiana = false) {
+  if (tylkoGdyZmiana) {
+    st.stan = await api("/api/stan");
+    const k = JSON.stringify(st.stan.presety);
+    if (k === ostatniStyl || $("#edycja-stylu").contains(document.activeElement)) return;
+  }
+  ostatniStyl = JSON.stringify(st.stan.presety);
+  const presety = st.stan.presety;
+  $("#lista-stylow").replaceChildren(...presety.map((p) => el("li", {},
+    el("button", { class: p.slug === st.stylEdytowany ? "aktywny" : "", onclick: () => { st.stylEdytowany = p.slug; renderStyle(); } },
+      p.nazwa, p.budowa && p.budowa.stan !== "gotowy" ? el("span", { class: "przyp" }, p.budowa.stan === "do_oceny" ? " · do oceny" : p.budowa.stan === "blad" ? " · błąd" : " · w budowie") : ""))));
+  const ed = $("#edycja-stylu");
+  if (st.stylEdytowany === "__nowy") { ed.replaceChildren(...formularzNowegoStylu()); return; }
+  const p = presety.find((x) => x.slug === st.stylEdytowany);
+  if (!p) {
+    ed.replaceChildren(el("p", { class: "info" }, "Styl to zestaw inspiracji (zrzuty z Pinteresta, linki do filmów) i opis słowami. Wybierasz go potem dla fragmentów Division i B-roll."));
+    return;
+  }
+  let t;
+  const zapiszPreset = (pola) => { clearTimeout(t); t = setTimeout(proba(() => api("/api/preset/zapisz", { slug: p.slug, ...pola })), 400); };
+  const nazwa = el("input", { value: p.nazwa });
+  nazwa.addEventListener("input", () => zapiszPreset({ nazwa: nazwa.value }));
+  const opis = el("textarea", { rows: 4, placeholder: "Opisz styl słowami: np. papierowe wycinki, kremowe tło, ruch 15 kl/s, czerwone markery, bez ozdobników" }, p.opis || "");
+  opis.addEventListener("input", () => zapiszPreset({ opis: opis.value }));
+  const odswiez = async () => { st.stan = await api("/api/stan"); renderStyle(); };
+  ostatniaBudowa = null;
+  ed.replaceChildren(
+    p.budowa ? el("div", { id: "budowa-stylu", class: "budowa" }) : "",
+    el("label", {}, "Nazwa", nazwa),
+    el("label", {}, "Opis stylu (dla Claude'a)", opis),
+    el("div", { class: "pole" }, el("span", {}, "Inspiracje: zrzuty ekranu i linki (Pinterest, TikTok, YouTube…)"),
+      polaInspiracji(p.referencje, {
+        naObrazy: async (pliki) => { for (const f of pliki) await wyslij(f, { gdzie: "preset", preset: p.slug }); await odswiez(); },
+        naLink: async (adres) => { await api("/api/referencja/link", { preset: p.slug, url: adres }); await odswiez(); odpytuj(); },
+        naUsun: async (r) => { await api("/api/referencja/usun", { preset: p.slug, id: r.id }); await odswiez(); },
+      })),
+    el("div", {}, el("button", { class: "niebezp maly", onclick: proba(async () => {
+      if (!confirm(`Usunąć styl „${p.nazwa}”? Trafi do folderu dane/usuniete_presety.`)) return;
+      await api("/api/preset/usun", { slug: p.slug });
+      st.stylEdytowany = null; await odswiez();
+    }) }, "Usuń styl")));
+  renderBudowa();
+}
+
+// ---------------------------------------------------------------- start aplikacji
+
+(async () => {
+  const projekt = new URLSearchParams(location.search).get("projekt");
+  try {
+    if (projekt) await otworzProjekt(projekt);
+    else await ekranStartowy();
+  } catch (e) {
+    await ekranStartowy();
+    komunikat(e.message, true);
+  }
+})();

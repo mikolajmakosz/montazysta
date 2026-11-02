@@ -1,0 +1,43 @@
+{
+ "nazwa": "Tablica korkowa + kartki",
+ "opis": "Gotowa animacja: szablon.html w folderze stylu (zbudowana i sprawdzona klatka po klatce ze wzorem). Claude tylko wstawia zdjęcia i hasło.\nBiurowa tablica korkowa, na której pojawiają się wydrukowane kartki. Wzór: Pinterest, fragment 0:06–0:10 (arkusz klatek i fragment filmu w inspiracjach).\nPrzebieg (stopklatki z Worda): 1) pusta tablica z bliska; 2) kartki A4 z obrazami wjeżdżają szybko z boków, jedna po drugiej, zachodzą na siebie, każda lekko obrócona, aż zakrywają prawie cały korek; 3) zoom na pierwszą kartkę; 4) przesunięcie kamery na kolejną, potem na trzecią itd. (zoom z jednej na drugą, płynnie, bez cięć).\nWygląd: prawdziwe zdjęcie korka, kartki zakrywają całą tablicę (korek tylko w szczelinach), kamera blisko i lekko pod kątem, ukośne, miękkie cienie jak światło z okna przez żaluzje, lekko odbarwione kolory, płytka głębia ostrości (krawędzie kadru rozmyte). Kartki: biały/szary papier, czasem w linie, obraz wydrukowany na kartce (nie wklejone zdjęcie), cień pod kartką.\nNa kartkach: zdjęcia / grafiki dobrane do treści fragmentu.\nWytyczne Mikołaja (Word): /Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/STYLE ANIMACJI/TABLICA + KARTKI/Tablica korkowa i kartki.docx",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://pl.pinterest.com/pin/1138636718319647851/ (0:06–0:10)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/wzor_tablica-kartki.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/wzor_tablica-kartki_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/wzor_tablica-kartki_klatki.jpg"
+  },
+  {
+   "id": "r2",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image1.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image1.png",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r3",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image2.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image2.png",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r4",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image3.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image3.png",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r5",
+   "rodzaj": "obraz",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image4.png",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/tablica-kartki/stopklatka_image4.png",
+   "stan": "gotowe"
+  }
+ ]
+}

@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Generator rolki: plan.json → gotowy projekt HyperFrames (+ opcjonalnie render).
+
+Plan opisuje CO ma się stać (cięcia, frazy ze startami słów, kolory, zdjęcia,
+przybliżenia) w czasie NAGRANIA ŹRÓDŁOWEGO. Generator robi resztę:
+  1. wycina segmenty ffmpegiem (rotacja z metadanych stosowana automatycznie,
+     bez transpose), wyrównuje głośność jednym wzmocnieniem dla całości;
+  2. przelicza każdy czas źródła na czas filmu po cięciach;
+  3. pisze kompozycje: ujecie-N.html, zdjecia.html, napisy.html, index.html;
+  4. z --render: sprawdza projekt i renderuje do pliku z planu;
+     z --podglad: szybki render (draft, 30 kl/s) do out/podglad.mp4.
+
+Styl (krój, kolory, poświata, pozycje, czasy animacji) czyta z ../styl.json;
+plan może nadpisać dowolną wartość kluczem "styl". Układ Division można włączyć
+dla całego filmu ("styl": {"uklad": "division"}) albo dla jednego segmentu
+("uklad": "division" w segmencie; "pelny" wyłącza go w segmencie).
+
+Uruchomienie:
+    python3 zbuduj_rolke.py ŚCIEŻKA/plan.json [--render | --podglad]
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image, ImageFont
+
+TU = os.path.dirname(os.path.abspath(__file__))
+INSTR = os.path.dirname(TU)
+HF = ["npx", "--yes", "hyperframes@0.8.193"]
+# układ Division, gdy plan nie podaje własnych wartości (STYLE/DIVISION/STYL.md)
+DIVISION = {"panel_y": 960, "panel_h": 960, "zrodlo_y0": 260}
+
+
+# --------------------------------------------------------------------------
+# narzędzia
+# --------------------------------------------------------------------------
+
+def ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *map(str, args)], check=True)
+
+
+def scal(baza, nadpis):
+    wynik = dict(baza)
+    for k, v in (nadpis or {}).items():
+        wynik[k] = scal(baza[k], v) if isinstance(v, dict) and isinstance(baza.get(k), dict) else v
+    return wynik
+
+
+def esc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+class Os:
+    """Przelicza czas źródła na czas filmu po cięciach."""
+
+    def __init__(self, segmenty):
+        self.seg, t = [], 0.0
+        for s in segmenty:
+            self.seg.append((s["od"], s["do"], t))
+            t += s["do"] - s["od"]
+        self.dlugosc = round(t, 3)
+
+    def __call__(self, t, luz=0.0):
+        for od, do, w in self.seg:
+            if od - luz <= t <= do + luz:
+                return round(w + min(max(t, od), do) - od, 3)
+        return None
+
+
+# --------------------------------------------------------------------------
+# 1. segmenty
+# --------------------------------------------------------------------------
+
+def zmierz_lufs(segmenty, tmp):
+    czesci = []
+    for i, s in enumerate(segmenty):
+        p = os.path.join(tmp, f"a{i}.wav")
+        ffmpeg("-ss", s["_od"], "-i", s["_zrodlo"], "-t", s["do"] - s["od"],
+               "-vn", "-ac", "2", "-ar", "48000", p)
+        czesci.append(p)
+    lista = os.path.join(tmp, "lista.txt")
+    with open(lista, "w") as f:
+        f.writelines(f"file '{p}'\n" for p in czesci)
+    calosc = os.path.join(tmp, "calosc.wav")
+    ffmpeg("-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", calosc)
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", calosc, "-af",
+                        "loudnorm=print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    blok = r.stderr[r.stderr.rfind("{"):r.stderr.rfind("}") + 1]
+    return float(json.loads(blok)["input_i"])
+
+
+def jest_hdr(plik):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=color_transfer", "-of", "csv=p=0", plik],
+                       capture_output=True, text=True)
+    # csv potrafi dokleić pustą kolumnę danych bocznych: "arib-std-b67,"
+    return r.stdout.strip().split(",")[0] in ("arib-std-b67", "smpte2084")
+
+
+def sdr_apple(zrodlo, cel, od, dl, fps):
+    """Wycinek HDR → SDR mapowaniem tonów Apple, z zachowaniem klatkażu
+    (LEKCJE §15). Kompiluje narzędzie przy pierwszym użyciu."""
+    bin_ = os.path.join(TU, "sdr_apple")
+    if not os.path.exists(bin_):
+        subprocess.run(["swiftc", "-O", os.path.join(TU, "sdr_apple.swift"), "-o", bin_],
+                       check=True, capture_output=True)
+    subprocess.run([bin_, zrodlo, cel, f"{od:.4f}", f"{dl:.4f}", str(fps)],
+                   check=True, capture_output=True)
+
+
+def kadr_twarzy(wideo, panel_h, wys):
+    """zrodlo_y0 dla Division: środek twarzy (mediana z 8 klatek) na ~52% wysokości
+    dolnej połówki. Mikołaj: „twarz mniej więcej w centrum, ucinasz trochę górę”.
+    None, gdy Vision nie znajdzie twarzy (wtedy zostaje wartość ze stylu)."""
+    bin_ = os.path.join(TU, "twarz")
+    if not os.path.exists(bin_):
+        subprocess.run(["swiftc", "-O", os.path.join(TU, "twarz.swift"), "-o", bin_],
+                       check=True, capture_output=True)
+    r = subprocess.run([bin_, wideo, "8"], capture_output=True, text=True)
+    try:
+        twarze = json.loads(r.stdout)
+    except ValueError:
+        return None
+    if not twarze:
+        return None
+    srodki = sorted(t["y"] + t["h"] / 2 for t in twarze)
+    srodek = srodki[len(srodki) // 2]
+    return int(min(max(srodek - 0.52 * panel_h, 0), wys - panel_h))
+
+
+def wytnij(segmenty, katalog, cel_lufs, styl):
+    """Segment ma "_zrodlo" i "_od" (czas w swoim nagraniu) — rolka może
+    łączyć kilka nagrań. Czas planu dla drugiego nagrania przesuwa się
+    kluczem "przesuniecie", żeby nie mylił się z czasami pierwszego."""
+    os.makedirs(katalog, exist_ok=True)
+    hdr_cache = {}
+    for s in segmenty:
+        if s["_zrodlo"] not in hdr_cache:
+            hdr_cache[s["_zrodlo"]] = jest_hdr(s["_zrodlo"])
+    if any(hdr_cache.values()):
+        print("  źródło w HDR → segmenty przez mapowanie tonów Apple (kolor jak w telefonie)")
+    with tempfile.TemporaryDirectory() as tmp:
+        lufs = zmierz_lufs(segmenty, tmp)
+    # pół decybela wystarczy, a stałe wzmocnienie pozwala brać niezmienione segmenty z bufora
+    # po drobnym cięciu (wycięcie kilku słów przesuwa pomiar o setne części dB)
+    wzm = round((cel_lufs - lufs) * 2) / 2
+    print(f"  głośność nagrania {lufs:.1f} LUFS → wzmocnienie {wzm:+.1f} dB (jedno dla całości)")
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    # bufor: segment o tych samych parametrach nie jest kodowany drugi raz (aplikacja do
+    # montażu przebudowuje projekt po każdym ręcznym cięciu). Poza assets/, żeby nie trafił do renderu.
+    bufor = os.path.join(os.path.dirname(os.path.dirname(katalog)), ".bufor_wideo")
+    os.makedirs(bufor, exist_ok=True)
+    uzyte = set()
+    pliki = []
+    for i, s in enumerate(segmenty):
+        dl = s["do"] - s["od"]
+        cel = os.path.join(katalog, f"seg_{i + 1}.mp4")
+        hdr = hdr_cache[s["_zrodlo"]]
+        klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
+                            wzm, sz, wy, styl.get("korekta_obrazu"), styl["kadr"]["fps"], hdr])
+        z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
+        uzyte.add(z_bufora)
+        # cel bywa twardym linkiem do pliku w buforze, więc usuwamy go, zamiast nadpisywać w miejscu
+        if os.path.exists(cel):
+            os.remove(cel)
+        if os.path.exists(z_bufora):
+            os.link(z_bufora, cel)
+            os.utime(cel)
+            print(f"  segment {i + 1}: {dl:.2f} s, bez zmian (z bufora)")
+            pliki.append(cel)
+            continue
+        # -ss PRZED -i: znaczniki czasu startują od zera, więc filtry (afade)
+        # liczą czas segmentu. Przy -ss po -i filtry widzą cały plik od zera
+        # i afade out wycisza wszystko (LEKCJE §13). Przy przekodowaniu
+        # cięcie jest i tak dokładne co do klatki.
+        # Bez transpose — ffmpeg sam stosuje rotację z metadanych telefonu.
+        wejscie, ss = s["_zrodlo"], s["_od"]
+        if hdr:
+            wejscie = os.path.join(katalog, f"_sdr_{i + 1}.mov")
+            # Eksport Apple daje pierwszą klatkę ~30 poziomów jaśniejszą (błysk na każdym
+            # cięciu — LEKCJE §30): eksport zaczyna się 2 klatki wcześniej, a te klatki
+            # są pomijane przy cięciu.
+            zapas = 2 / styl["kadr"]["fps"]
+            sdr_apple(s["_zrodlo"], wejscie, max(s["_od"] - zapas, 0), dl + zapas, styl["kadr"]["fps"])
+            ss = min(zapas, s["_od"])
+        ffmpeg("-ss", ss, "-i", wejscie, "-t", dl,
+               "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{styl['korekta_obrazu']}" if styl.get("korekta_obrazu") else ""),
+               "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
+               "-g", 30, "-keyint_min", 30,
+               "-af", f"volume={wzm}dB,alimiter=limit=0.841:level=0,"
+                      f"afade=t=in:d=0.012,afade=t=out:st={dl - 0.012:.3f}:d=0.012",
+               "-c:a", "aac", "-b:a", "192k", cel)
+        # strażnik: segment bez dźwięku to zawsze błąd cięcia, nie cisza w nagraniu
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-i", cel, "-af", "volumedetect",
+                            "-vn", "-f", "null", "-"], capture_output=True, text=True)
+        m = re.search(r"mean_volume: (-?[0-9.]+) dB", r.stderr)
+        sr = float(m.group(1)) if m else -99
+        if sr < -60:
+            sys.exit(f"✗ segment {i + 1} ma średnio {sr} dB — dźwięk zgubiony przy cięciu")
+        print(f"  segment {i + 1}: {dl:.2f} s, dźwięk średnio {sr:.1f} dB")
+        if hdr:
+            os.remove(wejscie)
+            # strażnik: po mapowaniu Apple segment musi być w SDR (LEKCJE §15)
+            r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                "stream=color_transfer", "-of", "csv=p=0", cel], capture_output=True, text=True)
+            if r.stdout.strip().split(",")[0] in ("arib-std-b67", "smpte2084"):
+                sys.exit(f"✗ segment {i + 1} nadal w HDR — mapowanie Apple nie zadziałało")
+        os.link(cel, z_bufora)
+        pliki.append(cel)
+    # nieużywane wpisy bufora: zostaje kilkanaście najnowszych (cofnięcie cięcia), reszta znika
+    stare = sorted((os.path.join(bufor, f) for f in os.listdir(bufor) if os.path.join(bufor, f) not in uzyte),
+                   key=os.path.getmtime, reverse=True)
+    for f in stare[12:]:
+        os.remove(f)
+    return pliki
+
+
+# --------------------------------------------------------------------------
+# 2. kompozycje
+# --------------------------------------------------------------------------
+
+def scena_ujecia(i, dl, kadry, styl, y0=None, uklad=None):
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    zestaw = ",\n      ".join(f"[{t:.3f}, {k}]" for t, k in kadry)
+    # układ Division: nagranie tylko w dolnej połówce (okno), u góry przebitka;
+    # segment może go włączyć albo wyłączyć niezależnie od całego filmu
+    uklad = uklad or styl.get("uklad")
+    dv = {**DIVISION, **styl.get("division", {})} if uklad == "division" else None
+    okno = (f"left: 0; top: {dv['panel_y']}px; width: {sz}px; height: {dv['panel_h']}px;"
+            if dv else "inset: 0;")
+    # y0 można podać osobno dla segmentu — w Division głowa wędruje między ujęciami
+    # i przy jednej wartości albo zostaje pusta ściana, albo obcina włosy
+    wideo_y = -(dv["zrodlo_y0"] if y0 is None else y0) if dv else 0
+    return f"""<template>
+  <style>
+    #root {{ position: absolute; inset: 0; overflow: hidden; background: #000; }}
+    /* kadr jest nietaktowany, bo elementu .clip nie wolno transformować */
+    #okno {{ position: absolute; {okno} overflow: hidden; }}
+    #kadr {{ position: absolute; inset: 0; }}
+    #kadr video {{ position: absolute; left: 0; top: {wideo_y}px; width: {sz}px; height: {wy}px; object-fit: cover; }}
+  </style>
+  <div id="root" data-composition-id="ujecie-{i}" data-width="{sz}" data-height="{wy}">
+    <div id="okno" data-layout-allow-overflow><div id="kadr" data-layout-allow-overflow>
+      <video id="ujecie-{i}-wideo" class="clip" src="assets/wideo/seg_{i}.mp4"
+             data-start="0" data-duration="{dl:.3f}" data-track-index="0"
+             playsinline data-has-audio="true"></video>
+    </div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    // twarde zmiany kadru zamiast cięć — tak tną przykłady
+    const kadry = [
+      {zestaw}
+    ];
+    for (const [t, skala] of kadry) {{
+      tl.set("#kadr", {{ scale: skala, transformOrigin: "{styl['kadr_srodek_przyblizenia']}" }}, t);
+    }}
+    window.__timelines["ujecie-{i}"] = tl;
+  </script>
+</template>
+"""
+
+
+def scena_zdjec(zdjecia, os_czasu, styl, katalog_img):
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    z = styl["zdjecie"]
+    n = styl["napis"]
+    font_px = styl["font"]["wysokosc_wersalika_px"] / styl["_wersalik_em"]
+    gora_napisu = n["srodek_pierwszej_linii_px"] - font_px * n["interlinia"] / 2
+    dol = gora_napisu - z["odstep_nad_napisem_px"]
+    srodek_y = z.get("srodek_y_px")   # styl edytorski: zdjęcie na klatce, napisy u góry
+
+    os.makedirs(katalog_img, exist_ok=True)
+    elementy, skrypt = [], []
+    for i, d in enumerate(zdjecia):
+        on, off = os_czasu(d["od"], luz=0.05), os_czasu(d["do"], luz=0.05)
+        if on is None or off is None or off <= on:
+            print(f"  ⚠ zdjęcie {i + 1} poza wyciętymi segmentami — pomijam")
+            continue
+        im = Image.open(d["_sciezka"]).convert("RGB")
+        w, h = im.size
+        skala = min(z["max_szer_px"] / w, z["max_wys_px"] / h)
+        W, H = round(w * skala), round(h * skala)
+        nazwa = f"z{i + 1}.jpg"
+        # zapis w 2x docelowego rozmiaru: ostro także w trakcie wejścia ze skali
+        im.resize((min(w, W * 2), min(h, H * 2)), Image.LANCZOS).save(
+            os.path.join(katalog_img, nazwa), quality=92)
+        lewo = round((sz - W) / 2)
+        gora = round(srodek_y - H / 2) if srodek_y else round(dol - H)
+        elementy.append(f"""    <div id="z{i + 1}" class="zdjecie" style="left:{lewo}px;top:{gora}px;width:{W}px;height:{H}px">
+      <div class="wnetrze" data-layout-allow-overflow>
+        <img id="z{i + 1}-obraz" class="clip" src="assets/img/{nazwa}" data-start="{on:.3f}" data-duration="{off - on:.3f}" data-track-index="{i}" alt="" />
+      </div>
+    </div>""")
+        krycie = z.get("krycie_startowe", 1)
+        skrypt.append(f"""    tl.set("#z{i + 1}", {{ opacity: 1 }}, {on:.3f});
+    tl.fromTo("#z{i + 1} .wnetrze",
+      {{ scale: {z['skala_startowa']}, opacity: {krycie}, filter: "blur({z['rozmycie_startowe_px']}px)" }},
+      {{ scale: 1, opacity: 1, filter: "blur(0px)", duration: {z['wejscie_s']}, ease: "{z.get('wejscie_ease', 'power2.out')}" }}, {on:.3f});""")
+        if z.get("dryf"):
+            # powolne powiększanie przez cały czas na ekranie — zdjęcie „żyje"
+            skrypt.append(f'    tl.fromTo("#z{i + 1}", {{ scale: 1 }}, {{ scale: {1 + z["dryf"]}, duration: {off - on:.3f}, ease: "none" }}, {on:.3f});')
+        wyj = min(z.get("wyjscie_s", 0), (off - on) / 3)
+        if wyj > 0:
+            # wyjście kończy się dokładnie na „do" (także gdy to cięcie)
+            skrypt.append(f'    tl.to("#z{i + 1} .wnetrze", {{ scale: {z.get("skala_wyjscia", z["skala_startowa"])}, opacity: 0, '
+                          f'filter: "blur({z["rozmycie_startowe_px"] / 2}px)", duration: {wyj:.3f}, ease: "{z.get("wyjscie_ease", "power2.in")}" }}, {off - wyj:.3f});')
+        skrypt.append(f'    tl.set("#z{i + 1}", {{ opacity: 0 }}, {off:.3f});')
+
+    return f"""<template>
+  <style>
+    #root {{ position: absolute; inset: 0; }}
+    /* widocznością steruje oś czasu: render z wideo nie zwija okien klipów
+       w podkompozycjach, więc same data-start/duration nie wystarczą */
+    .zdjecie {{ position: absolute; opacity: 0; }}
+    .wnetrze {{ width: 100%; height: 100%; border-radius: {z['zaokraglenie_px']}px;
+               overflow: hidden; box-shadow: {z['cien']}; }}
+    .wnetrze img {{ display: block; width: 100%; height: 100%; object-fit: cover; }}
+  </style>
+  <div id="root" data-composition-id="zdjecia" data-width="{sz}" data-height="{wy}">
+{chr(10).join(elementy)}
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+{chr(10).join(skrypt)}
+    window.__timelines["zdjecia"] = tl;
+  </script>
+</template>
+"""
+
+
+def scena_napisow(frazy, os_czasu, styl, font_sciezka):
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    n, kol, f = styl["napis"], styl["kolory"], styl["font"]
+    font_px = f["wysokosc_wersalika_px"] / styl["_wersalik_em"]
+    ls = f["letter_spacing_em"]
+    pil = ImageFont.truetype(font_sciezka, 200)
+
+    def szerokosc(tekst, px):
+        bb = pil.getbbox(tekst)
+        return (bb[2] - bb[0]) * px / 200 + ls * px * len(tekst)
+
+    gora = n["srodek_pierwszej_linii_px"] - font_px * n["interlinia"] / 2
+    html, dane = [], []
+    for i, fraza in enumerate(frazy):
+        # opcjonalny pierwszy element {"srodek_y_px": …} — fraza w innym miejscu niż reszta
+        # (np. pod zdjęciem na pełnym kadrze, zanim ekran się podzieli)
+        opcje = fraza[0] if fraza and isinstance(fraza[0], dict) else {}
+        if opcje:
+            fraza = fraza[1:]
+        linie, biezaca = [], []
+        for el in fraza:
+            if el == "/":
+                linie.append(biezaca); biezaca = []
+            else:
+                biezaca.append(el)
+        linie.append(biezaca)
+
+        linie_html, slowa_js = [], []
+        for li, linia in enumerate(linie):
+            tekst = " ".join(s[0].upper() for s in linia)
+            px = font_px
+            # za długa linia dostaje mniejszy krój, tak jak w przykładach
+            if szerokosc(tekst, px) > n["max_szerokosc_linii_px"]:
+                px = font_px * n["max_szerokosc_linii_px"] / szerokosc(tekst, px)
+            spany = []
+            for si, s in enumerate(linia):
+                t = os_czasu(s[1], luz=0.05)
+                if t is None:
+                    print(f"  ⚠ słowo '{s[0]}' ({s[1]} s) poza segmentami — pomijam")
+                    continue
+                kl = f" {s[2]}" if len(s) > 2 and s[2] else ""
+                wid = f"w{i + 1}_{li + 1}_{si + 1}"
+                spany.append(f'<span id="{wid}" class="slowo{kl}">{esc(s[0].upper())}</span>')
+                slowa_js.append((wid, max(t - n["wyprzedzenie_slowa_s"], 0)))
+            linie_html.append(f'<div class="linia" style="font-size:{px:.1f}px">{" ".join(spany)}</div>')
+        if not slowa_js:
+            continue
+        poz = (f' style="top:{opcje["srodek_y_px"] - font_px * n["interlinia"] / 2:.0f}px"'
+               if "srodek_y_px" in opcje else "")
+        html.append(f'    <div id="f{i + 1}" class="fraza"{poz}>\n      ' + "\n      ".join(linie_html) + "\n    </div>")
+        dane.append([f"f{i + 1}", slowa_js[0][1], slowa_js])
+
+    js = []
+    for k, (fid, on, slowa) in enumerate(dane):
+        off = dane[k + 1][1] if k + 1 < len(dane) else None
+        js.append(f'    tl.set("#{fid}", {{ opacity: 1 }}, {on:.3f});')
+        if off is not None:
+            js.append(f'    tl.set("#{fid}", {{ opacity: 0 }}, {off:.3f});')
+        for wid, t in slowa:
+            js.append(f'    tl.fromTo("#{wid}", {{ opacity: 0 }}, '
+                      f'{{ opacity: 1, duration: {n["wejscie_slowa_s"]}, ease: "none" }}, {t:.3f});')
+
+    return f"""<template>
+  <style>
+    @font-face {{
+      font-family: "{f['rodzina']}";
+      src: url("assets/fonts/{os.path.basename(font_sciezka)}") format("truetype");
+    }}
+    #root {{ position: absolute; inset: 0; }}
+    /* fraza stoi od pierwszego słowa do pierwszego słowa następnej frazy;
+       słowa są od razu na swoich docelowych miejscach i tylko się rozjaśniają */
+    .fraza {{ position: absolute; left: 0; right: 0; top: {gora:.0f}px;
+             text-align: center; opacity: 0; }}
+    .linia {{ font-family: "{f['rodzina']}", sans-serif; line-height: {n['interlinia']};
+             letter-spacing: {ls}em; white-space: nowrap; color: {kol['bialy']}; }}
+    .slowo {{ display: inline-block; opacity: 0; text-shadow: {n['poswiata']}; }}
+    .slowo.lawenda {{ color: {kol['lawenda']}; }}
+    .slowo.zielony {{ color: {kol['zielony']}; }}
+  </style>
+  <div id="root" data-composition-id="napisy" data-width="{sz}" data-height="{wy}">
+{chr(10).join(html)}
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+{chr(10).join(js)}
+    window.__timelines["napisy"] = tl;
+  </script>
+</template>
+"""
+
+
+def przebitki(lista, os_czasu, proj, styl):
+    """Pełnoekranowe animacje (B-roll) nad wszystkim. Plik HTML przebitki pisze się
+    w czasie NAGRANIA: {{t:30.29}} zamienia się na czas względem startu przebitki,
+    {{id}} na id kompozycji. Mowa leci dalej pod spodem."""
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    hosty = []
+    for i, p in enumerate(lista, 1):
+        on, off = os_czasu(p["od"], luz=0.05), os_czasu(p["do"], luz=0.05)
+        if on is None or off is None or off <= on:
+            sys.exit(f"✗ przebitka {i} poza wyciętymi segmentami")
+        cid = f"przebitka-{i}"
+        with open(os.path.join(proj, p["html"]), encoding="utf-8") as f:
+            html = f.read()
+        def wzgl(m):
+            t = os_czasu(float(m.group(1)), luz=0.05)
+            if t is None:
+                sys.exit(f"✗ przebitka {i}: czas {m.group(1)} poza segmentami")
+            return f"{t - on:.3f}"
+        html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
+        with open(os.path.join(proj, f"compositions/{cid}.html"), "w", encoding="utf-8") as f:
+            f.write(html)
+        hosty.append(f"""      <div id="{cid}" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html"
+        data-start="{on:.3f}" data-duration="{off - on:.3f}" data-track-index="{4 + i}" data-track-kind="graphics"
+        data-width="{sz}" data-height="{wy}" style="z-index: {p.get('z', 4)}"></div>""")
+    return hosty
+
+
+def dzwieki(lista, os_czasu, proj):
+    """Efekty dźwiękowe: "od" w czasie nagrania + "przesuniecie_s" (np. ujemne,
+    żeby szczyt wypadł na obrazie), "glosnosc" (1 = 0 dB). Pliki trafiają do assets/sfx."""
+    os.makedirs(os.path.join(proj, "assets/sfx"), exist_ok=True)
+    el = []
+    for i, d in enumerate(lista, 1):
+        t = os_czasu(d["od"], luz=0.05)
+        if t is None:
+            sys.exit(f"✗ dźwięk {i} ({d['plik']}) poza segmentami")
+        t = max(t + d.get("przesuniecie_s", 0), 0)
+        zr = os.path.normpath(os.path.join(proj, d["plik"]))
+        nazwa = os.path.basename(zr)
+        shutil.copy(zr, os.path.join(proj, "assets/sfx", nazwa))
+        dl = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", zr],
+                                  capture_output=True, text=True).stdout.strip())
+        dl = min(dl, os_czasu.dlugosc - t)
+        el.append(f'      <audio id="sfx{i}" class="clip" src="assets/sfx/{esc(nazwa)}" data-start="{t:.3f}" '
+                  f'data-duration="{dl:.3f}" data-track-index="{20 + i}" data-volume="{d.get("glosnosc", 0.35)}"></audio>')
+    return el
+
+
+def scena_glowna(segmenty, os_czasu, styl, z_obserwuj=False, hosty_przebitek=(), audio=()):
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    hosty, t = [], 0.0
+    for i, s in enumerate(segmenty, 1):
+        dl = s["do"] - s["od"]
+        hosty.append(f"""      <div id="ujecie-{i}" data-composition-id="ujecie-{i}"
+        data-composition-src="compositions/ujecie-{i}.html"
+        data-start="{t:.3f}" data-duration="{dl:.3f}" data-track-index="0"
+        data-track-kind="graphics" data-width="{sz}" data-height="{wy}" style="z-index: 1"></div>""")
+        t += dl
+    D = os_czasu.dlugosc
+    return f"""<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width={sz}, height={wy}" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+      html, body {{ width: {sz}px; height: {wy}px; overflow: hidden; background: #000; }}
+      #root {{ width: 100%; height: 100%; }}
+    </style>
+  </head>
+  <body>
+    <!-- wygenerowane przez INSTRUCTIONS/scripts/zbuduj_rolke.py z plan.json —
+         zmieniaj plan i generuj ponownie, nie edytuj tego pliku ręcznie -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{D:.3f}"
+         data-width="{sz}" data-height="{wy}">
+{chr(10).join(hosty)}
+      <div id="zdjecia" data-composition-id="zdjecia" data-composition-src="compositions/zdjecia.html"
+        data-start="0" data-duration="{D:.3f}" data-track-index="1" data-track-kind="graphics"
+        data-width="{sz}" data-height="{wy}" style="z-index: 2"></div>
+      {('<div id="obserwuj" data-composition-id="obserwuj" data-composition-src="compositions/obserwuj.html" '
+        f'data-start="0" data-duration="{D:.3f}" data-track-index="3" data-track-kind="graphics" '
+        f'data-width="{sz}" data-height="{wy}" style="z-index: 2"></div>') if z_obserwuj else ""}
+      <div id="napisy" data-composition-id="napisy" data-composition-src="compositions/napisy.html"
+        data-start="0" data-duration="{D:.3f}" data-track-index="2" data-track-kind="captions"
+        data-width="{sz}" data-height="{wy}" style="z-index: 3"></div>
+{chr(10).join(hosty_przebitek)}
+{chr(10).join(audio)}
+    </div>
+    <script>
+      const tl = gsap.timeline({{ paused: true }});
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
+"""
+
+
+# --------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("plan")
+    ap.add_argument("--render", action="store_true")
+    ap.add_argument("--podglad", action="store_true",
+                    help="szybki render (draft, 30 kl/s) do out/podglad.mp4, bez przenoszenia do 'wynik'")
+    ap.add_argument("--bez-ciecia", dest="bez_ciecia", action="store_true",
+                    help="nie wycinaj segmentów ponownie (szybciej przy zmianach napisów)")
+    a = ap.parse_args()
+
+    plan_sciezka = os.path.abspath(a.plan)
+    proj = os.path.dirname(plan_sciezka)
+    with open(plan_sciezka, encoding="utf-8") as f:
+        plan = json.load(f)
+    with open(os.path.join(INSTR, "styl.json"), encoding="utf-8") as f:
+        baza = json.load(f)
+    if "frazy_edytorskie" in plan and "zdjecie" in baza.get("edytorski", {}):
+        # styl edytorski ma własne, płynne wejście i wyjście zdjęć; plan może je dalej nadpisać
+        baza["zdjecie"] = scal(baza["zdjecie"], baza["edytorski"]["zdjecie"])
+    styl = scal(baza, plan.get("styl"))
+    if "fps" in plan:
+        styl["kadr"]["fps"] = plan["fps"]
+
+    font_zr = os.path.join(INSTR, styl["font"]["plik"])
+    pil = ImageFont.truetype(font_zr, 1000)
+    bb = pil.getbbox("H")
+    styl["_wersalik_em"] = (bb[3] - bb[1]) / 1000
+
+    segmenty = sorted(plan["segmenty"], key=lambda s: s["od"])
+    for s in segmenty:
+        s["_zrodlo"] = os.path.normpath(os.path.join(proj, s.get("zrodlo", plan["zrodlo"])))
+        s["_od"] = s["od"] - s.get("przesuniecie", 0)
+    os_czasu = Os(segmenty)
+    print(f"▸ {len(segmenty)} segmenty, film {os_czasu.dlugosc:.2f} s")
+
+    for kat in ("assets/wideo", "assets/img", "assets/fonts", "compositions"):
+        os.makedirs(os.path.join(proj, kat), exist_ok=True)
+    shutil.copy(font_zr, os.path.join(proj, "assets/fonts"))
+
+    if not a.bez_ciecia:
+        wytnij(segmenty, os.path.join(proj, "assets/wideo"),
+               plan.get("glosnosc_lufs", -16), styl)
+
+    # stare sceny z poprzednich generacji: ujecie-N ponad obecną liczbę
+    for p in os.listdir(os.path.join(proj, "compositions")):
+        m = re.match(r"ujecie-(\d+)\.html$", p)
+        if m and int(m.group(1)) > len(segmenty):
+            os.remove(os.path.join(proj, "compositions", p))
+
+    for i, s in enumerate(segmenty, 1):
+        kadry = [(round(t - s["od"], 3), k) for t, k in s.get("kadry", [[s["od"], 1.0]])]
+        y0 = s.get("zrodlo_y0")
+        # Division: kadr liczony z twarzy w tym ujęciu, chyba że plan ustawia go ręcznie
+        # ("kadr_twarzy": false w segmencie). Ręczne zrodlo_y0 bez tego klucza jest pomijane,
+        # bo zgadywane wartości zostawiały pustą ścianę nad głową.
+        if (s.get("uklad") or styl.get("uklad")) == "division" and s.get("kadr_twarzy", True):
+            dv = {**DIVISION, **styl.get("division", {})}
+            zmierzone = kadr_twarzy(os.path.join(proj, f"assets/wideo/seg_{i}.mp4"),
+                                    dv["panel_h"], styl["kadr"]["wys"])
+            if zmierzone is not None:
+                y0 = zmierzone
+                print(f"  segment {i} (Division): twarz na środku dolnej połówki → zrodlo_y0 = {y0}")
+            else:
+                print(f"  segment {i} (Division): nie znalazłem twarzy, zrodlo_y0 = {y0 if y0 is not None else dv['zrodlo_y0']}")
+        with open(os.path.join(proj, f"compositions/ujecie-{i}.html"), "w", encoding="utf-8") as f:
+            f.write(scena_ujecia(i, s["do"] - s["od"], kadry, styl, y0, s.get("uklad")))
+
+    for d in plan.get("zdjecia", []):
+        d["_sciezka"] = os.path.normpath(os.path.join(proj, d["plik"]))
+    with open(os.path.join(proj, "compositions/zdjecia.html"), "w", encoding="utf-8") as f:
+        f.write(scena_zdjec(plan.get("zdjecia", []), os_czasu, styl, os.path.join(proj, "assets/img")))
+    with open(os.path.join(proj, "compositions/napisy.html"), "w", encoding="utf-8") as f:
+        if "frazy_edytorskie" in plan:
+            import edytorski
+            f.write(edytorski.scena_napisow_edytorska(plan["frazy_edytorskie"], os_czasu, styl, INSTR, proj))
+        else:
+            f.write(scena_napisow(plan["frazy"], os_czasu, styl, font_zr))
+    obserwuj = plan.get("obserwuj")
+    if obserwuj:
+        import edytorski
+        with open(os.path.join(proj, "compositions/obserwuj.html"), "w", encoding="utf-8") as f:
+            f.write(edytorski.scena_obserwuj(obserwuj, os_czasu, styl, proj,
+                                             os.path.normpath(os.path.join(proj, obserwuj["awatar"]))))
+    for p in os.listdir(os.path.join(proj, "compositions")):
+        if p.startswith("przebitka-"):
+            os.remove(os.path.join(proj, "compositions", p))
+    hosty_p = przebitki(plan.get("przebitki", []), os_czasu, proj, styl)
+    audio = dzwieki(plan.get("dzwieki", []), os_czasu, proj)
+    with open(os.path.join(proj, "index.html"), "w", encoding="utf-8") as f:
+        f.write(scena_glowna(segmenty, os_czasu, styl, bool(obserwuj), hosty_p, audio))
+    print("  kompozycje zapisane")
+
+    if a.render or a.podglad:
+        r = subprocess.run(HF + ["check"], cwd=proj, capture_output=True, text=True)
+        if "Check passed" not in r.stdout + r.stderr:
+            print(r.stdout[-2500:])
+            sys.exit("✗ hyperframes check nie przeszedł — popraw plan, zanim wyrenderujesz")
+        out = os.path.join(proj, "out", "podglad.mp4" if a.podglad else "render.mp4")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        # --sdr: telefony nagrywają w HDR (HLG, BT.2020), a przykłady są w SDR.
+        # Bez tej flagi HyperFrames sam przełącza wynik na HDR HEVC 10-bit.
+        log = os.path.join(proj, "out", "render.log")
+        # podgląd: połowa klatek i szybki enkoder — do oceny montażu, nie do publikacji
+        fps, jakosc = (30, "draft") if a.podglad else (styl["kadr"]["fps"], "delivery")
+        polecenie = HF + ["render", "--fps", str(fps), "--quality", jakosc, "--sdr", "--output", out]
+        # Kilka wątków zapisuje każdą klatkę na dysk (~60 MB na sekundę filmu). Przy małej
+        # ilości wolnego miejsca jeden wątek przesyła klatki prosto do enkodera (LEKCJE §24).
+        wolne = shutil.disk_usage(tempfile.gettempdir()).free
+        if wolne < os_czasu.dlugosc * 60e6 * 1.5:
+            print(f"  mało miejsca na dysku ({wolne / 1e9:.1f} GB) → render jednym wątkiem, bez klatek na dysku")
+            polecenie += ["--workers", "1"]
+        with open(log, "w") as lf:
+            r = subprocess.run(polecenie, cwd=proj, stdout=lf, stderr=subprocess.STDOUT)
+        if r.returncode != 0:
+            sys.exit(f"✗ render nie powiódł się — pełny log: {log}")
+        if a.podglad:
+            print(f"✓ podgląd {out}")
+            return
+        cel = os.path.normpath(os.path.join(proj, plan["wynik"]))
+        shutil.move(out, cel)   # przeniesienie, nie kopia — bez duplikatu na dysku (LEKCJE §24)
+        print(f"✓ {cel}")
+
+
+if __name__ == "__main__":
+    main()

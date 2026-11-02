@@ -1,0 +1,187 @@
+<!-- STYL „INSTAX NA TABLICY” — gotowy szablon przebitki (wzór: Pinterest 0:35–0:48, presety/instax-tablica).
+     Zasady Mikołaja: STYLE ANIMACJI/ZASADY.md. Napisy (captions) zostają jak na każdym B-rollu; bez tekstu jest tylko tablica.
+     Skopiuj do MONTAZ_HF/przebitki/<nazwa>.html i zmień TYLKO blok USTAWIENIA niżej:
+       START / KONIEC  czasy NAGRANIA początku i końca przebitki ({{t:…}}, jak w planie)
+       uklad           "broll" (cały kadr) albo "division" (górna połowa, nagranie pod spodem)
+       zdjecia         3–6 kolorowych zdjęć (ścieżki od MONTAZ_HF), zwykłe zdjęcia z tłem, bez znaków wodnych;
+                       kolejność = kolejność przejazdu kamery. Szablon sam zapełnia resztę tablicy (powtarza je dalej od kamery).
+       kadry           (opcjonalnie) object-position każdego zdjęcia, np. "50% 30%"
+       kolko           numer zdjęcia (od 0) z czerwonym kółkiem markerem wokół twarzy albo -1; twarz = środek i promień (0–1)
+     Korek to prawdziwe zdjęcie: assets/style/korek.jpg (aplikacja kopiuje je z presety/_wspolne).
+     Przebieg: zbliżenie na pierwsze zdjęcie → przejazd wzdłuż sznurków do kolejnych → oddalenie na całą, gęstą tablicę.
+     Nie przerabiaj ruchu, światła ani faktur. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #scena { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: #24180f; perspective: 2600px; }
+    #swiat { position: absolute; left: 0; top: 0; width: 2400px; height: 3000px; transform-origin: 0 0; will-change: transform; }
+    #korek { position: absolute; inset: -900px; background: #6e4a2c url("assets/style/korek.jpg") 0 0 / 640px 640px repeat;
+      filter: brightness(.6) saturate(.85) contrast(1.2) sepia(.15); }
+    .instax { position: absolute; width: 660px; height: 800px; background: #f1efea; transform-origin: 50% 8%;
+      box-shadow: 0 3px 6px rgba(20,10,3,.4), 0 26px 50px rgba(20,10,3,.45); }
+    .instax::before { content: ""; position: absolute; inset: 0;
+      background: linear-gradient(160deg, rgba(255,255,255,.35), rgba(0,0,0,0) 35%, rgba(0,0,0,.08) 80%, rgba(0,0,0,.14)); }
+    .instax .foto { position: absolute; left: 38px; top: 40px; width: 584px; height: 584px; overflow: hidden; background: #333; }
+    .instax img { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.12) saturate(1.25) brightness(1.02); }
+    .instax .raster { position: absolute; inset: 0; opacity: .3; mix-blend-mode: multiply;
+      background: radial-gradient(circle, #000 34%, transparent 38%) 0 0 / 6px 6px; }
+    .instax .winieta { position: absolute; inset: 0; box-shadow: inset 0 0 60px rgba(0,0,0,.35); }
+    .pinezka { position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
+      background: radial-gradient(circle at 36% 30%, #ffb3ad 0 7%, #f0454b 20%, #c4141c 58%, #6d070c 100%);
+      box-shadow: 0 12px 14px rgba(15,6,1,.55), 0 2px 3px rgba(15,6,1,.5); }
+    #sznurki { position: absolute; inset: 0; overflow: visible; z-index: 40; }
+    #sznurki line { stroke: #d01624; stroke-width: 6.5; stroke-linecap: round; filter: drop-shadow(0 9px 5px rgba(15,6,1,.5)); }
+    #pinezki { position: absolute; inset: 0; z-index: 41; }
+    #marker { position: absolute; inset: 0; overflow: visible; z-index: 30; }
+    #marker path { fill: none; stroke: #ec1c2a; stroke-linecap: round; opacity: 0; }
+    #cienie { position: absolute; inset: -900px; mix-blend-mode: multiply; pointer-events: none; z-index: 50;
+      background: repeating-linear-gradient(58deg, rgba(0,0,0,0) 0 300px, rgba(20,10,2,.55) 460px 610px, rgba(0,0,0,0) 780px 980px); }
+    #blask { position: absolute; inset: -900px; mix-blend-mode: screen; pointer-events: none; z-index: 51;
+      background: repeating-linear-gradient(58deg, rgba(255,245,230,0) 0 660px, rgba(255,245,230,.26) 760px 860px, rgba(255,245,230,0) 960px 980px); }
+    #ostrosc { position: absolute; inset: 0; pointer-events: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      -webkit-mask-image: radial-gradient(ellipse 64% 50% at 50% 48%, transparent 45%, #000 96%);
+              mask-image: radial-gradient(ellipse 64% 50% at 50% 48%, transparent 45%, #000 96%); }
+    #swiatlo { position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 80% 65% at 50% 45%, rgba(0,0,0,0) 50%, rgba(0,0,0,.5) 100%); }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920"
+       data-layout-allow-overflow data-layout-allow-overlap>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="i-marker" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="5" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="4" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="scena">
+      <div id="swiat">
+        <div id="korek"></div>
+        <div id="elementy"></div>
+        <svg id="marker" width="2400" height="3000" viewBox="0 0 2400 3000"><g filter="url(#i-marker)">
+          <path id="m-kreska" stroke-width="34" /><path id="m-kolko" stroke-width="22" /></g></svg>
+        <svg id="sznurki" width="2400" height="3000" viewBox="0 0 2400 3000"></svg>
+        <div id="pinezki"></div>
+        <div id="cienie"></div>
+        <div id="blask"></div>
+      </div>
+      <div id="ostrosc"></div>
+      <div id="swiatlo"></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (zmieniaj tylko to) =====
+      const START = {{t:START}}, KONIEC = {{t:KONIEC}};
+      const uklad = "broll";
+      const zdjecia = [
+        "assets/foto/alnassr_foto3.jpg",
+        "assets/foto/rbarmgrjpnuat7g0aaiocvmphcg867.jpg",
+        "assets/foto/alnassr_foto1.jpg",
+        "assets/foto/al-nassr-v-al-kholood-saudi-pro-league.png",
+      ];
+      const kadry = [];
+      const kolko = 1, twarz = { x: 0.5, y: 0.3, r: 0.25 };
+      // ===========================================
+
+      const D = Math.max(KONIEC - START, 1);
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const W = 1080, H = uklad === "division" ? 960 : 1920;
+      if (uklad === "division") { root.style.clipPath = "inset(0 0 50% 0)"; $("#scena").style.height = H + "px"; }
+
+      let ziarno = 7;                                  // powtarzalny „los” (render bywa równoległy)
+      const los = () => ((ziarno = (ziarno * 16807) % 2147483647) / 2147483647);
+
+      // gęsta tablica: 10 zdjęć; pierwsze n to droga kamery, reszta zapełnia brzegi (te same zdjęcia, dalej od kamery)
+      const miejsca = [
+        { x: 800, y: 1080, r: -4 },  { x: 1580, y: 900, r: 4 },   { x: 1680, y: 1720, r: -3 }, { x: 860, y: 1900, r: 5 },
+        { x: 1250, y: 2520, r: -5 }, { x: 560, y: 2700, r: 3 },  { x: 1220, y: 300, r: 3 },   { x: 420, y: 340, r: -6 },
+        { x: 2120, y: 2480, r: 6 },  { x: 2140, y: 280, r: -2 },
+      ];
+      const n = Math.min(zdjecia.length, 6);
+      const kolejnosc = [];
+      const pudlo = $("#elementy");
+      miejsca.forEach((mi, i) => {
+        const z = i < n ? i : (i * 3 + 1) % n;
+        const el = document.createElement("div"); el.className = "instax";
+        el.style.left = (mi.x - 330) + "px"; el.style.top = (mi.y - 400) + "px";
+        el.style.transform = `rotate(${mi.r}deg)`; el.style.zIndex = 20 - i;
+        el.innerHTML = `<div class="foto"><img src="${zdjecia[z]}" alt="" style="object-position:${kadry[z] || "50% 35%"}" />`
+          + `<div class="raster"></div><div class="winieta"></div></div>`;
+        pudlo.appendChild(el);
+        kolejnosc.push({ z, el, ...mi, pin: { x: mi.x + (los() - 0.5) * 90, y: mi.y - 362 } });
+      });
+
+      // sieć sznurków: każda pinezka z dwiema najbliższymi i z następną na drodze kamery, plus nitki poza tablicę
+      const sz = $("#sznurki"), pinezki = $("#pinezki"), pary = new Set();
+      const linia = (a, b) => {
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", a.x); l.setAttribute("y1", a.y); l.setAttribute("x2", b.x); l.setAttribute("y2", b.y);
+        sz.appendChild(l);
+      };
+      const polacz = (i, j) => { const k = i < j ? `${i}-${j}` : `${j}-${i}`; if (i !== j && !pary.has(k)) { pary.add(k); linia(kolejnosc[i].pin, kolejnosc[j].pin); } };
+      kolejnosc.forEach((e, i) => {
+        if (i > 0 && i < n) polacz(i - 1, i);
+        const blisko = kolejnosc.map((f, j) => [Math.hypot(f.pin.x - e.pin.x, f.pin.y - e.pin.y), j]).sort((a, b) => a[0] - b[0]);
+        polacz(i, blisko[1][1]); polacz(i, blisko[2][1]);
+        const p = document.createElement("div"); p.className = "pinezka";
+        p.style.left = e.pin.x + "px"; p.style.top = e.pin.y + "px"; pinezki.appendChild(p);
+      });
+      for (const [i, x, y] of [[7, -400, 900], [5, -400, 2300], [9, 2800, 900], [8, 2800, 2000], [6, 900, -500], [4, 1700, 3400]])
+        linia(kolejnosc[i].pin, { x, y });
+
+      // marker na wybranym zdjęciu: czerwona kreska nad twarzą i odręczne kółko (obrócone razem ze zdjęciem)
+      const cel = kolejnosc.find((e, i) => i < n && e.z === kolko);
+      if (cel) {
+        const ox = cel.x - 330 + 38, oy = cel.y - 400 + 40, a0 = cel.r * Math.PI / 180;
+        const px = cel.x, py = cel.y - 400 + 64;
+        const obr = (x, y) => { const dx = x - px, dy = y - py; return [px + dx * Math.cos(a0) - dy * Math.sin(a0), py + dx * Math.sin(a0) + dy * Math.cos(a0)]; };
+        const cx = ox + twarz.x * 584, cy = oy + twarz.y * 584, r = twarz.r * 584;
+        let d = "";
+        for (let i = 0; i <= 90; i++) {
+          const a = -1.3 + (i / 90) * Math.PI * 2.2, rr = r * (1 + 0.03 * Math.sin(i * 0.2) + 0.07 * i / 90);
+          const [x, y] = obr(cx + Math.cos(a) * rr * 0.92, cy + Math.sin(a) * rr * 1.15);
+          d += (i ? " L " : "M ") + x.toFixed(1) + " " + y.toFixed(1);
+        }
+        $("#m-kolko").setAttribute("d", d);
+        const [k1x, k1y] = obr(cx - r * 1.1, cy - r * 1.3), [k2x, k2y] = obr(cx + r * 0.6, cy - r * 1.36);
+        $("#m-kreska").setAttribute("d", `M ${k1x} ${k1y} L ${k2x} ${k2y}`);
+        for (const p of root.querySelectorAll("#marker path")) { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; }
+      }
+
+      // kamera
+      const blisko = uklad === "division" ? 0.95 : 1.5;
+      const naZdjecie = (e) => ({ x: e.x + 10, y: e.y + 30, s: blisko, r: e.r * 0.5 - 3, rx: 9, ry: -5 });
+      const calosc = uklad === "division" ? { x: 1280, y: 1500, s: 0.34, r: -4, rx: 8, ry: -4 } : { x: 1280, y: 1500, s: 0.5, r: -4, rx: 10, ry: -5 };
+      const kam = { ...naZdjecie(kolejnosc[0]) };
+      kam.s *= 1.08;
+      const swiat = $("#swiat");
+      function ustaw() {
+        swiat.style.transform = `translate(${W / 2}px, ${H / 2}px) rotateX(${kam.rx}deg) rotateY(${kam.ry}deg) rotate(${kam.r}deg) scale(${kam.s}) translate(${-kam.x}px, ${-kam.y}px)`;
+      }
+      ustaw();
+
+      const tl = gsap.timeline({ paused: true, onUpdate: ustaw });
+      tl.call(ustaw, null, 0);
+      const tOddal = Math.max(D - 1.35, D * 0.62);
+      const przystanki = Math.max(2, Math.min(n, Math.floor(tOddal / 0.95)));
+      const krok = tOddal / przystanki, jazda = Math.min(0.55, krok * 0.55);
+      tl.to(kam, { s: blisko, duration: krok, ease: "none" }, 0);
+      for (let i = 1; i < przystanki; i++)
+        tl.to(kam, { ...naZdjecie(kolejnosc[i]), duration: jazda, ease: "power2.inOut" }, krok * i - jazda * 0.5);
+      tl.to(kam, { ...calosc, duration: Math.min(1.25, D - tOddal), ease: "power2.inOut" }, tOddal);
+      if (cel) {
+        const idx = kolejnosc.indexOf(cel);
+        const tK = idx < przystanki ? krok * idx + jazda * 0.6 : tOddal + 0.2;
+        for (const [sel, od, ile] of [["#m-kreska", tK, 0.2], ["#m-kolko", tK + 0.15, 0.45]]) {
+          tl.set(sel, { opacity: 0.92 }, od + 0.01);
+          tl.fromTo(sel, { strokeDashoffset: () => +$(sel).style.strokeDasharray },
+            { strokeDashoffset: 0, duration: ile, ease: "power1.inOut" }, od);
+        }
+      }
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

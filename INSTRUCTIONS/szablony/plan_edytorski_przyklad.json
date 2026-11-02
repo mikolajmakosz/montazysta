@@ -1,0 +1,899 @@
+{
+  "_opis": "Plan rolki CLAUDE W 4 KROKACH. Czasy w sekundach nagrania źródłowego; dla IMG_3194 przesunięte o +1000 (klucz 'przesuniecie'), żeby nie myliły się z IMG_3193. Napisy edytorskie (baza: inspiracja 4). Kolor nagrania bez zmian — HDR przez mapowanie Apple (LEKCJE §15).",
+  "zrodlo": "../IMG_3193.MOV",
+  "wynik": "../CLAUDE_W_4_KROKACH_9x16.mp4",
+  "fps": 60,
+  "glosnosc_lufs": -16,
+  "styl": {
+    "_dlaczego": "Plan średni, jasna ściana: napisy ciemne w pasie nad głową (215–600 px), zdjęcia i awatar na klatce piersiowej, poniżej brody (~1250–1300 px).",
+    "zdjecie": {
+      "srodek_y_px": 1465,
+      "max_szer_px": 520,
+      "max_wys_px": 290
+    }
+  },
+  "segmenty": [
+    {
+      "od": 28.23,
+      "do": 31.89,
+      "_tresc": "hook — 'Jeżeli nie rozumiesz tego całego Claude'a, to bardzo prosto ci to wytłumaczę.'",
+      "kadry": [
+        [
+          28.23,
+          1.0
+        ]
+      ]
+    },
+    {
+      "od": 42.06,
+      "do": 42.98,
+      "_tresc": "tytuł 'Skill?'"
+    },
+    {
+      "od": 66.1,
+      "do": 71.36,
+      "_tresc": "skill, ostatnie podejście, od 'to po prostu' (powtórzone 'Ten cały skill' wycięte na dołku przed 't')",
+      "kadry": [
+        [
+          66.1,
+          1.0
+        ],
+        [
+          68.97,
+          1.07
+        ]
+      ]
+    },
+    {
+      "od": 75.08,
+      "do": 76.23,
+      "_tresc": "tytuł 'Claude Cowork' (start przesunięty na 75.08 — 74.83–75.08 to oddech, nie mowa)"
+    },
+    {
+      "od": 77.66,
+      "do": 81.77,
+      "_tresc": "cowork, od 'to po prostu' (przejęzyczenie 'Claude. Claude Cowork' wycięte)",
+      "kadry": [
+        [
+          77.66,
+          1.0
+        ],
+        [
+          80.17,
+          1.07
+        ]
+      ]
+    },
+    {
+      "od": 84.87,
+      "do": 91.14,
+      "_tresc": "tytuł 'Claude Code' + wyjaśnienie (pauza 0,3 s zostaje)",
+      "kadry": [
+        [
+          84.87,
+          1.0
+        ],
+        [
+          88.31,
+          1.07
+        ]
+      ]
+    },
+    {
+      "od": 94.46,
+      "do": 95.88,
+      "_tresc": "tytuł 'A MCP'"
+    },
+    {
+      "od": 103.34,
+      "do": 107.63,
+      "_tresc": "mcp, od 'pozwala' (powtórzone 'A MCP' wycięte w ciszy)",
+      "kadry": [
+        [
+          103.34,
+          1.0
+        ],
+        [
+          105.29,
+          1.07
+        ]
+      ]
+    },
+    {
+      "zrodlo": "../IMG_3194.MOV",
+      "przesuniecie": 1000,
+      "od": 1008.83,
+      "do": 1014.03,
+      "_tresc": "outro — 'A Time for Marketing. To po prostu profil, na którym dowiesz się wszystkiego o AI i marketingu.'"
+    }
+  ],
+  "frazy_edytorskie": [
+    {
+      "y": 262,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "jeżeli",
+              28.29
+            ],
+            [
+              "nie",
+              28.48
+            ],
+            [
+              "rozumiesz",
+              28.64
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "tego",
+              29.12
+            ],
+            [
+              "całego",
+              29.36
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "dy": 30,
+          "slowa": [
+            [
+              "claude’a",
+              29.68
+            ]
+          ]
+        }
+      ],
+      "do": 30.16
+    },
+    {
+      "y": 230,
+      "linie": [
+        {
+          "s": "p",
+          "x": 110,
+          "tekst": "krok 1 / 4",
+          "od": 42.12
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "skill?",
+              42.12
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 250,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "to",
+              66.12
+            ],
+            [
+              "po",
+              66.25
+            ],
+            [
+              "prostu",
+              66.41
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "instrukcja,",
+              66.73
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 250,
+      "linie": [
+        {
+          "s": "m",
+          "x": 140,
+          "slowa": [
+            [
+              "która",
+              67.88
+            ],
+            [
+              "jest",
+              67.93
+            ],
+            [
+              "już",
+              68.31
+            ]
+          ]
+        },
+        {
+          "s": "kk",
+          "x": 110,
+          "slowa": [
+            [
+              "wgrana,",
+              68.41
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 225,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "więc",
+              68.97
+            ],
+            [
+              "nie",
+              69.18
+            ],
+            [
+              "musisz",
+              69.29
+            ],
+            [
+              "jej",
+              69.61
+            ]
+          ]
+        },
+        {
+          "s": "s",
+          "x": 120,
+          "slowa": [
+            [
+              "za",
+              69.85
+            ],
+            [
+              "każdym",
+              69.93
+            ],
+            [
+              "razem",
+              70.25
+            ]
+          ]
+        },
+        {
+          "s": "ki",
+          "x": 100,
+          "slowa": [
+            [
+              "wpisywać.",
+              70.67
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 225,
+      "linie": [
+        {
+          "s": "p",
+          "x": 110,
+          "tekst": "krok 2 / 4",
+          "od": 75.14
+        },
+        {
+          "s": "kp",
+          "x": 105,
+          "px": 140,
+          "slowa": [
+            [
+              "claude",
+              75.14
+            ]
+          ],
+          "dy": 22
+        },
+        {
+          "s": "k",
+          "x": 230,
+          "px": 160,
+          "dy": -22,
+          "slowa": [
+            [
+              "cowork",
+              75.48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 250,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "to",
+              77.66
+            ],
+            [
+              "po",
+              77.77
+            ],
+            [
+              "prostu",
+              77.93
+            ],
+            [
+              "zwykły",
+              78.45
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "czat",
+              79.13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 240,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "z",
+              79.55
+            ],
+            [
+              "dostępem",
+              79.74
+            ],
+            [
+              "do",
+              80.12
+            ]
+          ]
+        },
+        {
+          "s": "kk",
+          "x": 105,
+          "slowa": [
+            [
+              "plików",
+              80.21
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 430,
+          "dy": 10,
+          "slowa": [
+            [
+              "w",
+              80.84
+            ],
+            [
+              "twoim",
+              80.89
+            ],
+            [
+              "komputerze.",
+              81.13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 225,
+      "linie": [
+        {
+          "s": "p",
+          "x": 110,
+          "tekst": "krok 3 / 4",
+          "od": 84.93
+        },
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "claude",
+              84.93
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "code",
+              85.37
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 250,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "to",
+              86.31
+            ],
+            [
+              "samo",
+              86.57
+            ],
+            [
+              "co",
+              86.81
+            ],
+            [
+              "claude",
+              87.22
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "cowork,",
+              87.52
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 215,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "tylko",
+              88.31
+            ],
+            [
+              "że",
+              88.46
+            ],
+            [
+              "tak",
+              88.57
+            ],
+            [
+              "naprawdę",
+              88.73
+            ]
+          ]
+        },
+        {
+          "s": "ki",
+          "x": 300,
+          "px": 130,
+          "slowa": [
+            [
+              "może",
+              89.13
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "px": 170,
+          "dy": -14,
+          "slowa": [
+            [
+              "sterować",
+              89.61
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 470,
+          "dy": -4,
+          "slowa": [
+            [
+              "twoim",
+              90.17
+            ],
+            [
+              "komputerem.",
+              90.49
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 225,
+      "linie": [
+        {
+          "s": "p",
+          "x": 110,
+          "tekst": "krok 4 / 4",
+          "od": 94.52
+        },
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "a",
+              94.52
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "MCP",
+              94.81
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 250,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "pozwala,",
+              103.38
+            ],
+            [
+              "aby",
+              103.85
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "claude",
+              104.14
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 480,
+          "dy": -10,
+          "slowa": [
+            [
+              "łączył",
+              104.67
+            ],
+            [
+              "się",
+              105.13
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 240,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "z",
+              105.29
+            ],
+            [
+              "innymi",
+              105.45
+            ]
+          ]
+        },
+        {
+          "s": "kk",
+          "x": 100,
+          "slowa": [
+            [
+              "programami",
+              105.93
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 420,
+          "dy": 4,
+          "slowa": [
+            [
+              "lub",
+              106.6
+            ],
+            [
+              "aplikacjami.",
+              106.85
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 220,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "a",
+              1008.89
+            ]
+          ]
+        },
+        {
+          "s": "kp",
+          "x": 110,
+          "px": 150,
+          "slowa": [
+            [
+              "time",
+              1009.03
+            ],
+            [
+              "for",
+              1009.28
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "px": 176,
+          "dy": -6,
+          "slowa": [
+            [
+              "marketing.",
+              1009.44
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "y": 240,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "to",
+              1010.08
+            ],
+            [
+              "po",
+              1010.21
+            ],
+            [
+              "prostu",
+              1010.32
+            ]
+          ]
+        },
+        {
+          "s": "kk",
+          "x": 105,
+          "slowa": [
+            [
+              "profil,",
+              1010.64
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "na",
+              1011.18
+            ],
+            [
+              "którym",
+              1011.34
+            ],
+            [
+              "dowiesz",
+              1011.51
+            ],
+            [
+              "się",
+              1011.83
+            ]
+          ],
+          "dy": 28
+        }
+      ]
+    },
+    {
+      "y": 235,
+      "linie": [
+        {
+          "s": "m",
+          "x": 120,
+          "slowa": [
+            [
+              "wszystkiego",
+              1012.0
+            ],
+            [
+              "o",
+              1012.48
+            ]
+          ]
+        },
+        {
+          "s": "k",
+          "x": 95,
+          "slowa": [
+            [
+              "AI",
+              1012.68
+            ]
+          ]
+        },
+        {
+          "s": "m",
+          "x": 330,
+          "dy": -95,
+          "slowa": [
+            [
+              "i",
+              1013.25
+            ],
+            [
+              "marketingu.",
+              1013.36
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "zdjecia": [
+    {
+      "plik": "../MATERIAŁY/1_LXw62ovR7rWiNV164koRhA.png",
+      "od": 42.12,
+      "do": 67.88,
+      "_kiedy": "Skill? … instrukcja"
+    },
+    {
+      "plik": "../MATERIAŁY/og-claude-cowork.jpg",
+      "od": 75.14,
+      "do": 79.13,
+      "_kiedy": "Claude Cowork … czat"
+    },
+    {
+      "plik": "../MATERIAŁY/images.png",
+      "od": 84.93,
+      "do": 88.31,
+      "_kiedy": "Claude Code … to samo co Cowork"
+    },
+    {
+      "plik": "../MATERIAŁY/images (1).png",
+      "od": 94.52,
+      "do": 104.14,
+      "_kiedy": "A MCP … pozwala, aby Claude"
+    }
+  ],
+  "obserwuj": {
+    "awatar": "../MATERIAŁY/Screenshot 2026-10-25 at 22.08.26.png",
+    "od": 1008.94,
+    "klik": 1010.64,
+    "srodek_y_px": 1470,
+    "srednica_px": 280,
+    "_kiedy": "pojawia się na 'time', klik na 'profil'"
+  },
+  "przebitki": [
+    {
+      "od": 30.16,
+      "do": 31.89,
+      "html": "przebitki/hook.html",
+      "_kiedy": "„to bardzo prosto ci to wytłumaczę” — zakrywa twarz (trzęsąca się kamera); słowa są w samej przebitce"
+    }
+  ],
+  "dzwieki": [
+    {
+      "plik": "sfx/riser_hook.wav",
+      "od": 28.23,
+      "glosnosc": 0.12,
+      "_": "riser z biblioteki HyperFrames (riser.mp3 2,23–4,66 s); spadek w 1,94 s pliku = wejście przebitki"
+    },
+    {
+      "plik": "sfx/ping_krok1.wav",
+      "od": 42.12,
+      "przesuniecie_s": -0.03,
+      "glosnosc": 1.5,
+      "_": "piknięcie na pigułce „krok 1 / 4” (ping.mp3, +0 półtonów)"
+    },
+    {
+      "plik": "sfx/ping_krok2.wav",
+      "od": 75.14,
+      "przesuniecie_s": -0.03,
+      "glosnosc": 1.5,
+      "_": "piknięcie na pigułce „krok 2 / 4” (ping.mp3, +2 półtonów)"
+    },
+    {
+      "plik": "sfx/ping_krok3.wav",
+      "od": 84.93,
+      "przesuniecie_s": -0.03,
+      "glosnosc": 1.5,
+      "_": "piknięcie na pigułce „krok 3 / 4” (ping.mp3, +4 półtonów)"
+    },
+    {
+      "plik": "sfx/ping_krok4.wav",
+      "od": 94.52,
+      "przesuniecie_s": -0.03,
+      "glosnosc": 1.5,
+      "_": "piknięcie na pigułce „krok 4 / 4” (ping.mp3, +7 półtonów)"
+    }
+  ]
+}
