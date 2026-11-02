@@ -478,6 +478,24 @@ def dzwieki(lista, os_czasu, proj):
     return el
 
 
+def awatar_kanalu(plan, proj):
+    """Awatar w animacji obserwowania to ZAWSZE profilowe kanału z INSTRUCTIONS/marka, nigdy kadr z nagrania.
+    2.11 (Diomande): Claude wpisał klatkę z filmu (assets/gora/awatar.jpg) i w kółku było pół twarzy
+    Mikołaja zamiast grafiki Time for Football TV. Kanał: plan.obserwuj.kanal, inaczej po napisach
+    (edytorskie = Time for Marketing, reszta = Time for Football)."""
+    ob = plan["obserwuj"]
+    kanal = ob.get("kanal") or ("tfm" if "frazy_edytorskie" in plan else "tff")
+    marka = os.path.join(INSTR, "marka")
+    wzor = next((os.path.join(marka, f) for f in sorted(os.listdir(marka)) if f.startswith(f"awatar_{kanal}.")), None)
+    if not wzor:
+        sys.exit(f"✗ brak profilowego kanału {kanal} w {marka}")
+    podany = os.path.normpath(os.path.join(proj, ob["awatar"])) if ob.get("awatar") else None
+    md5 = lambda f: hashlib.md5(open(f, "rb").read()).hexdigest()
+    if podany and (not os.path.exists(podany) or md5(podany) != md5(wzor)):
+        print(f"  ⚠ awatar z planu ({ob['awatar']}) to nie profilowe kanału, biorę {os.path.relpath(wzor, INSTR)}")
+    return wzor
+
+
 def scena_glowna(segmenty, os_czasu, styl, z_obserwuj=False, hosty_przebitek=(), audio=()):
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     hosty, t = [], 0.0
@@ -612,8 +630,7 @@ def main():
     if obserwuj:
         import edytorski
         with open(os.path.join(proj, "compositions/obserwuj.html"), "w", encoding="utf-8") as f:
-            f.write(edytorski.scena_obserwuj(obserwuj, os_czasu, styl, proj,
-                                             os.path.normpath(os.path.join(proj, obserwuj["awatar"]))))
+            f.write(edytorski.scena_obserwuj(obserwuj, os_czasu, styl, proj, awatar_kanalu(plan, proj)))
     for p in os.listdir(os.path.join(proj, "compositions")):
         if p.startswith("przebitka-"):
             os.remove(os.path.join(proj, "compositions", p))

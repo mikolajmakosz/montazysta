@@ -248,6 +248,10 @@ Mikołaj: „tu muszą być inne zdjęcia”. Dlatego:
    na którym postać jest ucięta, bierzesz w pełnym kadrze (Gazeta, tablica, Instax), nie jako wycinankę.
 4. **Animacja Mikołaja (obserwowanie, `plan.obserwuj`) to cały ten fragment.** Bez przebitki pod nią.
    Notatka prosi o animację → jest animacja. Notatka prosi o zdjęcie → jest zdjęcie. Nigdy oba.
+   **Awatar w tej animacji to zawsze profilowe kanału** z `INSTRUCTIONS/marka/` (`awatar_tff.jpg`:
+   Time for Football TV; `awatar_tfm.png`: Time for Marketing). Nigdy kadr z nagrania ani zdjęcie Mikołaja
+   z folderu. Ustaw `plan.obserwuj.kanal` („tff” albo „tfm”). `zbuduj_rolke.py` i tak bierze plik z `marka/`
+   (2.11, Diomande: w kółku była klatka z filmu z połową twarzy, „to wygląda jak moje profilowe?”).
 5. **Miniaturka filmu (`miniaturka*.png`) nie jest materiałem.** Nie wycinaj z niej postaci.
 6. **Nie usuwaj przebitek i nie zmieniaj stylu, który wybrał Mikołaj**, żeby obejść brak zdjęć (1.11:
    tablica, Instax i Gazeta zniknęły z filmu, „żeby kontrola przeszła” — to gorsze niż powtórka).

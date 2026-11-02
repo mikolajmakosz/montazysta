@@ -683,3 +683,12 @@ jedna trzecia kadru stała pusta.
 **Rób tak:** w rolce mieszanej (część scen Division, część na pełnym kadrze) ustal dwa pasy:
 treść 190–1360 px i napis na 1560 px z własnym pasem przyciemnienia (`#pasCien`), a w scenach
 Division napis zostaje na szwie (960). Biel na papierze bez przyciemnienia ma kontrast 2,2:1.
+
+## 69. Awatar w animacji obserwowania to profilowe kanału, nie kadr z nagrania
+
+**Mikołaj (2.11, Diomande):** „Czy to wygląda jak moje profilowe Time for Football TV? (…) nigdy nie
+odwalaj już takich amatorskich błędów.” W kółku była wycięta klatka z filmu: włosy i pół twarzy na szarej ścianie.
+**Rób tak:** awatar bierze się wyłącznie z `marka/` (`awatar_tff.jpg` dla Time for Football,
+`awatar_tfm.png` dla Time for Marketing). `zbuduj_rolke.py` (`awatar_kanalu`) podmienia każdy inny plik
+i wypisuje ostrzeżenie. Po renderze obejrzyj klatkę z animacją: w kółku ma być grafika profilu, a nie nagranie.
+

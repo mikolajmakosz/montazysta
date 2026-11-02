@@ -148,7 +148,9 @@ Styl edytorski (`styl.json → edytorski`, opis w `STYL.md`):
 
 ### Animacja obserwowania (plus → tik)
 
-`"obserwuj"` w planie: awatar z grafiki profilu (okrąg wycinany sam),
+`"obserwuj"` w planie: awatar z grafiki profilu kanału, zawsze z `marka/` (`awatar_tff.jpg` albo
+`awatar_tfm.png`, pole `kanal`: „tff” / „tfm”; generator bierze ten plik bez względu na `awatar`; nigdy
+kadr z nagrania), okrąg wycinany sam,
 czerwona odznaka TikToka `#FE2C55` z plusem, na `klik` plus obraca się i znika,
 odznaka bieleje, rysuje się czerwony tik. Wejście jak zdjęcia (zoom z
 rozmyciem). Ustaw `od` na słowo z nazwą profilu, `klik` na „profil" /
