@@ -27,7 +27,7 @@ import unicodedata
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 APP = os.path.dirname(os.path.abspath(__file__))
 ANIM = os.path.dirname(APP)
@@ -35,6 +35,7 @@ TD = os.path.join(os.path.dirname(ANIM), "THUMBNAIL DESIGN")
 BUDUJ = os.path.join(TD, "INSTRUCTIONS", "buduj_miniaturke_wiele.py")
 ARCHIWUM = os.path.join(TD, "Short format thumbnails", "EXAMPLES")
 TWARZ = os.path.join(APP, "presety", "migawki", "twarz_zdjecie")
+SYLWETKA = os.path.join(APP, "sylwetka")   # maska człowieka z Apple Vision (sylwetka.swift)
 HF = ["npx", "--yes", "hyperframes@0.8.193"]
 
 
@@ -199,6 +200,25 @@ def uciete(im, boki):
     return zle
 
 
+def nie_czlowiek(im, robocze_dir):
+    """Jaka część wycięcia nie jest człowiekiem (maska Vision, poszerzona o 15 px na włosy i brzegi).
+    2.11: remove-background zostawił za Diomande herb Realu ze zdjęcia. Pomiar na 15 wycięciach:
+    herb 11,7%, Lewandowski z pucharem 2,3%, reszta 0%."""
+    if not os.path.exists(SYLWETKA):
+        subprocess.run(["swiftc", "-O", SYLWETKA + ".swift", "-o", SYLWETKA], check=True, capture_output=True)
+    wej, maska = os.path.join(robocze_dir, "_sylwetka.png"), os.path.join(robocze_dir, "_sylwetka_maska.png")
+    tlo = Image.new("RGB", im.size, (128, 128, 128))
+    tlo.paste(im, mask=im.getchannel("A"))
+    tlo.save(wej)
+    subprocess.run([SYLWETKA, wej, maska], check=True, capture_output=True)
+    czlowiek = np.array(Image.open(maska).convert("L").resize(im.size).point(lambda v: 255 if v > 100 else 0)
+                        .filter(ImageFilter.MaxFilter(31))) > 0
+    for f in (wej, maska):
+        os.remove(f)
+    wyc = np.array(im.getchannel("A")) > 128
+    return (wyc & ~czlowiek).sum() / max(1, wyc.sum())
+
+
 def twarz_w_wycieciu(im, robocze_dir):
     """Prostokąt twarzy [x, y, w, h] w px wycięcia przyciętego do sylwetki (tak liczy buduj_miniaturke_wiele)
     i szerokość twarzy / wysokość sylwetki. Dobre miniaturki: 0,25–0,31 (od klatki piersiowej w górę);
@@ -242,6 +262,10 @@ def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False):
         sys.exit(f"✗ bohater jest ucięty krawędzią zdjęcia ({', '.join(zle)}). Zasada Mikołaja: uciętej "
                  "postaci nie wstawiamy. Weź inne zdjęcie (cała głowa i ramiona w kadrze, puste tło wokół).")
 
+    obce = nie_czlowiek(im_b, robocze(folder))
+    if obce > 0.06:
+        sys.exit(f"✗ za bohaterem zostało tło, które nie jest człowiekiem ({obce:.0%} wycięcia): herb, logo, napis "
+                 "albo grafika ze zdjęcia. Mikołaj nie chce niczego za postacią. Weź zdjęcie na gładkim tle.")
     tw_b, sk_b = twarz_w_wycieciu(im_b, robocze(folder))
     if sk_b is None:
         sys.exit("✗ na wycięciu bohatera nie widać twarzy. Weź inne zdjęcie.")

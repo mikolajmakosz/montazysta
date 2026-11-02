@@ -1106,13 +1106,15 @@ def miniaturka(folder, tytul, ja):
         "(NIE samo zbliżenie twarzy: na miniaturce wychodzi z tego gigantyczna głowa), cała głowa i ramiona w kadrze z wolnym tłem "
         "nad głową i po bokach (tło wycinamy, a uciętej postaci nie wolno użyć), twarz dobrze widoczna, kolorowe, "
         "bez znaków wodnych i logo agencji (pomiń Getty, Alamy, Shutterstock, Imago), najlepiej min. 1000 px wysokości, "
+        "tło za postacią gładkie: bez herbu, logo, napisów i grafik (wycinanie tła ich nie usuwa, a Mikołaj nie chce "
+        "niczego za postacią; odpadają m.in. zdjęcia prezentacyjne klubu na tle herbu), "
         f"wygląd i klub pasujące do filmu. Zapisz do {rob}/bohater.<rozszerzenie>, URL strony źródła dopisz do {rob}/zrodla.txt.\n"
         + krok_ja +
         f'4. python3 "{MINIATURKA}" zloz --projekt "{folder}" --tytul "{tytul_cli}" --bohater <plik> '
         + ("--klatka <nr>" if ja else "--bez-mnie") +
         ". Gdy skrypt zgłosi ucięcie, weź inne zdjęcie (albo inną klatkę) i powtórz.\n"
         "5. Read gotowej miniaturki (ścieżka z wyjścia skryptu) i sprawdź: właściwa osoba, nikt nie jest ucięty u góry "
-        "ani z boku, brak odprysków tła przy sylwetce. Jeśli coś jest źle, popraw i złóż ponownie (najwyżej 3 próby).\n"
+        "ani z boku, brak odprysków tła przy sylwetce, za postaciami nie ma żadnego logo, herbu ani napisu. Jeśli coś jest źle, popraw i złóż ponownie (najwyżej 3 próby).\n"
         "Na koniec 1–2 zdania po polsku: kto jest bohaterem, skąd zdjęcie, gdzie zapisana miniaturka.")
     z = Zadanie(folder, "miniaturka", "Miniaturka: " + tytul)
 
