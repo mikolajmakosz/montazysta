@@ -70,13 +70,16 @@ button:focus-visible { outline: 2px solid var(--akcent); outline-offset: 2px; }
 .akcje { display: flex; gap: 8px; }
 
 .lewy, .prawy { overflow-y: auto; background: var(--tlo2); }
-.lewy { border-right: 1px solid var(--linia); padding: 14px; display: grid; gap: 20px; align-content: start; }
-.lewy section { display: grid; gap: 9px; }
+/* minmax(0, 1fr): długa nazwa pliku skraca się wielokropkiem zamiast rozpychać kolumnę */
+.lewy { border-right: 1px solid var(--linia); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 20px; align-content: start; overflow-x: hidden; }
+.lewy section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.lewy select { max-width: 100%; }
 .prawy { border-left: 1px solid var(--linia); display: flex; flex-direction: column; }
 
 .klipy { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .klip { background: var(--tlo3); border: 1px solid var(--linia); border-radius: 8px; padding: 7px 8px;
-  display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; }
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .klip .nr { color: var(--tekst3); font-variant-numeric: tabular-nums; text-align: center; }
 .klip .nazwa-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .klip .stan { font-size: 11px; color: var(--tekst3); }
