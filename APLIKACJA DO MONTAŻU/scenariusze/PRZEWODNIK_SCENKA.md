@@ -31,6 +31,7 @@ Na podstawie: 14 wzorów (np. Balogun, Bandy reklamowe, 10. liga, Dyscyplina w R
 - Zdania krótkie i proste. Proste słowo bije ładne słowo.
 
 ## 5. Fakty i liczby
+- Tylko najnowsze informacje (reguła 14): przed pisaniem sprawdź w sieci, jak jest dziś. Nic z pamięci, źródła z ostatnich dni, przy sprzeczności wygrywa nowsze.
 - Każdy argument to konkret: liczba, rok, nazwisko, wynik, cena.
 - Liczby zwykle cyframi (13 razy, 2500 dolców, 376 meczów, „w 54 roku”). Wyjątek: Bandy (słownie).
 - Liczba stoi obok porównania, żeby było widać skalę: Polska 1 raz, Czesi 13, Duńczycy 10, Grecy 29.

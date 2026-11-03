@@ -19,6 +19,7 @@ Uruchomienie:
 
 import argparse
 import collections
+import datetime
 import hashlib
 import html
 import json
@@ -57,6 +58,9 @@ DOMYSLNE = {"model": "opus", "ostatnie": []}
 
 # Co Claude może robić w tle. Bez ogólnego dostępu do terminala: tylko narzędzia
 # montażu, a polecenia spoza listy Claude Code odrzuca (tryb -p nie pyta).
+# Claude w tle czyta globalny CLAUDE.md Mikołaja (powiadomienia na telefon) i 3.11 po scenariuszu wysłał push:
+# jego ostatnia wiadomość zastąpiła wynik z blokami. Powiadomienia wysyła aplikacja, nie Claude w tle.
+ZAKAZANE = ["--disallowedTools", "PushNotification"]
 UPRAWNIENIA = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "Skill", "TodoWrite",
                "Bash(python3:*)", "Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(curl:*)",
                "Bash(npx hyperframes:*)", "Bash(npx --yes hyperframes:*)",
@@ -941,7 +945,7 @@ def generuj(folder, tryb, uwagi):
                  f"Podgląd wyrenderuje aplikacja, gdy skończysz.")
     # foldery materiałów spoza projektu (np. folder wyżej): bez tego Claude nie przeczyta ich plików
     dodatkowe = [a for f in foldery_materialow(folder, p) if f != folder for a in ("--add-dir", f)]
-    polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose",
+    polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
                  "--model", ustawienia().get("model", "opus"),
                  "--allowedTools", *UPRAWNIENIA, "--add-dir", INSTR, "--add-dir", APP, *dodatkowe]
     if tryb == "poprawki":
@@ -1137,7 +1141,7 @@ def miniaturka(folder, tytul, ja):
                 z.podsumowanie = d.get("result")
                 if d.get("is_error"):
                     blad["tekst"] = d.get("result") or "Claude zakończył się błędem"
-        polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose",
+        polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
                      "--model", ustawienia().get("model", "opus"),
                      "--allowedTools", *UPRAWNIENIA, "WebFetch",
                      "--add-dir", APP, "--add-dir", THUMB]
@@ -1164,6 +1168,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
     if not claude:
         raise RuntimeError("Nie znalazłem polecenia 'claude' (Claude Code)")
     wynik = {"sesja": None, "blad": None}
+    z.teksty = []   # wszystkie wiadomości Claude'a z tego uruchomienia; bloki <<<…>>> mogą nie być w ostatniej
 
     def linia(l):
         try:
@@ -1175,6 +1180,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
         if d.get("type") == "assistant":
             for b in d.get("message", {}).get("content", []):
                 if b.get("type") == "text" and b.get("text", "").strip():
+                    z.teksty.append(b["text"])
                     for w in b["text"].strip().splitlines():
                         z.pisz("Claude: " + w)
                 elif b.get("type") == "tool_use":
@@ -1183,7 +1189,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
             z.podsumowanie = d.get("result")
             if d.get("is_error"):
                 wynik["blad"] = d.get("result") or "Claude zakończył się błędem"
-    polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose",
+    polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
                  "--model", ustawienia().get("model", "opus"),
                  "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
     if effort:
@@ -1350,6 +1356,41 @@ INFO_SKRYPTY = os.path.join(BAZA_SKRYPTOW, "INFORMACJE DO FILMÓW")
 ZASADY_SKRYPTOW = os.path.join(MD_SKRYPTY, "ZASADY-SCENARIUSZE-MIKOLAJ.md")
 STYLE_SKRYPTOW = {"scenka": "scenka (dialog dwóch postaci)", "news": "news (monolog newsowy)"}
 NARZEDZIA_SKRYPTU = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]
+# Reguła 14 (3.11): fakty tylko najnowsze. Scenariusz o biletach na mundial powstał 2.11.2026, już po mundialu,
+# a ten o Yamalu z artykułów z maja 2025. Claude wpisuje datę publikacji przed każdym źródłem, a serwer
+# sprawdza najnowszą: starsza niż tyle dni albo brak dat = jeszcze jedno szukanie, potem ostrzeżenie w uwagach.
+SWIEZOSC_DNI = 14
+MIESIACE = ("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września",
+            "października", "listopada", "grudnia")
+MIESIACE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+
+
+def dzis_slownie():
+    d = datetime.date.today()
+    return f"{d.day} {MIESIACE[d.month - 1]} {d.year} ({d.isoformat()})"
+
+
+def najnowsze_zrodlo(zrodla):
+    """Najnowsza data publikacji z bloku ZRODLA (data na początku linii). Daty z przyszłości to fakty, nie źródła."""
+    dzis = datetime.date.today()
+    daty = []
+    for m in re.finditer(r"^\W*(20\d\d)-(\d\d)-(\d\d)", zrodla or "", re.M):
+        try:
+            d = datetime.date(*map(int, m.groups()))
+        except ValueError:
+            continue
+        if d <= dzis:
+            daty.append(d)
+    return max(daty) if daty else None
+
+
+def problem_swiezosci(zrodla):
+    d = najnowsze_zrodlo(zrodla)
+    if d is None:
+        return "przy źródłach nie ma dat publikacji"
+    dni = (datetime.date.today() - d).days
+    return f"najnowsze źródło jest z {d.isoformat()}, czyli sprzed {dni} dni" if dni > SWIEZOSC_DNI else None
 
 
 def szkic_skryptu(sid):
@@ -1397,17 +1438,24 @@ def dobierz_wzory(styl, temat, ile=6):
 
 
 def wytnij_blok(tekst, nazwa):
-    m = re.search(rf"<<<{nazwa}>>>\s*(.*?)\s*<<<KONIEC>>>", tekst or "", re.S)
-    return m.group(1).strip() if m else None
+    m = re.findall(rf"<<<{nazwa}>>>\s*(.*?)\s*<<<KONIEC>>>", tekst or "", re.S)
+    return m[-1].strip() if m else None
+
+
+FORMAT_ZRODEL = ("jedno źródło w linii, zawsze zaczynając od daty publikacji: RRRR-MM-DD | link | najważniejsze fakty "
+                 "z niego; najnowsze na górze")
 
 
 def prosba_o_skrypt(s):
     przewodnik = os.path.join(SCEN, f"PRZEWODNIK_{s['styl'].upper()}.md")
     wzory = dobierz_wzory(s["styl"], s["temat"])
     linki = re.findall(r"https?://\S+", s["temat"])
-    zrodlo = (f"Artykuł(y) do przeczytania przez WebFetch (cały tekst, to podstawa scenariusza):\n"
-              + "\n".join(linki) if linki else
-              "Temat podał Mikołaj bez artykułu: zbierz aktualne fakty przez WebSearch (kilka źródeł).")
+    d = datetime.date.today()
+    miesiac = f"{MIESIACE[d.month - 1]} {d.year}"
+    zrodlo = ("Artykuł(y) od Mikołaja do przeczytania przez WebFetch (cały tekst, to podstawa scenariusza):\n"
+              + "\n".join(f"   {l}" for l in linki) + "\n"
+              "   Sprawdź datę każdego artykułu i poszukaj, co w tej sprawie wydarzyło się później."
+              if linki else "Temat podał Mikołaj bez artykułu: zbierz fakty przez WebSearch (kilka źródeł).")
     return (
         f"Napisz scenariusz krótkiego pionowego filmu (TikTok/Reels/Shorts) na kanał Mikołaja „Time for Football”.\n"
         f"Styl: {STYLE_SKRYPTOW[s['styl']]}.\n"
@@ -1420,8 +1468,19 @@ def prosba_o_skrypt(s):
         f"2. Read całego {przewodnik} (charakter tego stylu, zebrany z jego scenariuszy).\n"
         f"3. Read tych jego scenariuszy, to wzory długości, rytmu, języka i komentarzy //:\n"
         + "\n".join(f"   - {w}" for w in wzory) + "\n"
-        f"4. {zrodlo}\n"
-        f"   Sprawdzaj fakty (reguła 7). Niepewne oznacz w tekście [DO POTWIERDZENIA]. Liczby i daty tylko sprawdzone.\n"
+        f"4. TYLKO NAJNOWSZE INFORMACJE, to obowiązek i priorytet (reguła 14). Dziś jest {dzis_slownie()}. "
+        f"To, co pamiętasz, jest stare: z pamięci nie bierz żadnego faktu, każdy sprawdź w sieci na dziś.\n"
+        f"   {zrodlo}\n"
+        f"   a) Szukaj kilka razy, po polsku i po angielsku, z miesiącem w zapytaniu (np. „… {miesiac}”, "
+        f"„… {MIESIACE_EN[d.month - 1]} {d.year}”). Otwieraj artykuły przez WebFetch i przy każdym sprawdź datę "
+        f"publikacji.\n"
+        f"   b) Podstawą są najnowsze źródła, z ostatnich dni. Starsze tylko jako tło i tylko wtedy, gdy nic nowszego "
+        f"im nie przeczy. Gdy źródła się różnią, wygrywa nowsze.\n"
+        f"   c) Sprawdź, czy temat jest dalej aktualny: czy wydarzenie już się odbyło, transfer doszedł do skutku albo "
+        f"upadł, liczby (gole, mecze, kontrakt, ceny, tabela, powołania) się zmieniły. Jeśli temat się zestarzał, pisz "
+        f"o tym, jak jest dziś, i powiedz o tym w UWAGACH.\n"
+        f"   d) Fakty sprawdzaj (reguła 7). Liczby i daty tylko potwierdzone na dziś. Niepewne oznacz w tekście "
+        f"[DO POTWIERDZENIA].\n"
         f"5. Napisz scenariusz w formacie jego bazy: kwestia mówiona = jeden akapit, komentarz montażowy `// …` zaraz "
         f"pod kwestią, której dotyczy (co pokazać: zdjęcie, klip, lasso itp., jak w jego wzorach). "
         + ("Scenka zostaje dialogiem dwóch postaci (reguła 6), kwestie na zmianę, bez imion przed kwestiami, jak we wzorach. "
@@ -1434,26 +1493,60 @@ def prosba_o_skrypt(s):
         f"Nie zapisuj żadnych plików, aplikacja zapisze sama. Odpowiedz WYŁĄCZNIE tymi blokami:\n"
         f"<<<TYTUL>>>\nkrótki tytuł filmu, bez cudzysłowów\n<<<KONIEC>>>\n"
         f"<<<SCENARIUSZ>>>\n# Scenariusz: „…”\n\n…cały scenariusz…\n<<<KONIEC>>>\n"
-        f"<<<ZRODLA>>>\nlinki i najważniejsze fakty, z których korzystasz (po jednym w linii)\n<<<KONIEC>>>\n"
-        f"<<<UWAGI>>>\n1–3 zdania dla Mikołaja: co jest niepewne albo do decyzji. Bez myślników.\n<<<KONIEC>>>"
+        f"<<<ZRODLA>>>\n{FORMAT_ZRODEL}\n<<<KONIEC>>>\n"
+        f"<<<UWAGI>>>\n1–3 zdania dla Mikołaja. Pierwsze: z jakiego dnia jest najnowsze źródło. Potem co jest niepewne "
+        f"albo do decyzji. Bez myślników.\n<<<KONIEC>>>"
     )
 
 
 def _wynik_skryptu(z, sid, zrodlo):
-    tekst = wytnij_blok(z.podsumowanie, "SCENARIUSZ")
+    odp = z.podsumowanie or ""
+    if "<<<SCENARIUSZ>>>" not in odp:   # bloki we wcześniejszej wiadomości, a na końcu coś innego
+        odp = "\n".join(getattr(z, "teksty", []))
+    tekst = wytnij_blok(odp, "SCENARIUSZ")
     if not tekst:
         raise RuntimeError("Claude nie oddał scenariusza w znacznikach <<<SCENARIUSZ>>>. Zobacz log.")
 
     def f(s):
         s["tekst"] = tekst
-        s["tytul"] = wytnij_blok(z.podsumowanie, "TYTUL") or s.get("tytul") or s["temat"][:60]
-        s["zrodla"] = wytnij_blok(z.podsumowanie, "ZRODLA") or s.get("zrodla", "")
-        s["uwagi_claude"] = wytnij_blok(z.podsumowanie, "UWAGI") or ""
+        s["tytul"] = wytnij_blok(odp, "TYTUL") or s.get("tytul") or s["temat"][:60]
+        s["zrodla"] = wytnij_blok(odp, "ZRODLA") or s.get("zrodla", "")
+        s["uwagi_claude"] = wytnij_blok(odp, "UWAGI") or ""
         s["wersje"].append({"czas": time.strftime("%Y-%m-%d %H:%M"), "kto": zrodlo, "tekst": tekst})
         s["stan"] = "gotowy"
         s["blad"] = None
     zmien_skrypt(sid, f)
     z.podsumowanie = f"Scenariusz gotowy: {czytaj_json(szkic_skryptu(sid))['tytul']}"
+
+
+def skrypt_z_kontrola(z, sid, prosba, sesja=None):
+    """Claude pisze (albo poprawia), potem serwer sprawdza daty źródeł. Stare albo bez dat: jedno dodatkowe
+    szukanie w tej samej rozmowie; gdy dalej stare, ostrzeżenie trafia na początek uwag dla Mikołaja."""
+    sesja = claude_w_tle(z, prosba, cwd=os.path.dirname(szkic_skryptu(sid)), katalogi=(SCEN, BAZA_SKRYPTOW),
+                         uprawnienia=NARZEDZIA_SKRYPTU, wznow=sesja) or sesja
+    zmien_skrypt(sid, lambda x: x.update(sesja=sesja))
+    _wynik_skryptu(z, sid, "claude")
+    problem = problem_swiezosci(czytaj_json(szkic_skryptu(sid)).get("zrodla"))
+    if problem and sesja:
+        z.pisz(f"Kontrola świeżości: {problem}. Claude szuka jeszcze raz najnowszych informacji.")
+        claude_w_tle(z, f"Kontrola aplikacji: {problem}. Dziś jest {dzis_slownie()}. Reguła 14: tylko najnowsze "
+                        f"informacje. Poszukaj jeszcze raz (WebSearch z bieżącym miesiącem, WebFetch, daty publikacji), "
+                        f"co jest w tym temacie najnowsze, i popraw scenariusz, jeśli coś się zmieniło. Jeśli nowszych "
+                        f"źródeł naprawdę nie ma, zostaw tekst i napisz to w UWAGACH. ZRODLA: {FORMAT_ZRODEL}. "
+                        "Nie zapisuj plików. Odpowiedz tymi samymi blokami: TYTUL, SCENARIUSZ, ZRODLA, UWAGI.",
+                     cwd=os.path.dirname(szkic_skryptu(sid)), katalogi=(SCEN, BAZA_SKRYPTOW),
+                     uprawnienia=NARZEDZIA_SKRYPTU, wznow=sesja)
+        _wynik_skryptu(z, sid, "claude")
+        problem = problem_swiezosci(czytaj_json(szkic_skryptu(sid)).get("zrodla"))
+    najnowsze = najnowsze_zrodlo(czytaj_json(szkic_skryptu(sid)).get("zrodla"))
+
+    def f(x):
+        x["najnowsze_zrodlo"] = najnowsze.isoformat() if najnowsze else None
+        if problem:
+            x["uwagi_claude"] = (f"⚠ Kontrola aplikacji: {problem}. Sprawdź, czy nie ma nowszych informacji. "
+                                 + x.get("uwagi_claude", "")).strip()
+    zmien_skrypt(sid, f)
+    z.pisz(f"Kontrola świeżości: {'⚠ ' + problem if problem else 'najnowsze źródło z ' + najnowsze.isoformat()}")
 
 
 def napisz_skrypt(temat, styl, uwagi=""):
@@ -1471,10 +1564,7 @@ def napisz_skrypt(temat, styl, uwagi=""):
 
     def praca(z):
         try:
-            sesja = claude_w_tle(z, prosba_o_skrypt(s), cwd=os.path.dirname(szkic_skryptu(sid)),
-                                 katalogi=(SCEN, BAZA_SKRYPTOW), uprawnienia=NARZEDZIA_SKRYPTU)
-            zmien_skrypt(sid, lambda x: x.update(sesja=sesja))
-            _wynik_skryptu(z, sid, "claude")
+            skrypt_z_kontrola(z, sid, prosba_o_skrypt(s))
         except Exception as e:
             zmien_skrypt(sid, lambda x: x.update(stan="blad", blad=str(e)[:300]))
             raise
@@ -1502,20 +1592,19 @@ def popraw_skrypt(sid, uwagi, tekst=None):
     prosba = (f"Uwagi Mikołaja do scenariusza:\n{uwagi}\n\nObecna wersja (mógł ją zmienić ręcznie; jego zmiany "
               f"zostaw, chyba że uwagi mówią inaczej):\n<<<OBECNY>>>\n{s['tekst']}\n<<<KONIEC>>>\n\n"
               f"Popraw zgodnie z uwagami i z {ZASADY_SKRYPTOW} (popraw tylko to, o co prosi; reguła 4). "
+              f"Dziś jest {dzis_slownie()}, scenariusz powstał {s['utworzono'][:10]}. Reguła 14: tylko najnowsze "
+              "informacje. Każdy fakt, który dopisujesz albo zmieniasz, sprawdź w sieci na dziś. Jeśli od napisania "
+              "minął co najmniej dzień, sprawdź też, czy fakty w tekście są dalej aktualne, i powiedz w UWAGACH, co się "
+              f"zmieniło. ZRODLA: {FORMAT_ZRODEL}. "
               "Nie zapisuj plików. Odpowiedz tymi samymi blokami co wcześniej: TYTUL, SCENARIUSZ, ZRODLA, UWAGI.")
 
     def praca(z):
         try:
             if s.get("sesja"):
-                sesja = claude_w_tle(z, prosba, cwd=os.path.dirname(szkic_skryptu(sid)),
-                                     katalogi=(SCEN, BAZA_SKRYPTOW), uprawnienia=NARZEDZIA_SKRYPTU, wznow=s["sesja"])
+                skrypt_z_kontrola(z, sid, prosba, sesja=s["sesja"])
             else:   # bez rozmowy (np. błąd przy pierwszym pisaniu): od nowa z uwagami
-                sesja = claude_w_tle(z, prosba_o_skrypt({**s, "uwagi": (s.get("uwagi", "") + "\n" + uwagi).strip()}),
-                                     cwd=os.path.dirname(szkic_skryptu(sid)), katalogi=(SCEN, BAZA_SKRYPTOW),
-                                     uprawnienia=NARZEDZIA_SKRYPTU)
-            zmien_skrypt(sid, lambda x: x.update(sesja=sesja or x.get("sesja"),
-                                                 poprawki=x.get("poprawki", []) + [uwagi]))
-            _wynik_skryptu(z, sid, "claude")
+                skrypt_z_kontrola(z, sid, prosba_o_skrypt({**s, "uwagi": (s.get("uwagi", "") + "\n" + uwagi).strip()}))
+            zmien_skrypt(sid, lambda x: x.update(poprawki=x.get("poprawki", []) + [uwagi]))
         except Exception as e:
             zmien_skrypt(sid, lambda x: x.update(stan="gotowy" if x.get("tekst") else "blad", blad=str(e)[:300]))
             raise

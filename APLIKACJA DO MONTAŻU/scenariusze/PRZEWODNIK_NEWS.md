@@ -30,6 +30,7 @@ We wszystkich: hook od pierwszej sekundy, fakty zaraz po hooku, najmocniejszy pu
 - Płynna narracja pełnymi zdaniami (reguła 3), ale gęsta: jedno zdanie robi robotę trzech.
 
 ## 5. Fakty i liczby
+- Tylko najnowsze informacje (reguła 14): przed pisaniem sprawdź w sieci, jak jest dziś. Nic z pamięci, źródła z ostatnich dni, przy sprzeczności wygrywa nowsze.
 - Pełne imię i rola przy pierwszym użyciu: „Folarin Balogun, napastnik reprezentacji USA”.
 - Konkrety: kwoty, lata, liczba meczów, minuta, wynik.
 - W wersji Mbappé po poprawkach liczby są słownie („dwudziestu tysięcy euro”, „trzysta tysięcy euro”). W innych newsach cyframi („150 milionów”, „60 procent”). „Procent” słowem, nie „%”.

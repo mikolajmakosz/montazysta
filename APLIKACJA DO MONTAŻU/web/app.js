@@ -157,6 +157,8 @@ async function odswiezScenariusz() {
   $("#sc-uwagi-claude").hidden = !s.uwagi_claude;
   $("#sc-uwagi-claude").textContent = s.uwagi_claude ? "Uwagi Claude'a: " + s.uwagi_claude : "";
   $("#sc-zrodla-blok").hidden = !s.zrodla;
+  $("#sc-zrodla-blok summary").textContent = "Źródła i fakty" +
+    (s.najnowsze_zrodlo ? `, najnowsze z ${s.najnowsze_zrodlo}` : "") + " (nie idą do scenariusza)";
   $("#sc-zrodla").textContent = s.zrodla || "";
   // nie nadpisuj tekstu, który Mikołaj właśnie zmienia
   if (sc.wczytany === null || pole.value === sc.wczytany) { pole.value = s.tekst || ""; sc.wczytany = pole.value; }

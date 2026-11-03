@@ -68,6 +68,14 @@ Claude nie wymyśla jej od nowa, tylko wstawia zdjęcia i hasło z fragmentu, wi
 który Claude ogląda. Gdy link się nie pobierze (np. Pinterest za logowaniem), wrzuć
 zrzut ekranu.
 
+**Scenariusz** (przed nagraniem): wpisujesz temat albo link do artykułu i wybierasz scenkę
+albo news. Claude pisze na wzór Twoich scenariuszy i zawsze tylko z najnowszych informacji
+(reguła 14 w `ZASADY-SCENARIUSZE-MIKOLAJ.md`): dostaje dzisiejszą datę, nic nie bierze z pamięci,
+szuka w sieci z bieżącym miesiącem i przy każdym źródle wpisuje datę publikacji. Potem aplikacja
+sama sprawdza te daty. Gdy najnowsze źródło ma ponad 14 dni albo dat brak, Claude szuka jeszcze
+raz, a jeśli dalej nic nowszego nie ma, w uwagach do scenariusza pojawia się ostrzeżenie ⚠.
+Data najnowszego źródła stoi przy „Źródła i fakty”.
+
 ## Co gdzie leży
 
 | Ścieżka | Co |
