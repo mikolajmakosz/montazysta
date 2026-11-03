@@ -919,6 +919,7 @@ def render_podgladu(z, folder):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
     glosnosc_do_planu(folder, plan)
+    wytnij_pauzy(z, folder)
     przebitki = os.path.join(hf, "przebitki")
     zrodla = [plan] + ([os.path.join(przebitki, f) for f in os.listdir(przebitki)] if os.path.isdir(przebitki) else [])
     if os.path.exists(out) and os.path.getmtime(out) > max(map(os.path.getmtime, zrodla)):
@@ -1846,13 +1847,20 @@ def _usun_slowa_z_frazy(fraza, x, y):
     return wynik if any(isinstance(e, list) for e in wynik) else None
 
 
-def wytnij_z_planu(plan, x, y):
+def wytnij_z_planu(plan, x, y, przez_przebitki=False):
     """Usuwa z planu przedział [x, y) czasu planu: segmenty są przycinane albo dzielone,
-    słowa znikają z napisów, a zdjęcia i dźwięki z tego miejsca przesuwają się za cięcie."""
+    słowa znikają z napisów, a zdjęcia i dźwięki z tego miejsca przesuwają się za cięcie.
+    przez_przebitki: krótka cisza bez słów (wytnij_pauzy) może leżeć pod animacją; jej znaczniki
+    {{t:…}} z wyciętej ciszy zbuduj_rolke.py przesuwa na cięcie."""
     for i, pb in enumerate(plan.get("przebitki", []), 1):
         if pb["od"] < y and pb["do"] > x:
-            raise RuntimeError("W tym miejscu leci animacja B-roll. Takie cięcie zrób przez „Popraw” "
-                               "(Claude dopasuje animację)")
+            if not przez_przebitki:
+                raise RuntimeError("W tym miejscu leci animacja B-roll. Takie cięcie zrób przez „Popraw” "
+                                   "(Claude dopasuje animację)")
+            if x <= pb["od"] < y:
+                pb["od"] = round(y, 3)
+            if x < pb["do"] <= y:
+                pb["do"] = round(x, 3)
     segmenty = []
     for s in plan["segmenty"]:
         if s["do"] <= x or s["od"] >= y:
@@ -1893,6 +1901,84 @@ def wytnij_z_planu(plan, x, y):
         for k in ("od", "klik"):
             if k in ob and x <= ob[k] < y:
                 ob[k] = round(y, 3)
+
+
+# 3.11 (JESUS): „po »dzisiaj nie żyje« strasznie długa pauza”. Instrukcja każe Claude'owi wycinać pauzy
+# > 0,35 s (SKILL.md §3), ale nic tego nie pilnowało: w filmie zostało 9 takich pauz (0,39–0,70 s).
+# Teraz aplikacja wycina je sama przed każdym renderem podglądu, w ciszy zmierzonej w dźwięku klipu,
+# i zostawia ~0,07 s (pamięć: „zamuła” to cisza między kwestiami).
+PAUZA_MAX = 0.30      # tyle ciszy w DŹWIĘKU (transkrypcja zaniża przerwy: końce słów są za późno)
+PRZERWA_SLOW = 0.15   # przerwa między słowami, od której mierzymy dźwięk
+ZOSTAW_PO, ZOSTAW_PRZED = 0.04, 0.03
+
+
+def cisza_miedzy(plik, a, b):
+    """Najdłuższa cisza w [a, b] (czas pliku) według głośności w oknach 10 ms → (od, do) albo None."""
+    import numpy as np
+    # z zapasem 0,3 s na słowa obok: próg liczony od głośności mowy, nie samej ciszy (3.11: oddech
+    # 30 dB pod mową rozbijał ciszę na kawałki i zostawało 0,38 s pauzy)
+    t0 = max(a - 0.3, 0)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t0:.3f}", "-t", f"{b - t0 + 0.3:.3f}",
+                        "-i", plik, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True)
+    x = np.frombuffer(r.stdout, np.int16).astype(np.float64)
+    okno = 160
+    if len(x) < okno * 5:
+        return None
+    db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // okno * okno].reshape(-1, okno) ** 2, axis=1)) + 1e-9)
+    prog = max(np.percentile(db, 10) + 8, np.percentile(db, 95) - 28)
+    cicho = db < prog
+    # przerwy w ciszy krótsze niż 40 ms (trzask, oddech) nie dzielą jej
+    i0, i1 = int((a - 0.05 - t0) / 0.01), int((b + 0.05 - t0) / 0.01)
+    for i in range(max(i0, 1), min(i1, len(cicho) - 4)):
+        if not cicho[i] and cicho[i - 1] and cicho[i + 1:i + 5].any():
+            j = i + 1 + int(np.argmax(cicho[i + 1:i + 5]))
+            cicho[i:j] = True
+    najd, start = None, None
+    for i in range(max(i0, 0), min(i1, len(cicho)) + 1):
+        if i < min(i1, len(cicho)) and cicho[i]:
+            start = i if start is None else start
+        elif start is not None:
+            if najd is None or i - start > najd[1] - najd[0]:
+                najd = (start, i)
+            start = None
+    return None if najd is None else (round(t0 + najd[0] * 0.01, 3), round(t0 + najd[1] * 0.01, 3))
+
+
+def wytnij_pauzy(z, folder):
+    """Pauzy między słowami dłuższe niż PAUZA_MAX → cięcie w planie. Zwraca liczbę cięć."""
+    with blokady[folder]:
+        p = wczytaj(folder)
+        for k in p["klipy"]:
+            k["slowa"] = slowa_klipu(folder, k)
+        montaz = montaz_projektu(folder, p)
+        sciezka = sciezka_planu(folder)
+        plan = czytaj_json(sciezka)
+        if not montaz or not plan:
+            return 0
+        seg = sorted(plan["segmenty"], key=lambda s: s["od"])
+        hf = os.path.dirname(sciezka)
+        ciecia = []
+        sl = montaz["slowa"]
+        for w1, w2 in zip(sl, sl[1:]):
+            if w1["n"] != w2["n"] or w2["s"] - w1["e"] <= PRZERWA_SLOW:
+                continue
+            s = seg[w1["n"]]
+            prz = s.get("przesuniecie", 0)
+            plik = os.path.normpath(os.path.join(hf, s.get("zrodlo", plan.get("zrodlo", ""))))
+            c = cisza_miedzy(plik, w1["e"] - prz, w2["s"] - prz)
+            if not c:
+                continue
+            x, y = round(c[0] + prz + ZOSTAW_PO, 3), round(c[1] + prz - ZOSTAW_PRZED, 3)
+            if c[1] - c[0] > PAUZA_MAX and y - x >= 0.1:
+                ciecia.append((x, y, w1["t"], w2["t"], w2["s"] - w1["e"]))
+        if not ciecia:
+            return 0
+        for x, y, *_ in sorted(ciecia, reverse=True):
+            wytnij_z_planu(plan, x, y, przez_przebitki=True)
+        zapisz_json(sciezka, plan)
+    for x, y, a, b, d in ciecia:
+        z.pisz(f"  ✂ pauza {d:.2f} s między „{a}” a „{b}”: wycięte {y - x:.2f} s")
+    return len(ciecia)
 
 
 def granice_ciecia(montaz, a, b):

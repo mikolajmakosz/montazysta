@@ -78,6 +78,14 @@ class Os:
                 return round(w + min(max(t, od), do) - od, 3)
         return None
 
+    def na_ciecie(self, t, max_s=1.5):
+        """Czas z wyciętej przerwy (do max_s od cięcia) → miejsce cięcia w filmie, inaczej None.
+        Aplikacja wycina pauzy także pod animacjami (3.11), więc znacznik {{t:…}} może w nią wpaść."""
+        for (od1, do1, w1), (od2, _, w2) in zip(self.seg, self.seg[1:]):
+            if do1 < t < od2 and min(t - do1, od2 - t) <= max_s:
+                return round(w2, 3)
+        return None
+
 
 # --------------------------------------------------------------------------
 # 1. segmenty
@@ -539,6 +547,8 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
             html = f.read()
         def wzgl(m):
             t = os_czasu(float(m.group(1)), luz=0.05)
+            if t is None:
+                t = os_czasu.na_ciecie(float(m.group(1)))
             if t is None:
                 sys.exit(f"✗ przebitka {i}: czas {m.group(1)} poza segmentami")
             return f"{t - on:.3f}"

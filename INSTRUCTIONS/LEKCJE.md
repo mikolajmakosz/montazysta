@@ -729,3 +729,13 @@ wypadł z ramki, kółko trafiło na obcego. Teraz `twarz.py` najpierw szuka gł
 sylwetka z Apple Vision, `sylwetka`), kółko kładzie tylko na twarz na niej, a kadr musi pokazać ≥ 85 % tej
 postaci. Gdy jej twarzy nie widać, kończy się błędem i każe podać głowę (`--glowa x,y`). `--podglad` rysuje
 ramkę i kółko na zdjęciu do obejrzenia. `kontrola_przebitek.py` sprawdza to samo po każdym montażu.
+
+## 74. Pauzy wycina aplikacja, nie tylko instrukcja
+
+3.11, JESUS: „po »dzisiaj nie żyje« strasznie długa pauza, miało nie być pauzy”. Zasada „pauzy > 0,35 s
+wycinaj” była tylko w instrukcji dla Claude'a, a Claude zostawił pierwsze ujęcie w jednym kawałku: w filmie
+było 10 pauz po 0,31–0,70 s. Teraz `serwer.py → wytnij_pauzy` przed każdym renderem podglądu szuka
+przerw między słowami, mierzy ciszę w dźwięku klipu (próg od głośności mowy obok, oddech 30 dB pod mową
+to też cisza) i każdą ciszę > 0,30 s skraca do ~0,07 s. Działa też pod animacjami: znaczniki `{{t:…}}`
+z wyciętej ciszy `zbuduj_rolke.py` przesuwa na cięcie. Transkrypcja zaniża przerwy (końce słów za późno),
+więc mierz dźwięk, nie czasy słów.
