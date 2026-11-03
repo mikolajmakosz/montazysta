@@ -774,6 +774,7 @@ def zlecenie(folder, tryb, uwagi):
             sid = przypisanie[i]
             przebieg.append({"klip": k["id"], "od": slowa[i]["s"], "do": slowa[j]["e"],
                              "typ": segs[sid]["typ"] if sid else "ja", "segment": sid,
+                             **({"scena": segs[sid]["scena"]} if sid and segs[sid].get("scena") else {}),
                              "tekst": " ".join(w["t"] for w in slowa[i:j + 1])})
             i = j + 1
 
@@ -783,6 +784,7 @@ def zlecenie(folder, tryb, uwagi):
         pr = presety.get(s.get("preset") or (DOMYSLNY_STYL if s["typ"] in ("division", "broll") else ""))
         segmenty.append({
             "id": s["id"], "klip": s["klip"], "od": s["od"], "do": s["do"], "typ": s["typ"],
+            **({"scena": s["scena"]} if s.get("scena") else {}),
             "tekst": s.get("tekst", ""), "notatka": s.get("notatka", ""),
             "grafiki": s.get("grafiki", "moje_i_szukaj"), "png": s.get("png", "png"),
             "preset": ({"nazwa": pr["nazwa"], "opis": pr.get("opis", ""),
@@ -793,11 +795,22 @@ def zlecenie(folder, tryb, uwagi):
             "inspiracje": [inspiracja(refs[r]) for r in s.get("referencje", []) if r in refs],
             "media": [os.path.join(folder, media[m]["plik"]) for m in s.get("media", []) if m in media],
         })
+    # kilka linii zaznaczonych naraz = jedna scena (jedna przebitka przez cięcia i granice klipów)
+    przes = {k["id"]: k["przesuniecie"] for k in klipy}
+    sceny = {}
+    for s in segmenty:
+        if s.get("scena") and s["klip"] in przes:
+            sceny.setdefault(s["scena"], []).append(s)
+    sceny = [{"scena": sc, "typ": cz[0]["typ"], "segmenty": [c["id"] for c in cz],
+              "od_planu": round(przes[cz[0]["klip"]] + cz[0]["od"], 3),
+              "do_planu": round(przes[cz[-1]["klip"]] + cz[-1]["do"], 3),
+              "tekst": " … ".join(c["tekst"] for c in cz)}
+             for sc, cz in sceny.items() if len(cz) > 1 and cz[0]["typ"] != "wytnij"]
     # co się zmieniło od ostatniej tury Claude'a: w poprawkach Claude sam porównywał zlecenia
     # i przeoczył zmianę stylu animacji (patrzył tylko na notatki)
     zmiany = []
     if p.get("zastosowane"):
-        pola = ("typ", "preset", "grafiki", "png", "notatka", "referencje", "media")
+        pola = ("typ", "preset", "grafiki", "png", "notatka", "referencje", "media", "scena")
         klucz = lambda s: (s["klip"], s["w0"], s["w1"])
         stare = {klucz(s): s for s in p["zastosowane"]["segmenty"]}
         for s in p["segmenty"]:
@@ -834,7 +847,7 @@ def zlecenie(folder, tryb, uwagi):
                 "pliki": [{k: m[k] for k in ("plik", "kopia", "nazwa", "rodzaj", "wymiary", "dlugosc", "podglad",
                                              "klatki_czasy") if m.get(k) is not None}
                           for m in materialy["pliki"]]},
-            "klipy": klipy, "przebieg": przebieg, "segmenty": segmenty,
+            "klipy": klipy, "przebieg": przebieg, "segmenty": segmenty, "sceny": sceny,
             "wyciete_recznie": p.get("wyciete_recznie", [])}
 
 
@@ -917,8 +930,13 @@ def generuj(folder, tryb, uwagi):
     # Gotowe szablony stylów wprost w poleceniu: 31.10 Claude w poprawkach polegał na pamięci
     # instrukcji sprzed dodania szablonów i zbudował animacje po swojemu, mimo pola w zleceniu.
     szablony = [s for s in zl["segmenty"] if (s.get("preset") or {}).get("szablon")]
+    czesci = {sc["scena"]: sc["segmenty"] for sc in zl["sceny"]}
+    szablony = [s for n, s in enumerate(szablony)      # scena = jedna pozycja (jedna przebitka)
+                if not s.get("scena") or s["scena"] not in {x.get("scena") for x in szablony[:n]}]
+    nazwa_seg = lambda s: (f"scena {s['scena']} (części {', '.join(czesci[s['scena']])}, JEDNA przebitka)"
+                           if s.get("scena") in czesci else s["id"])
     nakaz_szablonow = ("\n\nGOTOWE SZABLONY ANIMACJI (obowiązkowe). Te segmenty mają styl z gotową animacją:\n"
-        + "\n".join(f"- {s['id']} ({s['typ']}, „{s['tekst'][:50]}”): styl „{s['preset']['nazwa']}”, "
+        + "\n".join(f"- {nazwa_seg(s)} ({s['typ']}, „{s['tekst'][:50]}”): styl „{s['preset']['nazwa']}”, "
                      f"szablon {s['preset']['szablon']}" for s in szablony)
         + f"\nNajpierw przeczytaj zasady Mikołaja: {os.path.join(APP, 'STYLE ANIMACJI', 'ZASADY.md')} "
           "(m.in. zdjęcia kolorowe i bez znaków wodnych, napisy bez ciemnych pasów, w Instaxie napisy jak wszędzie, ale bez tekstu na tablicy, "

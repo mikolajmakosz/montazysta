@@ -273,6 +273,7 @@ function renderWszystko() {
 
 let zapisTimer;
 function zapisz() {
+  zgrajScene();
   renderAktualizuj();
   clearTimeout(zapisTimer);
   zapisTimer = setTimeout(proba(async () => {
@@ -505,6 +506,17 @@ window.addEventListener("focus", () => { if (st.folder) wczytajMaterialy().catch
 // ---------------------------------------------------------------- transkrypcja
 
 const segment = (id = st.wybrany) => st.p?.segmenty.find((s) => s.id === id) || null;
+// scena: kilka zaznaczonych linii naraz (także przez cięcie albo dwa klipy) to jeden fragment filmu:
+// jeden typ, styl, grafiki i notatka, a w filmie jedna przebitka. 3.11 (JESUS) dwie linie z cięciem
+// między nimi dały dwa osobne fragmenty i dwie różne animacje.
+const POLA_SCENY = ["typ", "notatka", "preset", "grafiki", "png", "referencje", "media"];
+const czesciSceny = (s) => !s ? [] : s.scena ? st.p.segmenty.filter((x) => x.scena === s.scena) : [s];
+const wybranyWScenie = (s) => !!s && (s.id === st.wybrany || (!!s.scena && s.scena === segment()?.scena));
+// zmiana w inspektorze dotyczy wybranej części, a pozostałe części sceny dostają to samo
+function zgrajScene() {
+  const s = segment();
+  for (const x of czesciSceny(s)) if (x !== s) for (const k of POLA_SCENY) x[k] = structuredClone(s[k]);
+}
 function przesuniecieKlipu(id) {
   let t = 0;
   for (const k of st.p.klipy) { if (k.id === id) return t; t += k.dlugosc || 0; }
@@ -565,7 +577,7 @@ function renderMontaz(kont) {
     m.slowa.forEach((w, i) => {
       if (w.n !== n) return;
       const s = segmentSlowaMontazu(w);
-      tekst.append(el("span", { class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (s && s.id === st.wybrany ? " wybrany" : ""),
+      tekst.append(el("span", { class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (wybranyWScenie(s) ? " wybrany" : ""),
         "data-m": i }, w.t), " ");
     });
     czesci.push(el("div", { class: "fragment" },
@@ -607,7 +619,7 @@ function renderTranskrypcja() {
       }
       const s = segs[i];
       const span = el("span", {
-        class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (s && s.id === st.wybrany ? " wybrany" : ""),
+        class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (wybranyWScenie(s) ? " wybrany" : ""),
         "data-k": k.id, "data-i": i,
       }, w.t);
       tekst.append(span, " ");
@@ -728,24 +740,37 @@ function uzupelnij(s) {
   return s;
 }
 
-// nowy fragment przykrywa stare: te, które nachodzą, są przycinane albo dzielone
+// nowy fragment przykrywa stare: te, które nachodzą, są przycinane albo dzielone.
+// Kilka kawałków naraz (linie z cięciem pomiędzy, dwa klipy) to jedna scena.
 function nadajTyp(grupy, typ) {
   const d = st.p.domyslne;
-  let ostatni = null;
-  for (const [klip, [a, b]] of Array.isArray(grupy) ? grupy : Object.entries(grupy)) {
+  const kawalki = Array.isArray(grupy) ? grupy : Object.entries(grupy);
+  const scena = kawalki.length > 1 && typ !== "wytnij" ? "sc" + nowyId().slice(1) : null;
+  const nowe = [], przykryte = [];
+  for (const [klip, [a, b]] of kawalki) {
     const zostaja = [];
     for (const s of st.p.segmenty) {
       if (s.klip !== klip || s.w1 < a || s.w0 > b) { zostaja.push(s); continue; }
+      przykryte.push(s);
       if (s.w0 < a) zostaja.push(uzupelnij({ ...s, w1: a - 1 }));
       if (s.w1 > b) zostaja.push(uzupelnij({ ...structuredClone(s), id: nowyId(), w0: b + 1 }));
     }
     const nowy = uzupelnij({ id: nowyId(), klip, w0: a, w1: b, typ, notatka: "", preset: d.preset,
-      grafiki: d.grafiki, png: d.png, referencje: [], media: [] });
+      grafiki: d.grafiki, png: d.png, referencje: [], media: [], ...(scena ? { scena } : {}) });
     st.p.segmenty = [...zostaja, nowy];
-    ostatni = nowy;
+    nowe.push(nowy);
   }
+  // zaznaczenie na fragmentach tego samego typu nie gubi ich notatek, grafik ani stylu
+  const tenSam = przykryte.filter((s) => s.typ === typ);
+  if (tenSam.length && nowe.length) {
+    const wzor = tenSam[0], laczone = (k) => [...new Set(tenSam.flatMap((s) => s[k] || []))];
+    Object.assign(nowe[0], { preset: wzor.preset, grafiki: wzor.grafiki, png: wzor.png,
+      notatka: [...new Set(tenSam.map((s) => (s.notatka || "").trim()).filter(Boolean))].join("\n"),
+      referencje: laczone("referencje"), media: laczone("media") });
+  }
+  st.wybrany = nowe[0]?.id || null;
   zapisz();
-  wybierz(ostatni?.id || null);
+  wybierz(st.wybrany);
   przelaczPanel("fragment");
 }
 
@@ -949,14 +974,17 @@ function renderInspektor(tylkoGdyZmiana = false) {
   ostatniInspektor = klucz;
 
   if (!seg) {
-    const n = (t) => st.p.segmenty.filter((s) => s.typ === t).length;
+    const n = (t) => new Set(st.p.segmenty.filter((s) => s.typ === t).map((s) => s.scena || s.id)).size;
     panel.replaceChildren(
       el("p", { class: "info" }, "Zaznacz tekst w transkrypcji myszką i wybierz typ. Niezaznaczony tekst to „Ja + napisy”."),
+      el("p", { class: "info" }, "Kilka linii zaznaczonych naraz to jedna scena: jeden styl i grafiki, w filmie jedna animacja."),
       el("p", { class: "info" }, `Fragmenty: ${n("ja")} ja · ${n("division")} division · ${n("broll")} b-roll · ${n("wytnij")} wytnij`));
     return;
   }
   const zmienSeg = (pola, przerysuj = true) => { Object.assign(seg, pola); zapisz(); if (przerysuj) { renderTranskrypcja(); renderInspektor(); renderMedia(); } };
-  const off = przesuniecieKlipu(seg.klip);
+  const kolej = st.p.klipy.map((k) => k.id);
+  const czesci = czesciSceny(seg).sort((a, b) => kolej.indexOf(a.klip) - kolej.indexOf(b.klip) || a.od - b.od);
+  const pierwsza = czesci[0], ostatnia = czesci[czesci.length - 1];
   const refs = (seg.referencje || []).map((id) => st.p.referencje.find((r) => r.id === id)).filter(Boolean);
   const media = (seg.media || []).map((id) => st.p.media.find((m) => m.id === id)).filter(Boolean);
   const animacja = seg.typ === "division" || seg.typ === "broll";
@@ -968,11 +996,18 @@ function renderInspektor(tylkoGdyZmiana = false) {
 
   panel.replaceChildren(...plaskie([
     el("div", { class: "wiersz miedzy" },
-      el("strong", {}, `${czas(off + seg.od)}–${czas(off + seg.do)}`),
+      el("strong", {}, `${czas(przesuniecieKlipu(pierwsza.klip) + pierwsza.od)}–${czas(przesuniecieKlipu(ostatnia.klip) + ostatnia.do)}`),
       el("button", { class: "drugi maly", onclick: () => {
-        st.p.segmenty = st.p.segmenty.filter((s) => s.id !== seg.id); zapisz(); wybierz(null);
+        const usun = new Set(czesci.map((s) => s.id));
+        st.p.segmenty = st.p.segmenty.filter((s) => !usun.has(s.id)); zapisz(); wybierz(null);
       } }, "Przywróć domyślne")),
-    el("div", { class: "cytat" }, seg.tekst),
+    czesci.length > 1 ? el("div", { class: "wiersz miedzy" },
+      el("span", { class: "info" }, `Jedna scena z ${czesci.length} części: wspólny styl, grafiki i notatka, w filmie jedna animacja`),
+      el("button", { class: "drugi maly", title: "Każda część zostaje osobnym fragmentem z obecnymi ustawieniami", onclick: () => {
+        for (const s of czesci) delete s.scena;
+        zapisz(); wybierz(seg.id); komunikat("Rozdzielone: każda część jest teraz osobnym fragmentem");
+      } }, "Rozdziel")) : null,
+    el("div", { class: "cytat" }, czesci.map((s) => s.tekst).join(" … ")),
     el("div", { class: "pole" }, el("span", {}, "Typ"),
       el("div", { class: "typy" }, Object.entries(NAZWY_TYPOW).map(([k, v]) =>
         el("button", { "data-typ": k, class: seg.typ === k ? "aktywny" : "", onclick: () => zmienSeg({ typ: k }) }, v)))),

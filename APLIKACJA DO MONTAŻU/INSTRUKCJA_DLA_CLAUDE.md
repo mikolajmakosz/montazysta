@@ -28,6 +28,7 @@ jest w poleceniu, które dostałeś.
 | `klipy[]` | **kolejne części jednego filmu**, w podanej kolejności. `zrodlo` to surówka, `mapa` to gotowa mapa mowy (`mapa_mowy.py`), `przesuniecie` to stała dodawana do czasów klipu w planie |
 | `przebieg[]` | cały film po kolei: każdy kawałek tekstu z typem. To jest Twój scenariusz |
 | `segmenty[]` | szczegóły zaznaczonych fragmentów: inspiracje, media, grafiki, notatka |
+| `sceny[]` | kilka części zaznaczonych przez Mikołaja **naraz jako jedna scena** (`scena`, `segmenty` = id części, `od_planu`/`do_planu`, `tekst`). Części mają ten sam typ, styl, grafiki i notatkę. Zasady niżej, „Sceny” |
 | `tryb` | `podglad` (pierwsza wersja) albo `poprawki` (zmiany według `uwagi`) |
 | `zmiany_od_ostatniej_tury[]` | w `poprawki`: lista tego, co Mikołaj zmienił od Twojej poprzedniej tury (segment, `co`: np. `preset: None → 'gazeta'`). **Każdą pozycję wprowadź** i w raporcie odhacz po kolei. Zmiana `preset` oznacza przebitkę do zbudowania od nowa według wzoru (krok 3) |
 | `materialy_folderu` | zdjęcia, wideo i dźwięki, które Mikołaj **wrzucił do folderu** projektu albo folderu nad nim (`foldery`), bez klipów z mową. Każdy plik: `plik` (oryginał), `kopia` (gotowa kopia w `MONTAZ_HF/assets/materialy/`, a dla JPEG XL czy HEIC już jako PNG), `rodzaj`, `wymiary`, `dlugosc`, `podglad` (miniatura zdjęcia albo arkusz 3×3 klatek wideo, czasy klatek w `klatki_czasy`, czytane wierszami). Zasady w kroku 4 |
@@ -88,6 +89,18 @@ sam wyśrodkuje postać i wypełni nią wolne miejsce.
 ujęciu Division i stawia ją na środku dolnej połówki (Mikołaj: twarz w centrum, górę można
 uciąć). W logu budowy widać `segment N (Division): … zrodlo_y0 = …`. Ręczny kadr tylko na
 prośbę Mikołaja, z `"kadr_twarzy": false` w segmencie.
+
+**Sceny: kilka części = jedna animacja.** Gdy segmenty mają to samo pole `scena` (lista w
+`sceny[]`), Mikołaj zaznaczył je naraz jako jedną scenę: zwykle dwie linie z wyciętą powtórką
+pomiędzy albo koniec jednego klipu i początek następnego. Zbuduj dla sceny **jedną przebitkę**
+(jeden plik HTML, jeden wpis w `plan.przebitki`) od `od_planu` pierwszej części do `do_planu`
+ostatniej. Oś czasu filmu przeskakuje cięcia, więc animacja leci bez przerwy przez całą scenę.
+Nie zaczynaj jej od nowa w drugiej części i nie dawaj częściom różnych stylów ani zdjęć.
+Znaczniki `{{t:…}}` stawiaj tylko na czasach słów z części sceny (nie w wyciętej przerwie).
+Przy Division każda część dostaje w planie `"uklad": "division"`, a górna animacja i tak jest jedna.
+Wyjątek: gdy w `przebieg` między częściami jest inny fragment, który zostaje w filmie, przerwij
+scenę na ten czas, ale po nim wróć tą samą animacją. W raporcie wypisz scenę jako jedną pozycję.
+(3.11, JESUS: dwie linie zaznaczone razem dostały dwie różne przebitki.)
 
 ## 3. Styl animacji (division, broll)
 

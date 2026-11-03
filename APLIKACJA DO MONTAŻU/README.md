@@ -35,6 +35,12 @@ oknie Terminala, gdy nic nie trwa. Zmiany w interfejsie widać po odświeżeniu 
 3. **Zaznaczanie:** zaznacz tekst myszką → wybierz **Ja / Division / B-roll / Wytnij**.
    Niezaznaczony tekst to „Ja + napisy”. Klik w słowo przewija wideo; klik w
    zaznaczony fragment otwiera jego ustawienia po prawej.
+   **Scena z kilku linii:** zaznacz naraz dwie, trzy albo więcej linii (także z cięciem pomiędzy
+   albo przez dwa klipy) i wybierz typ. To jedna scena: wspólny typ, styl, grafiki i notatka
+   (zmiana w jednej części zmienia wszystkie), a Claude robi dla niej jedną animację, która leci
+   bez przerwy przez całą scenę. Klik w dowolną część podkreśla całą scenę. „Rozdziel” robi
+   z części osobne fragmenty. Zaznaczenie na istniejących fragmentach tego samego typu zachowuje
+   ich notatki, styl i grafiki.
    **Materiały z folderu:** zdjęcia i klipy (np. gol z YouTube'a) nie muszą trafiać do
    aplikacji. Wrzuć je do folderu projektu albo folderu nad nim (np. `RONALDO 1000` nad
    `RONALDO 100`) i napisz w notatce fragmentu, co z nimi zrobić („najpierw gol z klipu, potem
