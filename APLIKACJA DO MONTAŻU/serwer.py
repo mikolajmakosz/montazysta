@@ -1499,10 +1499,15 @@ def prosba_o_skrypt(s):
     )
 
 
-def _wynik_skryptu(z, sid, zrodlo):
+def odpowiedz_claude(z, blok):
+    """Odpowiedź z blokiem <<<blok>>>. Gdy ostatnia wiadomość go nie ma (bloki wcześniej, na końcu coś innego),
+    cały tekst Claude'a z tego uruchomienia."""
     odp = z.podsumowanie or ""
-    if "<<<SCENARIUSZ>>>" not in odp:   # bloki we wcześniejszej wiadomości, a na końcu coś innego
-        odp = "\n".join(getattr(z, "teksty", []))
+    return odp if f"<<<{blok}>>>" in odp else "\n".join(getattr(z, "teksty", []))
+
+
+def _wynik_skryptu(z, sid, zrodlo):
+    odp = odpowiedz_claude(z, "SCENARIUSZ")
     tekst = wytnij_blok(odp, "SCENARIUSZ")
     if not tekst:
         raise RuntimeError("Claude nie oddał scenariusza w znacznikach <<<SCENARIUSZ>>>. Zobacz log.")
@@ -1588,6 +1593,7 @@ def popraw_skrypt(sid, uwagi, tekst=None):
     if tekst is not None:
         s = zapisz_tekst_skryptu(sid, tekst)
     zmien_skrypt(sid, lambda x: x.update(stan="trwa", blad=None))
+    przed_claude = next((w["tekst"] for w in reversed(s["wersje"]) if w["kto"] == "claude"), s["tekst"])
     z = Zadanie("", "scenariusz", f"Poprawki scenariusza: {s.get('tytul') or s['temat'][:60]}", sid)
     prosba = (f"Uwagi Mikołaja do scenariusza:\n{uwagi}\n\nObecna wersja (mógł ją zmienić ręcznie; jego zmiany "
               f"zostaw, chyba że uwagi mówią inaczej):\n<<<OBECNY>>>\n{s['tekst']}\n<<<KONIEC>>>\n\n"
@@ -1605,6 +1611,9 @@ def popraw_skrypt(sid, uwagi, tekst=None):
             else:   # bez rozmowy (np. błąd przy pierwszym pisaniu): od nowa z uwagami
                 skrypt_z_kontrola(z, sid, prosba_o_skrypt({**s, "uwagi": (s.get("uwagi", "") + "\n" + uwagi).strip()}))
             zmien_skrypt(sid, lambda x: x.update(poprawki=x.get("poprawki", []) + [uwagi]))
+            po = czytaj_json(szkic_skryptu(sid))
+            wnioski_z_poprawek(po, przed_claude, po["tekst"], uwagi=uwagi,
+                               reczne=s["tekst"] if s["tekst"].strip() != przed_claude.strip() else None)
         except Exception as e:
             zmien_skrypt(sid, lambda x: x.update(stan="gotowy" if x.get("tekst") else "blad", blad=str(e)[:300]))
             raise
@@ -1683,30 +1692,52 @@ def zatwierdz_skrypt(sid, tekst):
     return {"md": md, "docx": docx, "informacje": info}
 
 
-def wnioski_z_poprawek(s, przed, po):
-    z = Zadanie("", "wnioski", f"Wnioski z poprawek: {s.get('tytul') or s['temat'][:60]}", s["id"])
-    prosba = (f"Mikołaj poprawił scenariusz napisany przez Claude'a przed zatwierdzeniem. Reguła 13 w "
-              f"{ZASADY_SKRYPTOW}: porównaj obie wersje linia po linii i wypisz wnioski na przyszłość, w stylu sekcji "
-              "„Czego uczę się z poprawek Mikołaja” (Read ją najpierw, nie powtarzaj lekcji, które już tam są).\n\n"
-              f"<<<PRZED>>>\n{przed}\n<<<KONIEC>>>\n<<<PO>>>\n{po}\n<<<KONIEC>>>\n\n"
-              "Nie zapisuj plików. Odpowiedz tylko blokiem:\n<<<WNIOSKI>>>\n1. **…** Co zmienił (krótki cytat przed/po). "
-              "**Wniosek:** …\n<<<KONIEC>>>\nJeśli zmiany są tylko kosmetyczne i nie uczą niczego nowego, oddaj pusty blok.")
+def wnioski_z_poprawek(s, przed, po, uwagi=None, reczne=None):
+    """Reguła 13: każda poprawka Mikołaja uczy. Po „Popraw” (uwagi słowami) i przy zatwierdzeniu po ręcznych
+    zmianach Claude w tle wypisuje lekcje na przyszłe scenariusze, a serwer dopisuje je razem z jego słowami
+    do „Czego uczę się z poprawek” w ZASADY. prosba_o_skrypt czyta ten plik przed każdym nowym scenariuszem."""
+    tytul = s.get("tytul") or s["temat"][:60]
+    z = Zadanie("", "wnioski", f"Nauka z poprawek: {tytul}", s["id"])
+    co = []
+    if uwagi:
+        co.append(f"Uwagi Mikołaja słowami (to najważniejsze):\n<<<UWAGI>>>\n{uwagi}\n<<<KONIEC>>>")
+    co.append(f"Wersja Claude'a przed poprawką:\n<<<PRZED>>>\n{przed}\n<<<KONIEC>>>")
+    if reczne:
+        co.append(f"Wersja po ręcznych zmianach Mikołaja w tekście:\n<<<RECZNE>>>\n{reczne}\n<<<KONIEC>>>")
+    co.append(f"{'Nowa wersja po poprawce' if uwagi else 'Wersja zatwierdzona przez Mikołaja'}:\n"
+              f"<<<PO>>>\n{po}\n<<<KONIEC>>>")
+    prosba = (f"Mikołaj poprawił scenariusz „{tytul}” (styl {s['styl']}). Reguła 13 w {ZASADY_SKRYPTOW}: z każdej "
+              "jego poprawki uczysz się pisać lepiej. Read najpierw cały ten plik, zwłaszcza reguły i sekcję „Czego "
+              "uczę się z poprawek Mikołaja”, żeby nie powtarzać lekcji, które już tam są.\n\n"
+              + "\n\n".join(co) +
+              "\n\nWypisz lekcje na PRZYSZŁE scenariusze: co mu się nie podobało, czego chce zamiast tego i jak "
+              "tego unikać następnym razem. Uogólniaj (np. „końcówka ma być krótka, jedna puenta”), a szczegół "
+              "tematu podaj tylko jako przykład. Gdy uwaga powtarza lekcję albo regułę, która już jest, napisz to "
+              "jednym zdaniem i dodaj, że to powtórka (powtórki pokazują, czego pilnować najmocniej). Bez myślników.\n"
+              "Nie zapisuj plików. Odpowiedz tylko blokiem:\n<<<WNIOSKI>>>\n1. **Krótka lekcja.** Co zmienił albo "
+              "powiedział (krótki cytat). **Wniosek:** jak pisać od teraz.\n<<<KONIEC>>>\n"
+              "Jeśli zmiany są tylko kosmetyczne i nie uczą niczego nowego, oddaj pusty blok.")
 
     def praca(z):
         claude_w_tle(z, prosba, cwd=os.path.dirname(szkic_skryptu(s["id"])), katalogi=(BAZA_SKRYPTOW,),
                      uprawnienia=["Read"])
-        wnioski = wytnij_blok(z.podsumowanie, "WNIOSKI")
-        if not wnioski:
+        wnioski = wytnij_blok(odpowiedz_claude(z, "WNIOSKI"), "WNIOSKI")
+        if not wnioski and not uwagi:
             z.podsumowanie = "Poprawki kosmetyczne, bez nowych wniosków."
             return
+        cytat = ("> Uwagi Mikołaja: „" + " ".join(uwagi.split()) + "”\n\n") if uwagi else ""
+        wpis = (f"### {time.strftime('%Y-%m-%d')} — scenariusz „{tytul}” (z aplikacji, "
+                f"{'poprawka' if uwagi else 'zmiany przed zatwierdzeniem'})\n\n{cytat}"
+                f"{wnioski or 'Bez nowych lekcji (poprawka kosmetyczna).'}\n\n")
         with blokady["zasady-skryptow"]:
             zasady = open(ZASADY_SKRYPTOW, encoding="utf-8").read()
-            wpis = f"### {time.strftime('%Y-%m-%d')} — scenariusz „{s.get('tytul') or s['temat'][:60]}” (z aplikacji)\n\n{wnioski}\n\n"
             znak = "## Format zapisu scenariuszy"
             zasady = zasady.replace(znak, wpis + znak, 1) if znak in zasady else zasady.rstrip() + "\n\n" + wpis
             with open(ZASADY_SKRYPTOW, "w", encoding="utf-8") as f:
                 f.write(zasady)
-        z.podsumowanie = "Wnioski z poprawek dopisane do ZASADY-SCENARIUSZE-MIKOLAJ.md"
+        zmien_skrypt(s["id"], lambda x: x.update(nauczone=x.get("nauczone", 0) + 1))
+        z.podsumowanie = ("Wnioski z poprawek dopisane do ZASADY-SCENARIUSZE-MIKOLAJ.md:\n" + wnioski if wnioski
+                          else "Uwagi zapisane w ZASADY-SCENARIUSZE-MIKOLAJ.md, bez nowych lekcji.")
     uruchom_zadanie(z, praca)
 
 
@@ -1715,6 +1746,8 @@ def skrypt_dla_przegladarki(sid):
     zad = [z for z in ZADANIA.values() if z.rodzaj == "scenariusz" and z.cel == sid]
     z = max(zad, key=lambda z: z.start) if zad else None
     s["zadanie"] = z.jako_dict() if z else None
+    nauka = [z for z in ZADANIA.values() if z.rodzaj == "wnioski" and z.cel == sid]
+    s["nauka"] = max(nauka, key=lambda z: z.start).status if nauka else None
     return s
 
 

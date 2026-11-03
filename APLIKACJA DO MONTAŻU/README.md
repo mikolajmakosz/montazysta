@@ -76,6 +76,12 @@ sama sprawdza te daty. Gdy najnowsze źródło ma ponad 14 dni albo dat brak, Cl
 raz, a jeśli dalej nic nowszego nie ma, w uwagach do scenariusza pojawia się ostrzeżenie ⚠.
 Data najnowszego źródła stoi przy „Źródła i fakty”.
 
+**Nauka z poprawek** (reguła 13): każda poprawka uczy. Po każdym „Popraw” Claude w tle porównuje
+wersje i Twoje uwagi i wypisuje lekcje na przyszłość. Aplikacja dopisuje je razem z Twoimi słowami
+do sekcji „Czego uczę się z poprawek” w `ZASADY-SCENARIUSZE-MIKOLAJ.md`. To samo dzieje się przy
+zatwierdzeniu, jeśli zmieniałeś tekst ręcznie. Każdy nowy scenariusz zaczyna się od przeczytania
+tego pliku. W oknie scenariusza widać „✓ Poprawka zapisana w zasadach scenariuszy”.
+
 ## Co gdzie leży
 
 | Ścieżka | Co |

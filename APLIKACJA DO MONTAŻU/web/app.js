@@ -156,6 +156,11 @@ async function odswiezScenariusz() {
   $("#sc-log").replaceChildren(...log.map((l) => el("div", { class: l.startsWith("Claude:") ? "claude" : "narz" }, l)));
   $("#sc-uwagi-claude").hidden = !s.uwagi_claude;
   $("#sc-uwagi-claude").textContent = s.uwagi_claude ? "Uwagi Claude'a: " + s.uwagi_claude : "";
+  const nauka = { czeka: "Zapisuję Twoją poprawkę i uczę się z niej…", trwa: "Zapisuję Twoją poprawkę i uczę się z niej…",
+    gotowe: "✓ Poprawka zapisana w zasadach scenariuszy. Następne scenariusze będą ją uwzględniać.",
+    blad: "Nie udało się zapisać lekcji z poprawki. Zobacz zadania." }[s.nauka];
+  $("#sc-nauka").hidden = !nauka;
+  $("#sc-nauka").textContent = nauka || "";
   $("#sc-zrodla-blok").hidden = !s.zrodla;
   $("#sc-zrodla-blok summary").textContent = "Źródła i fakty" +
     (s.najnowsze_zrodlo ? `, najnowsze z ${s.najnowsze_zrodlo}` : "") + " (nie idą do scenariusza)";
@@ -165,7 +170,7 @@ async function odswiezScenariusz() {
   pole.readOnly = trwa;
   pole.placeholder = trwa ? "Tu pojawi się scenariusz." : "";
   for (const b of ["#sc-popraw", "#sc-zatwierdz", "#sc-kopiuj"]) $(b).disabled = trwa || !s.tekst;
-  if (trwa) sc.timer = setTimeout(proba(odswiezScenariusz), 2500);
+  if (trwa || s.nauka === "trwa" || s.nauka === "czeka") sc.timer = setTimeout(proba(odswiezScenariusz), 2500);
 }
 
 async function zapiszTekstScenariusza() {
