@@ -7,7 +7,10 @@
        kadr            object-position zdjęcia w ramce (np. "50% 30%"), żeby twarz była w kadrze
        kadr + twarz    NIE na oko: python3 "<APLIKACJA>/presety/gazeta/twarz.py" zdjecie.jpg wypisze gotowe linie
                        (1.11 kółko wpisane na oko leżało obok twarzy). twarz = środek i pół szerokości twarzy, ułamki ramki;
-                       szablon sam rysuje kółko z zapasem wokół, więc podaj rozmiar twarzy, nie kółka
+                       szablon sam rysuje kółko z zapasem wokół, więc podaj rozmiar twarzy, nie kółka.
+                       Kadr zawsze pokazuje GŁÓWNĄ POSTAĆ zdjęcia (3.11: leżący Jesus wypadł z ramki). Gdy jej
+                       twarzy nie widać (leży, odwrócona), twarz.py każe podać głowę: --glowa x,y. Zawsze
+                       --podglad kadr.jpg i Read: bohater ma być cały w czerwonej ramce, kółko na jego głowie
      Napisy (captions) na Gazecie: niżej, pod zdjęciem ({"srodek_y_px": 1480}), żeby nie zasłaniały twarzy.
        tytul           tytuł gazety = JEDNO kluczowe hasło z tego fragmentu (1–3 słowa, np. „985 bramek”);
                        szablon sam rozciąga je na całą szerokość. Bez nazw gazet i dopisków („edycja specjalna”)

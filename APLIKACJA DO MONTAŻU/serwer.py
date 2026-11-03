@@ -985,7 +985,7 @@ def generuj(folder, tryb, uwagi):
           "WYJĄTEK: styl „Migawki” (presety/migawki) buduje skrypt presety/migawki/zbuduj.py (instrukcja §3), "
           "nie kopiuj go ręcznie i daj mu oryginalne zdjęcia, bez własnych przeróbek (rozmyte tło, kadrowanie). "
           "Tablica korkowa: kadry zdjęć tylko z presety/tablica-kartki/kadry.py, twarz na każdej kartce w całości widoczna. "
-          "Gazeta: kadr i kółko tylko z presety/gazeta/twarz.py (kółko na twarzy bohatera, nie obok). "
+          "Gazeta: kadr i kółko tylko z presety/gazeta/twarz.py (kółko na twarzy bohatera, nie obok; gdy twarzy bohatera nie widać, bo leży albo jest odwrócony, podaj --glowa x,y), a potem --podglad i Read: bohater cały w ramce. "
           "Tablica i Instax: na każdej kartce bohater filmu z widoczną twarzą, nie stadion ani kibice."
         + "\nDla każdego: Read szablonu, Write do MONTAZ_HF/przebitki/<nazwa>.html i zmiana TYLKO bloku "
           "USTAWIENIA (opis pól na górze szablonu, zasady w instrukcji §3 „Gdy segment.preset.szablon istnieje”). "

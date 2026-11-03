@@ -720,3 +720,12 @@ startu następnej, a ta wchodzi z przezroczystości, więc przez jej wejście wi
 `zbuduj_rolke.py` sam to skleja: gdy następna przebitka zaczyna się w ciągu 0,5 s, poprzednia trwa do jej
 startu, a przed pełnoekranową jeszcze 0,4 s pod jej wejściem (przed Division tylko do startu, bo dolna
 połówka to nagranie). Przebitki układają się po czasie, więc późniejsza zawsze leży wyżej.
+
+## 73. Gazeta: kadr pokazuje główną postać, nie największą twarz
+
+3.11, JESUS, Gazeta „zderzył się z bramkarzem”: „tu go nie widać, jak leży”. `presety/gazeta/twarz.py` brał
+największą twarz, a Jesus leżał twarzą w dół, więc wygrał cieszący się rywal. Kadr pojechał w lewo, Jesus
+wypadł z ramki, kółko trafiło na obcego. Teraz `twarz.py` najpierw szuka głównej postaci (największa
+sylwetka z Apple Vision, `sylwetka`), kółko kładzie tylko na twarz na niej, a kadr musi pokazać ≥ 85 % tej
+postaci. Gdy jej twarzy nie widać, kończy się błędem i każe podać głowę (`--glowa x,y`). `--podglad` rysuje
+ramkę i kółko na zdjęciu do obejrzenia. `kontrola_przebitek.py` sprawdza to samo po każdym montażu.
