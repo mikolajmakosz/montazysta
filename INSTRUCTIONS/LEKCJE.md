@@ -702,3 +702,12 @@ druga połowa filmu wyszła o 14 dB za cicho (−29…−34 LUFS). Mikołaj od r
 w pociętych segmentach przerw już nie ma), a nie liczba decybeli. Po klipie każdy segment dociągnij
 do celu (±6 dB), bo różne zdania mają różną siłę głosu. Sprawdzaj LUFS każdego `seg_N.mp4`, nie tylko
 całego filmu: średnia całości wyglądała dobrze (−16), a połowa filmu była za cicha.
+
+## 71. Wycinanka bez obcych kawałków, nawet gdy nie mają twarzy
+
+3.11, JESUS, Division „Lekarze przez całą noc walczyli o jego życie”: remove-background zostawił przy
+Jesusie nogi trzech innych piłkarzy z tła. Kontrola liczy twarze (zasada 7), a nogi twarzy nie mają, więc
+przeszło. Do tego zdjęcie miało 418 px wysokości, głowa i ręka dotykały kadru, a Jesus się cieszył, choć
+notatka prosiła o smutną twarz. Teraz `kontrola_przebitek.py` (zasada 8) liczy osobne plamy na wycince:
+każda ≥ 2 % powierzchni postaci to błąd. Zastępstwo szukaj w artykułach (`zbierz_zdjecia.py`), a twarz
+porównaj z pewnym zdjęciem bohatera: na stronie Tenerife był też Enric Gallego, podobny z daleka.

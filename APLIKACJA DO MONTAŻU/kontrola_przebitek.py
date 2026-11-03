@@ -12,6 +12,8 @@ zdjęcie Nowaka pod animacją obserwowania; Mikołaj: „to jest jakiś dramat�
   4. Fragment z animacją obserwowania (plan.obserwuj) to sama animacja — bez przebitki pod nią.
   5. Miniaturka filmu to nie materiał do przebitek.
   7. Na wycinance PNG jest JEDNA osoba — bohater (1.11: „widać trzech piłkarzy, a miał być sam Nowak”).
+  8. Wycinanka to sama postać, bez obcych kawałków obok (3.11, JESUS: przy Jesusie zostały nogi
+     trzech innych piłkarzy, bez twarzy, więc zasada 7 ich nie złapała). Osobna plama ≥ 2 % postaci = błąd.
   6. Każdy fragment B-roll/Division, któremu Mikołaj dał styl, ma przebitkę w TYM stylu. Nie wolno
      „naprawiać” braku zdjęć usuwaniem przebitek albo zmianą stylu (1.11: Claude wyrzucił tablicę,
      Instax i Gazetę, żeby kontrola przeszła). Brak zdjęć → raport i prośba o zdjęcia do Mikołaja.
@@ -95,6 +97,16 @@ def uciete(alfa):
     return zle
 
 
+OBCY_KAWALEK = 0.02   # osobna plama na wycince, w proporcji do postaci (włosy i drobinki są dużo mniejsze)
+
+
+def obce_kawalki(alfa):
+    """Liczba osobnych plam obok głównej postaci, każda co najmniej OBCY_KAWALEK jej powierzchni."""
+    n, _, staty, _ = cv2.connectedComponentsWithStats((alfa > 40).astype(np.uint8), connectivity=8)
+    pola = sorted((staty[i, cv2.CC_STAT_AREA] for i in range(1, n)), reverse=True)
+    return sum(1 for p in pola[1:] if p >= OBCY_KAWALEK * pola[0]) if pola else 0
+
+
 def main(folder):
     hf = os.path.join(folder, "MONTAZ_HF")
     plan = json.load(open(os.path.join(hf, "plan.json"), encoding="utf-8"))
@@ -165,6 +177,14 @@ def main(folder):
             uzyte = [p["nazwa"] for p in przebitki if z in p["zdjecia"]]
             bledy.append(f"wycinka {os.path.basename(z)} ({', '.join(uzyte)}) jest ucięta krawędzią zdjęcia: "
                          f"{', '.join(boki)}. Ucięta postać nie wchodzi do filmu — weź zdjęcie z całą postacią w kadrze")
+    # 8. obce kawałki (nogi, ręce innych piłkarzy) obok postaci
+    for z, a in alfy.items():
+        ile = obce_kawalki(a)
+        if ile:
+            uzyte = [p["nazwa"] for p in przebitki if z in p["zdjecia"]]
+            bledy.append(f"wycinka {os.path.basename(z)} ({', '.join(uzyte)}) ma {ile} obce kawałki obok postaci "
+                         "(np. nogi innych piłkarzy). Weź zdjęcie, na którym bohater stoi sam, i wytnij je od nowa. "
+                         "Nie wymazuj kawałków prostokątami")
     # 7. jedna osoba na wycince (Vision: liczba twarzy)
     if alfy:
         import subprocess, tempfile
