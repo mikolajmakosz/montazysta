@@ -298,7 +298,7 @@ def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False):
         postacie += [{"nazwa": "bohater", "plik": "wyciecia/bohater.png", "wysokosc": 1.0, "twarz_x": 0.24,
                       "twarz": tw_b, "twarz_jak": "mikolaj" if tw_m else None, "twarz_razy": 1.0},
                      {"nazwa": "mikolaj", "plik": "wyciecia/mikolaj.png", "wysokosc": 1.0, "twarz_x": 0.75,
-                      "twarz": tw_m, "twarz_max": 0.35}]
+                      "twarz": tw_m, "twarz_max": 0.40}]   # 3.11: przy 0,35 sylwetka z bliskiego kadru za krótka
 
     zrodla = os.path.join(robocze(folder), "zrodla.txt")
     if os.path.exists(zrodla):
