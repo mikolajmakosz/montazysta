@@ -27,6 +27,10 @@ oknie Terminala, gdy nic nie trwa. Zmiany w interfejsie widać po odświeżeniu 
    upuść na listę albo wrzuć do folderu projektu i kliknij „Z folderu”.
    Kolejność = kolejność w filmie (strzałki ↑↓). Każdy klip dostaje lekką kopię do
    podglądu i transkrypcję (Parakeet, lokalnie i za darmo).
+   **Wyrównaj głośność klipów** (przełącznik pod listą): każdy klip osobno do −16 LUFS, więc
+   cichy i głośny klip brzmią w filmie tak samo. Wyłączony: jedno wzmocnienie dla całego filmu,
+   różnice między klipami zostają. Po przełączeniu aplikacja sama robi nowy podgląd.
+
 3. **Zaznaczanie:** zaznacz tekst myszką → wybierz **Ja / Division / B-roll / Wytnij**.
    Niezaznaczony tekst to „Ja + napisy”. Klik w słowo przewija wideo; klik w
    zaznaczony fragment otwiera jego ustawienia po prawej.

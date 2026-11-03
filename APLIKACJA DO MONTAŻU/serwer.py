@@ -857,6 +857,15 @@ def przygotuj_hyperframes(z, folder):
                     "--resolution", "portrait"], cwd=folder, env=env)
 
 
+def glosnosc_do_planu(folder, plan):
+    """Przełącznik „Wyrównaj głośność klipów” z projektu → "wyrownaj_klipy" w planie (Claude pisze plan od nowa
+    i może go zgubić). Zmiana dotyka plan.json, więc następny render tnie segmenty od nowa z nowym wzmocnieniem."""
+    p, pl = wczytaj(folder) or {}, czytaj_json(plan)
+    if pl is not None and bool(pl.get("wyrownaj_klipy")) != bool(p.get("wyrownaj_glosnosc")):
+        pl["wyrownaj_klipy"] = bool(p.get("wyrownaj_glosnosc"))
+        zapisz_json(plan, pl)
+
+
 def render_podgladu(z, folder):
     """Po pracy Claude'a: szybki render, jeśli Claude go nie zrobił albo zmienił plan później."""
     hf = os.path.join(folder, "MONTAZ_HF")
@@ -864,6 +873,7 @@ def render_podgladu(z, folder):
     if not os.path.exists(plan):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
+    glosnosc_do_planu(folder, plan)
     przebitki = os.path.join(hf, "przebitki")
     zrodla = [plan] + ([os.path.join(przebitki, f) for f in os.listdir(przebitki)] if os.path.isdir(przebitki) else [])
     if os.path.exists(out) and os.path.getmtime(out) > max(map(os.path.getmtime, zrodla)):
@@ -1046,6 +1056,7 @@ def render_finalny(folder):
     z = Zadanie(folder, "render", "Render finalny 1080×1920 / 60 kl/s")
 
     def praca(z):
+        glosnosc_do_planu(folder, plan)
         polecenie = [sys.executable, os.path.join(SKRYPTY, "zbuduj_rolke.py"), plan, "--render"]
         # segmenty wycięte po ostatniej zmianie planu → nie tnij drugi raz
         wideo = os.path.join(folder, "MONTAZ_HF", "assets", "wideo")
@@ -2164,6 +2175,16 @@ class Obsluga(BaseHTTPRequestHandler):
                 raise ValueError(f"nieznany typ: {s.get('typ')}")
         zmien(d["folder"], lambda p: p.update({k: nowe[k] for k in POLA_UI if k in nowe}))
         return {"ok": True}
+
+    def api_glosnosc(self, d):
+        """Przełącznik wyrównania głośności: zapis w projekcie i nowy podgląd, jeśli jest już montaż."""
+        folder = d["folder"]
+        zmien(folder, lambda p: p.update(wyrownaj_glosnosc=bool(d.get("wlacz"))))
+        plan = os.path.join(folder, "MONTAZ_HF", "plan.json")
+        if not os.path.exists(plan) or trwa(folder, "claude") or trwa(folder, "render"):
+            return {"podglad": False}
+        podglad_po_cieciu(folder)
+        return {"podglad": True}
 
     def api_klipy_kolejnosc(self, d):
         def f(p):

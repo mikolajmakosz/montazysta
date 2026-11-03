@@ -6,7 +6,9 @@ Generator rolki: plan.json → gotowy projekt HyperFrames (+ opcjonalnie render)
 Plan opisuje CO ma się stać (cięcia, frazy ze startami słów, kolory, zdjęcia,
 przybliżenia) w czasie NAGRANIA ŹRÓDŁOWEGO. Generator robi resztę:
   1. wycina segmenty ffmpegiem (rotacja z metadanych stosowana automatycznie,
-     bez transpose), wyrównuje głośność jednym wzmocnieniem dla całości;
+     bez transpose), wyrównuje głośność jednym wzmocnieniem dla całości
+     (z "wyrownaj_klipy": true w planie osobno dla każdego nagrania, żeby
+     ciche i głośne klipy brzmiały tak samo);
   2. przelicza każdy czas źródła na czas filmu po cięciach;
   3. pisze kompozycje: ujecie-N.html, zdjecia.html, napisy.html, index.html;
   4. z --render: sprawdza projekt i renderuje do pliku z planu;
@@ -138,7 +140,42 @@ def kadr_twarzy(wideo, panel_h, wys):
     return int(min(max(srodek - 0.52 * panel_h, 0), wys - panel_h))
 
 
-def wytnij(segmenty, katalog, cel_lufs, styl):
+MIN_POMIAR_S = 1.5    # krótszy materiał z jednego nagrania: pomiar LUFS niepewny, zostaje wspólne wzmocnienie
+MAX_WZM_KLIPU = 15    # dB różnicy względem wspólnego wzmocnienia; więcej to zwykle szum, nie cichy głos
+
+
+def wzmocnienia(segmenty, cel_lufs, wyrownaj):
+    """Wzmocnienie w dB dla każdego nagrania źródłowego. Domyślnie jedno dla całości (naturalne różnice
+    zostają). Z wyrownaj każde nagranie osobno do cel_lufs: Mikołaj 3.11, „niektóre klipy są głośniejsze,
+    a niektóre cichsze”. Pół decybela wystarczy, a stałe wzmocnienie pozwala brać niezmienione segmenty
+    z bufora po drobnym cięciu (wycięcie kilku słów przesuwa pomiar o setne części dB)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        lufs = zmierz_lufs(segmenty, tmp)
+    wspolne = round((cel_lufs - lufs) * 2) / 2
+    print(f"  głośność nagrania {lufs:.1f} LUFS → wzmocnienie {wspolne:+.1f} dB (jedno dla całości)")
+    zrodla = list(dict.fromkeys(s["_zrodlo"] for s in segmenty))
+    wynik = {z: wspolne for z in zrodla}
+    if not wyrownaj or len(zrodla) < 2:
+        return wynik
+    print(f"  wyrównanie głośności klipów (cel {cel_lufs} LUFS):")
+    for z in zrodla:
+        jego = [s for s in segmenty if s["_zrodlo"] == z]
+        dl = sum(s["do"] - s["od"] for s in jego)
+        if dl < MIN_POMIAR_S:
+            print(f"    {os.path.basename(z)}: {dl:.1f} s, za mało do pomiaru → wspólne {wspolne:+.1f} dB")
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            l = zmierz_lufs(jego, tmp)
+        w = round((cel_lufs - l) * 2) / 2
+        if abs(w - wspolne) > MAX_WZM_KLIPU:
+            w = wspolne + (MAX_WZM_KLIPU if w > wspolne else -MAX_WZM_KLIPU)
+            print(f"    ⚠ {os.path.basename(z)}: różnica ponad {MAX_WZM_KLIPU} dB, przycięta (sprawdź ten klip)")
+        wynik[z] = w
+        print(f"    {os.path.basename(z)}: {l:.1f} LUFS → {w:+.1f} dB")
+    return wynik
+
+
+def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
     """Segment ma "_zrodlo" i "_od" (czas w swoim nagraniu) — rolka może
     łączyć kilka nagrań. Czas planu dla drugiego nagrania przesuwa się
     kluczem "przesuniecie", żeby nie mylił się z czasami pierwszego."""
@@ -149,12 +186,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl):
             hdr_cache[s["_zrodlo"]] = jest_hdr(s["_zrodlo"])
     if any(hdr_cache.values()):
         print("  źródło w HDR → segmenty przez mapowanie tonów Apple (kolor jak w telefonie)")
-    with tempfile.TemporaryDirectory() as tmp:
-        lufs = zmierz_lufs(segmenty, tmp)
-    # pół decybela wystarczy, a stałe wzmocnienie pozwala brać niezmienione segmenty z bufora
-    # po drobnym cięciu (wycięcie kilku słów przesuwa pomiar o setne części dB)
-    wzm = round((cel_lufs - lufs) * 2) / 2
-    print(f"  głośność nagrania {lufs:.1f} LUFS → wzmocnienie {wzm:+.1f} dB (jedno dla całości)")
+    wzm_zrodla = wzmocnienia(segmenty, cel_lufs, wyrownaj)
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     # bufor: segment o tych samych parametrach nie jest kodowany drugi raz (aplikacja do
     # montażu przebudowuje projekt po każdym ręcznym cięciu). Poza assets/, żeby nie trafił do renderu.
@@ -166,6 +198,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl):
         dl = s["do"] - s["od"]
         cel = os.path.join(katalog, f"seg_{i + 1}.mp4")
         hdr = hdr_cache[s["_zrodlo"]]
+        wzm = wzm_zrodla[s["_zrodlo"]]
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, styl.get("korekta_obrazu"), styl["kadr"]["fps"], hdr])
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
@@ -590,7 +623,7 @@ def main():
 
     if not a.bez_ciecia:
         wytnij(segmenty, os.path.join(proj, "assets/wideo"),
-               plan.get("glosnosc_lufs", -16), styl)
+               plan.get("glosnosc_lufs", -16), styl, bool(plan.get("wyrownaj_klipy")))
 
     # stare sceny z poprzednich generacji: ujecie-N ponad obecną liczbę
     for p in os.listdir(os.path.join(proj, "compositions")):

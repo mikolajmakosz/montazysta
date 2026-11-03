@@ -235,6 +235,7 @@ Jak to zrobić:
   `od` to czas nagrania, a dźwięk ma startować razem z obrazem albo klatkę
   po nim.
 - Poziomy z tej rolki: riser 0,12, ping 1,5. Mowa zostaje na −16 LUFS.
+- `"wyrownaj_klipy": true` w planie: każde nagranie źródłowe dostaje własne wzmocnienie do `glosnosc_lufs` (cichy i głośny klip brzmią tak samo). Bez tego jedno wzmocnienie dla całości. W aplikacji ustawia to przełącznik „Wyrównaj głośność klipów”, więc nie zmieniaj tego klucza sam.
   Sprawdź obwiednię gotowego pliku w miejscach efektów.
 
 ## 6. Kadry (rytm cięć)
