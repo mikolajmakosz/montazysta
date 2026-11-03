@@ -692,3 +692,13 @@ odwalaj już takich amatorskich błędów.” W kółku była wycięta klatka z 
 `awatar_tfm.png` dla Time for Marketing). `zbuduj_rolke.py` (`awatar_kanalu`) podmienia każdy inny plik
 i wypisuje ostrzeżenie. Po renderze obejrzyj klatkę z animacją: w kółku ma być grafika profilu, a nie nagranie.
 
+
+## 70. Wyrównanie głośności nie może mieć sztywnego limitu decybeli
+
+**Objaw:** w rolce JESUS (3.11) klipy IMG_3348–3351 były nagrane stereo, około 30 dB ciszej niż
+reszta (−54…−56 LUFS wobec −24…−28). Wyrównanie miało limit +15 dB ponad wspólne wzmocnienie, więc
+druga połowa filmu wyszła o 14 dB za cicho (−29…−34 LUFS). Mikołaj od razu to usłyszał.
+**Rób tak:** granicą podbicia jest szum tła mierzony na CAŁYM nagraniu (5. percentyl okien 50 ms;
+w pociętych segmentach przerw już nie ma), a nie liczba decybeli. Po klipie każdy segment dociągnij
+do celu (±6 dB), bo różne zdania mają różną siłę głosu. Sprawdzaj LUFS każdego `seg_N.mp4`, nie tylko
+całego filmu: średnia całości wyglądała dobrze (−16), a połowa filmu była za cicha.

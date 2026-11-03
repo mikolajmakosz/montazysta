@@ -26,6 +26,7 @@ Uruchomienie:
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -101,6 +102,19 @@ def zmierz_lufs(segmenty, tmp):
     return float(json.loads(blok)["input_i"])
 
 
+def szum_tla(plik):
+    """Tło nagrania w dBFS: 5. percentyl głośności okien po 50 ms w CAŁYM pliku (ma przerwy, których
+    w pociętych segmentach już nie ma), bez okien zupełnej ciszy."""
+    import numpy as np
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", plik, "-vn", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(pcm, np.float32)
+    n = len(x) // 2400
+    rms = np.sqrt((x[:n * 2400].reshape(n, 2400).astype(np.float64) ** 2).mean(axis=1))
+    rms = rms[rms > 1e-6]
+    return float(20 * np.log10(np.percentile(rms, 5))) if len(rms) else -120.0
+
+
 def jest_hdr(plik):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                         "stream=color_transfer", "-of", "csv=p=0", plik],
@@ -141,22 +155,28 @@ def kadr_twarzy(wideo, panel_h, wys):
 
 
 MIN_POMIAR_S = 1.5    # krótszy materiał z jednego nagrania: pomiar LUFS niepewny, zostaje wspólne wzmocnienie
-MAX_WZM_KLIPU = 15    # dB różnicy względem wspólnego wzmocnienia; więcej to zwykle szum, nie cichy głos
+# Granica podbicia to szum tła, nie sztywna liczba decybeli. JESUS 3.11: IMG_3348–3351 nagrane ~30 dB ciszej
+# (stereo, inny mikrofon), ale z czystym tłem −84 dB. Stary limit +15 dB ponad resztę zostawił je o 14 dB za cicho.
+SZUM_MAX = -40        # dBFS: tło po podbiciu nie może być głośniejsze (pod mową na −16 LUFS jeszcze go nie słychać)
+MAX_WZM_KLIPU = 45    # dB: bezpiecznik na klip prawie bez dźwięku
+MAX_KOREKTA_SEG = 6   # dB: kawałek klipu (inne zdanie, inna siła głosu) dociągany do celu najwyżej o tyle
 
 
 def wzmocnienia(segmenty, cel_lufs, wyrownaj):
-    """Wzmocnienie w dB dla każdego nagrania źródłowego. Domyślnie jedno dla całości (naturalne różnice
-    zostają). Z wyrownaj każde nagranie osobno do cel_lufs: Mikołaj 3.11, „niektóre klipy są głośniejsze,
-    a niektóre cichsze”. Pół decybela wystarczy, a stałe wzmocnienie pozwala brać niezmienione segmenty
-    z bufora po drobnym cięciu (wycięcie kilku słów przesuwa pomiar o setne części dB)."""
+    """Wzmocnienie w dB dla każdego segmentu (lista w kolejności segmentów). Domyślnie jedno dla całości
+    (naturalne różnice zostają). Z wyrownaj każde nagranie osobno do cel_lufs, a potem każdy jego segment
+    dociągnięty do celu o najwyżej MAX_KOREKTA_SEG: Mikołaj 3.11, „niektóre klipy są głośniejsze, a niektóre
+    cichsze”. Pół decybela wystarczy, a stałe wzmocnienie pozwala brać niezmienione segmenty z bufora
+    po drobnym cięciu (wycięcie kilku słów przesuwa pomiar o setne części dB)."""
     with tempfile.TemporaryDirectory() as tmp:
         lufs = zmierz_lufs(segmenty, tmp)
     wspolne = round((cel_lufs - lufs) * 2) / 2
     print(f"  głośność nagrania {lufs:.1f} LUFS → wzmocnienie {wspolne:+.1f} dB (jedno dla całości)")
     zrodla = list(dict.fromkeys(s["_zrodlo"] for s in segmenty))
     wynik = {z: wspolne for z in zrodla}
-    if not wyrownaj or len(zrodla) < 2:
-        return wynik
+    if not wyrownaj:
+        return [wspolne] * len(segmenty)
+    granice = {}
     print(f"  wyrównanie głośności klipów (cel {cel_lufs} LUFS):")
     for z in zrodla:
         jego = [s for s in segmenty if s["_zrodlo"] == z]
@@ -166,13 +186,30 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
             continue
         with tempfile.TemporaryDirectory() as tmp:
             l = zmierz_lufs(jego, tmp)
+        szum = szum_tla(z)
         w = round((cel_lufs - l) * 2) / 2
-        if abs(w - wspolne) > MAX_WZM_KLIPU:
-            w = wspolne + (MAX_WZM_KLIPU if w > wspolne else -MAX_WZM_KLIPU)
-            print(f"    ⚠ {os.path.basename(z)}: różnica ponad {MAX_WZM_KLIPU} dB, przycięta (sprawdź ten klip)")
+        granica = min(MAX_WZM_KLIPU, SZUM_MAX - szum)
+        uwaga = ""
+        if w > granica:
+            w = math.floor(granica * 2) / 2
+            uwaga = (f"  ⚠ zostaje {cel_lufs - l - w:.1f} dB za cicho: mocniej podbity szum tła byłby słychać"
+                     if granica < MAX_WZM_KLIPU else f"  ⚠ prawie bez dźwięku, podbicie przycięte do {w:+.1f} dB")
         wynik[z] = w
-        print(f"    {os.path.basename(z)}: {l:.1f} LUFS → {w:+.1f} dB")
-    return wynik
+        granice[z] = granica
+        print(f"    {os.path.basename(z)}: {l:.1f} LUFS, tło {szum:.0f} dB → {w:+.1f} dB{uwaga}")
+    per_seg = []
+    for i, s in enumerate(segmenty):
+        w = wynik[s["_zrodlo"]]
+        if s["do"] - s["od"] >= MIN_POMIAR_S and s["_zrodlo"] in granice:
+            with tempfile.TemporaryDirectory() as tmp:
+                l = zmierz_lufs([s], tmp)
+            korekta = max(-MAX_KOREKTA_SEG, min(MAX_KOREKTA_SEG, cel_lufs - l - w))
+            nowe = min(round((w + korekta) * 2) / 2, math.floor(granice[s["_zrodlo"]] * 2) / 2)
+            if abs(nowe - w) >= 1:
+                print(f"    segment {i + 1}: {l:.1f} LUFS → {nowe:+.1f} dB (klip {w:+.1f})")
+            w = nowe
+        per_seg.append(w)
+    return per_seg
 
 
 def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
@@ -198,7 +235,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         dl = s["do"] - s["od"]
         cel = os.path.join(katalog, f"seg_{i + 1}.mp4")
         hdr = hdr_cache[s["_zrodlo"]]
-        wzm = wzm_zrodla[s["_zrodlo"]]
+        wzm = wzm_zrodla[i]
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, styl.get("korekta_obrazu"), styl["kadr"]["fps"], hdr])
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
