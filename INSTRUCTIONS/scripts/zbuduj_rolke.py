@@ -712,6 +712,13 @@ def main():
 
     if a.render or a.podglad:
         r = subprocess.run(HF + ["check"], cwd=proj, capture_output=True, text=True)
+        # 3.11 (JESUS): przy obciążonym komputerze check przekroczył swój limit czasu (check_runtime_failure),
+        # a drugi raz przeszedł bez błędów. Sam limit czasu to nie błąd planu, więc jeszcze jedna próba.
+        for proba in (1, 2):
+            if "Check passed" in r.stdout + r.stderr or "check_runtime_failure" not in r.stdout + r.stderr:
+                break
+            print(f"  hyperframes check przekroczył limit czasu (komputer zajęty?), próba {proba + 1}…")
+            r = subprocess.run(HF + ["check"], cwd=proj, capture_output=True, text=True)
         if "Check passed" not in r.stdout + r.stderr:
             print(r.stdout[-2500:])
             sys.exit("✗ hyperframes check nie przeszedł — popraw plan, zanim wyrenderujesz")

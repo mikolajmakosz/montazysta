@@ -1097,14 +1097,16 @@ def generuj(folder, tryb, uwagi):
             z.podsumowanie = (podsumowanie or "") + "\n\n⚠ Kontrola zdjęć nadal ma błędy:\n" + wynik_k
         else:
             z.podsumowanie = podsumowanie
-        render_podgladu(z, folder)
 
+        # tura Claude'a zapisana przed renderem: 3.11 render podglądu padł po skończonej pracy Claude'a
+        # i aplikacja dalej pokazywała jego zmiany jako niezastosowane
         def koniec(pr):
             pr["generacje"].append({"czas": time.strftime("%Y-%m-%d %H:%M"), "tryb": tryb, "uwagi": uwagi,
                                     "sesja": sesja["id"], "podsumowanie": z.podsumowanie,
                                     "instrukcja": instrukcja})
             pr["zastosowane"] = zastosowane
         zmien(folder, koniec)
+        render_podgladu(z, folder)
     return uruchom_zadanie(z, praca)
 
 
