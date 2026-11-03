@@ -711,3 +711,12 @@ przeszło. Do tego zdjęcie miało 418 px wysokości, głowa i ręka dotykały k
 notatka prosiła o smutną twarz. Teraz `kontrola_przebitek.py` (zasada 8) liczy osobne plamy na wycince:
 każda ≥ 2 % powierzchni postaci to błąd. Zastępstwo szukaj w artykułach (`zbierz_zdjecia.py`), a twarz
 porównaj z pewnym zdjęciem bohatera: na stronie Tenerife był też Enric Gallego, podobny z daleka.
+
+## 72. Między przebitkami jedna po drugiej nie może prześwitywać nagranie
+
+3.11, JESUS: „między brollami widać mnie, jak się przełączają”. Przebitka kończyła się dokładnie w chwili
+startu następnej, a ta wchodzi z przezroczystości, więc przez jej wejście widać było Mikołaja. Do tego
+0,06–0,08 s dziury tam, gdzie przebitka zaczynała się od pierwszego słowa, a nie od początku ujęcia.
+`zbuduj_rolke.py` sam to skleja: gdy następna przebitka zaczyna się w ciągu 0,5 s, poprzednia trwa do jej
+startu, a przed pełnoekranową jeszcze 0,4 s pod jej wejściem (przed Division tylko do startu, bo dolna
+połówka to nagranie). Przebitki układają się po czasie, więc późniejsza zawsze leży wyżej.

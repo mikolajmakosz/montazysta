@@ -500,16 +500,40 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
 """
 
 
-def przebitki(lista, os_czasu, proj, styl):
+# 3.11 (JESUS): między przebitkami jedna po drugiej prześwitywał Mikołaj: 0,06 s dziury przed sceną
+# i przezroczyste wejście następnej animacji nad samym nagraniem. Przebitka, po której w ciągu
+# PRZERWA_SKLEJ s zaczyna się następna, trwa do jej startu, a przed pełnoekranową jeszcze ZAKLADKA s
+# pod jej wejściem. Przed Division tylko do startu: dolna połówka to nagranie i ma być widoczne.
+PRZERWA_SKLEJ = 0.5
+ZAKLADKA = 0.4
+
+
+def przebitki(lista, os_czasu, proj, styl, segmenty=()):
     """Pełnoekranowe animacje (B-roll) nad wszystkim. Plik HTML przebitki pisze się
     w czasie NAGRANIA: {{t:30.29}} zamienia się na czas względem startu przebitki,
     {{id}} na id kompozycji. Mowa leci dalej pod spodem."""
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     hosty = []
+    # po czasie: przy tym samym z późniejsza przebitka leży wyżej i przykrywa zakładkę poprzedniej
+    lista = sorted(lista, key=lambda p: p["od"])
+    czasy = [(os_czasu(p["od"], luz=0.05), os_czasu(p["do"], luz=0.05)) for p in lista]
+
+    def division(p):
+        seg = next((s for s in segmenty if s["od"] - 0.05 <= p["od"] <= s["do"] + 0.05), {})
+        return (seg.get("uklad") or styl.get("uklad")) == "division"
+
     for i, p in enumerate(lista, 1):
-        on, off = os_czasu(p["od"], luz=0.05), os_czasu(p["do"], luz=0.05)
+        on, off = czasy[i - 1]
         if on is None or off is None or off <= on:
             sys.exit(f"✗ przebitka {i} poza wyciętymi segmentami")
+        nastepne = [(c[0], q) for c, q in zip(czasy, lista) if q is not p and c[0] is not None
+                    and -0.01 <= c[0] - off <= PRZERWA_SKLEJ]
+        if nastepne:
+            start, q = min(nastepne, key=lambda x: x[0])
+            nowy = min(start + (0 if division(q) else ZAKLADKA), os_czasu.dlugosc)
+            if nowy > off:
+                print(f"  przebitka {i} ({p['html']}) trwa {nowy - off:.2f} s dłużej, do wejścia następnej")
+                off = nowy
         cid = f"przebitka-{i}"
         with open(os.path.join(proj, p["html"]), encoding="utf-8") as f:
             html = f.read()
@@ -704,7 +728,7 @@ def main():
     for p in os.listdir(os.path.join(proj, "compositions")):
         if p.startswith("przebitka-"):
             os.remove(os.path.join(proj, "compositions", p))
-    hosty_p = przebitki(plan.get("przebitki", []), os_czasu, proj, styl)
+    hosty_p = przebitki(plan.get("przebitki", []), os_czasu, proj, styl, segmenty)
     audio = dzwieki(plan.get("dzwieki", []), os_czasu, proj)
     with open(os.path.join(proj, "index.html"), "w", encoding="utf-8") as f:
         f.write(scena_glowna(segmenty, os_czasu, styl, bool(obserwuj), hosty_p, audio))
