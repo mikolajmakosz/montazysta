@@ -374,6 +374,38 @@ def powiadom_o_koncu(z):
         z.pisz(f"  (powiadomienie iMessage nie poszło: {blad[:200]})")
 
 
+# 3.11 (JESUS) poprawki padły w połowie: „API Error: The socket connection was closed unexpectedly”.
+# Taki błąd sieci nie jest winą zadania, więc ta sama rozmowa Claude'a wznawia się sama po przerwie.
+BLAD_SIECI = re.compile(r"API Error.*(socket|connection|ECONNRESET|overloaded|\b5\d\d\b|timed? ?out|fetch failed|network)"
+                        r"|Request timed out|Connection error", re.I)
+PRZERWY_PONOWIEN = (30, 90, 180)
+KONTYNUUJ = ("Połączenie z API zerwało się w trakcie Twojej pracy (błąd sieci, nie Twój). Kontynuuj dokładnie od "
+             "miejsca przerwania: sprawdź, co już jest zrobione w projekcie, i dokończ zadanie z poprzedniego "
+             "polecenia. Nie zaczynaj od nowa i nie powtarzaj gotowych kroków.")
+
+
+def z_ponowieniem(z, uruchom, sesja):
+    """uruchom(wznow) odpala Claude'a (wznow = id sesji albo None) i zwraca tekst błędu albo None.
+    sesja() daje id rozmowy. Przy błędzie sieci czeka i wznawia tę samą rozmowę, najwyżej 3 razy."""
+    wznow = None
+    for przerwa in (*PRZERWY_PONOWIEN, None):
+        try:
+            blad = uruchom(wznow)
+        except RuntimeError as e:
+            blad = str(e)
+        if not blad:
+            return
+        siec = BLAD_SIECI.search(blad) or BLAD_SIECI.search(z.podsumowanie or "")
+        if przerwa is None or not siec or not sesja() or z.status == "zatrzymane" or blad == "zatrzymane":
+            raise RuntimeError(blad)
+        z.pisz(f"⚠ Zerwane połączenie z API. Za {przerwa} s wznawiam tę samą rozmowę Claude'a od miejsca przerwania…")
+        for _ in range(przerwa):
+            if z.status == "zatrzymane":
+                raise RuntimeError("zatrzymane")
+            time.sleep(1)
+        wznow = sesja()
+
+
 def proces(z, polecenie, cwd=None, env=None, linia_cb=None):
     """Uruchamia proces i przepisuje jego wyjście do logu zadania."""
     z.pisz("$ " + " ".join([os.path.basename(polecenie[0])] + [str(c) for c in polecenie[1:]])[:300])
@@ -908,6 +940,15 @@ def opis_narzedzia(blok):
     return f"▸ {blok.get('name')}"
 
 
+def wersja_strony():
+    """Odcisk kodu strony: karta przeglądarki pamięta go z chwili otwarcia."""
+    h = hashlib.sha1()
+    for n in ("app.js", "index.html"):
+        with open(os.path.join(WEB, n), "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:12]
+
+
 def odcisk_instrukcji():
     with open(os.path.join(APP, "INSTRUKCJA_DLA_CLAUDE.md"), "rb") as f:
         return hashlib.sha1(f.read()).hexdigest()[:12]
@@ -1009,7 +1050,7 @@ def generuj(folder, tryb, uwagi):
                 except json.JSONDecodeError:
                     z.pisz(l)
                     return
-                if d.get("session_id") and not sesja["id"]:
+                if d.get("session_id") and d["session_id"] != sesja["id"]:   # po wznowieniu: najnowsza rozmowa
                     sesja["id"] = d["session_id"]
                     zmien(folder, lambda pr: pr.update(claude_sesja=d["session_id"]))
                 if d.get("type") == "assistant":
@@ -1025,9 +1066,13 @@ def generuj(folder, tryb, uwagi):
                         z.pisz(f"  ⚠ odrzucone (poza listą uprawnień): {opis_narzedzia({'name': odm.get('tool_name'), 'input': odm.get('tool_input', {})})}")
                     if d.get("is_error"):
                         sesja["blad"] = d.get("result") or "Claude zakończył się błędem"
-            proces(z, polecenie, cwd=folder, env=env_subskrypcji(), linia_cb=linia)
-        if sesja["blad"]:
-            raise RuntimeError(sesja["blad"])
+            def uruchom(po_bledzie):
+                sesja["blad"] = z.podsumowanie = None
+                reszta = polecenie[3:-2] if "--resume" in polecenie[-2:] else polecenie[3:]
+                cmd = [polecenie[0], "-p", KONTYNUUJ, *reszta, "--resume", po_bledzie] if po_bledzie else polecenie
+                proces(z, cmd, cwd=folder, env=env_subskrypcji(), linia_cb=linia)
+                return sesja["blad"]
+            z_ponowieniem(z, uruchom, lambda: sesja["id"])
         # twarde zasady zdjęć (kontrola_przebitek.py): inne zdjęcia w każdej przebitce, całe wycinanki,
         # sama animacja obserwowania, nic z miniaturki. Błędy wracają do Claude'a (ta sama rozmowa), max 2 razy.
         podsumowanie = z.podsumowanie
@@ -1204,7 +1249,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
             d = json.loads(l)
         except json.JSONDecodeError:
             return z.pisz(l)
-        if d.get("session_id") and not wynik["sesja"]:
+        if d.get("session_id") and d["session_id"] != wynik["sesja"]:
             wynik["sesja"] = d["session_id"]
         if d.get("type") == "assistant":
             for b in d.get("message", {}).get("content", []):
@@ -1218,18 +1263,20 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
             z.podsumowanie = d.get("result")
             if d.get("is_error"):
                 wynik["blad"] = d.get("result") or "Claude zakończył się błędem"
-    polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
-                 "--model", ustawienia().get("model", "opus"),
-                 "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
-    if effort:
-        polecenie += ["--effort", effort]
-    for k in katalogi:
-        polecenie += ["--add-dir", k]
-    if wznow:
-        polecenie += ["--resume", wznow]
-    proces(z, polecenie, cwd=cwd, env=env_subskrypcji(), linia_cb=linia)
-    if wynik["blad"]:
-        raise RuntimeError(wynik["blad"])
+    def uruchom(po_bledzie):
+        wynik["blad"] = z.podsumowanie = None
+        polecenie = [claude, "-p", KONTYNUUJ if po_bledzie else tekst, "--output-format", "stream-json", "--verbose",
+                     *ZAKAZANE, "--model", ustawienia().get("model", "opus"),
+                     "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
+        if effort:
+            polecenie += ["--effort", effort]
+        for k in katalogi:
+            polecenie += ["--add-dir", k]
+        if po_bledzie or wznow:
+            polecenie += ["--resume", po_bledzie or wznow]
+        proces(z, polecenie, cwd=cwd, env=env_subskrypcji(), linia_cb=linia)
+        return wynik["blad"]
+    z_ponowieniem(z, uruchom, lambda: wynik["sesja"] or wznow)
     return wynik["sesja"]
 
 
@@ -2095,7 +2142,7 @@ class Obsluga(BaseHTTPRequestHandler):
                 ostatnie = [{"folder": f, "nazwa": (wczytaj(f) or {}).get("nazwa", os.path.basename(f))}
                             for f in ust["ostatnie"] if os.path.exists(sciezka_projektu(f))]
                 return self.json({"ustawienia": ust, "ostatnie": ostatnie, "presety": lista_presetow(),
-                                  "animations": ANIM})
+                                  "animations": ANIM, "wersja_strony": wersja_strony()})
             if u.path == "/api/projekt":
                 p = projekt_dla_przegladarki(q["folder"])
                 return self.json(p) if p else self.blad("nie ma projektu w tym folderze", 404)
@@ -2187,6 +2234,11 @@ class Obsluga(BaseHTTPRequestHandler):
         return {"folder": folder}
 
     def api_projekt_zapisz(self, d):
+        # karta otwarta przed aktualizacją aplikacji nie zna nowych pól (3.11: zgubiła „scena”) i nadpisałaby
+        # nimi nowsze dane z serwera, więc zapis przyjmujemy tylko z karty z obecną wersją strony
+        if d.get("wersja") != wersja_strony():
+            raise RuntimeError("Aplikacja ma nową wersję. Odśwież stronę (Cmd+R), a potem powtórz zmianę. "
+                               "Ta karta nic nie zapisała, żeby nie nadpisać nowszych danych.")
         nowe = d["projekt"]
         for s in nowe.get("segmenty", []):
             if s.get("typ") not in TYPY:

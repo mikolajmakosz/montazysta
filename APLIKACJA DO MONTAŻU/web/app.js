@@ -24,11 +24,14 @@ const st = {
 
 // ---------------------------------------------------------------- narzędzia
 
+// kod tej karty z chwili otwarcia: zapis ze starej karty (sprzed aktualizacji aplikacji) serwer odrzuca
+let wersjaStrony = null;
 async function api(sciezka, dane) {
   const r = await fetch(sciezka, dane === undefined ? {} :
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dane) });
   const j = await r.json().catch(() => ({ blad: `HTTP ${r.status}` }));
   if (!r.ok || j.blad) throw new Error(j.blad || `HTTP ${r.status}`);
+  if (sciezka === "/api/stan") wersjaStrony ||= j.wersja_strony;
   return j;
 }
 
@@ -278,7 +281,7 @@ function zapisz() {
   clearTimeout(zapisTimer);
   zapisTimer = setTimeout(proba(async () => {
     const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
-    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy } });
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy }, wersja: wersjaStrony });
   }), 500);
 }
 
@@ -490,7 +493,7 @@ function renderMaterialy() {
 
 async function zapiszFolderyMaterialow(lista) {
   st.p.foldery_materialow = lista;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { foldery_materialow: lista } });
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { foldery_materialow: lista }, wersja: wersjaStrony });
   await wczytajMaterialy();
 }
 
@@ -1149,7 +1152,7 @@ $("#aktualizuj").addEventListener("click", proba(async () => {
 async function uruchomGenerowanie(tryb, uwagi = "") {
   clearTimeout(zapisTimer);
   const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy } });
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy }, wersja: wersjaStrony });
   await api("/api/generuj", { folder: st.folder, tryb, uwagi });
   przelaczPanel("generowanie");
   odpytuj();

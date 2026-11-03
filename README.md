@@ -85,4 +85,4 @@ Każda zmiana w aplikacji trafia od razu do tego repozytorium. Żeby mieć najno
 git pull
 ```
 
-Serwer sam uruchamia się od nowa po zmianie `serwer.py`. Zmiany w interfejsie widać po odświeżeniu strony.
+Serwer sam uruchamia się od nowa po zmianie `serwer.py`. Zmiany w interfejsie widać po odświeżeniu strony. Karta otwarta przed aktualizacją nic nie zapisze (komunikat „Odśwież stronę”), żeby nie nadpisać nowszych danych starą wersją.

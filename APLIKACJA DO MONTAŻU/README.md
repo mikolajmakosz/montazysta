@@ -93,6 +93,10 @@ do sekcji „Czego uczę się z poprawek” w `ZASADY-SCENARIUSZE-MIKOLAJ.md`. T
 zatwierdzeniu, jeśli zmieniałeś tekst ręcznie. Każdy nowy scenariusz zaczyna się od przeczytania
 tego pliku. W oknie scenariusza widać „✓ Poprawka zapisana w zasadach scenariuszy”.
 
+**Zerwane połączenie z API** („socket connection was closed”, przeciążenie, błąd 5xx): aplikacja
+sama czeka 30 s, 90 s, 180 s i wznawia tę samą rozmowę Claude'a od miejsca przerwania. W logu widać
+„⚠ Zerwane połączenie z API…”. Dopiero po trzech nieudanych próbach zadanie kończy się błędem.
+
 ## Co gdzie leży
 
 | Ścieżka | Co |
