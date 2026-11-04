@@ -2071,6 +2071,29 @@ def wytnij_pauzy(z, folder):
     return len(ciecia)
 
 
+def koniec_mowy(plik, t, do_max=0.8):
+    """Gdzie naprawdę cichnie mowa po czasie t (czas pliku). 4.11 (FOCUS, „what a fantastic student”):
+    transkrypcja przesunęła słowa, „student” brzmiał w 3,6–4,1 s, a wg czasów słów zdanie kończyło się
+    na 3,6 s, więc cięcie wypadło w środku słowa. Jeśli w t jest jeszcze mowa, zwraca chwilę, w której
+    głośność spada do ciszy (próg jak w cisza_miedzy) i trzyma się 120 ms, plus 0,08 s; inaczej t."""
+    import numpy as np
+    t0 = max(t - 1.5, 0)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t0:.3f}", "-t", f"{t - t0 + do_max:.3f}", "-i", plik,
+                        "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True)
+    x = np.frombuffer(r.stdout, np.int16).astype(np.float64)
+    okno = 160
+    if len(x) < okno * 20:
+        return t
+    db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // okno * okno].reshape(-1, okno) ** 2, axis=1)) + 1e-9)
+    prog = max(np.percentile(db, 10) + 8, np.percentile(db, 95) - 28)
+    # cisza = co najmniej 120 ms pod progiem; krótsze dołki to zwarcie przed spółgłoską („s|tudent”)
+    i0 = int((t - t0) / 0.01)
+    for i in range(i0, len(db) - 12):
+        if (db[i:i + 12] < prog).all():
+            return t if i <= i0 + 1 else round(t0 + i * 0.01 + 0.08, 3)
+    return round(t + do_max, 3)
+
+
 def dopelnij_konce(z, folder):
     """Ujęcie kończy się co najmniej KONIEC_ZAPAS po swoim ostatnim słowie (4.11, FOCUS: 63 ze 147 ujęć
     kończyło się mniej niż 0,06 s po słowie, część nawet przed jego końcem). Wydłużamy tylko koniec, nigdy
@@ -2121,6 +2144,9 @@ def dopelnij_konce(z, folder):
                 continue
             prz = s.get("przesuniecie", 0)
             cel = w["e"] + KONIEC_ZAPAS
+            plik = os.path.normpath(os.path.join(os.path.dirname(sciezka), s.get("zrodlo", plan.get("zrodlo", ""))))
+            if os.path.exists(plik):   # mowa słychać dłużej niż wg transkrypcji → do końca dźwięku
+                cel = max(cel, koniec_mowy(plik, s["do"] - prz) + prz)
             nast = [x["s"] + prz for x in k["slowa"] if x["s"] + prz > w["e"] + 0.01]
             if nast:
                 cel = min(cel, min(nast) - 0.06)
