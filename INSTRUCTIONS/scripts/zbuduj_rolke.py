@@ -78,6 +78,13 @@ class Os:
                 return round(w + min(max(t, od), do) - od, 3)
         return None
 
+    def koniec_segmentu(self, t, luz=0.05):
+        """Czas filmu, w którym kończy się segment z czasem źródła t (None, gdy t poza segmentami)."""
+        for od, do, w in self.seg:
+            if od - luz <= t <= do + luz:
+                return round(w + do - od, 3)
+        return None
+
     def na_ciecie(self, t, max_s=1.5):
         """Czas z wyciętej przerwy (do max_s od cięcia) → miejsce cięcia w filmie, inaczej None.
         Aplikacja wycina pauzy także pod animacjami (3.11), więc znacznik {{t:…}} może w nią wpaść."""
@@ -503,17 +510,23 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
                 wid = f"w{i + 1}_{li + 1}_{si + 1}"
                 spany.append(f'<span id="{wid}" class="slowo{kl}" data-t="{esc(s[0].upper())}">{esc(s[0].upper())}</span>')
                 slowa_js.append((wid, max(t - n["wyprzedzenie_slowa_s"], 0)))
+                ostatnie_zrodlo = s[1]
             linie_html.append(f'<div class="linia" style="font-size:{px:.1f}px">{" ".join(spany)}</div>')
         if not slowa_js:
             continue
         poz = (f' style="top:{opcje["srodek_y_px"] - font_px * n["interlinia"] / 2:.0f}px"'
                if "srodek_y_px" in opcje else "")
         html.append(f'    <div id="f{i + 1}" class="fraza"{poz}>\n      ' + "\n      ".join(linie_html) + "\n    </div>")
-        dane.append([f"f{i + 1}", slowa_js[0][1], slowa_js])
+        dane.append([f"f{i + 1}", slowa_js[0][1], slowa_js, os_czasu.koniec_segmentu(ostatnie_zrodlo)])
 
     js = []
-    for k, (fid, on, slowa) in enumerate(dane):
+    for k, (fid, on, slowa, koniec_seg) in enumerate(dane):
         off = dane[k + 1][1] if k + 1 < len(dane) else None
+        # 4.11 (FOCUS): po frazie szły ujęcia bez mowy (uczeń ogląda mecz) i „SCREENS BLOCKED AS WELL”
+        # wisiało nad nimi 5 s, do następnej frazy. Fraza znika najpóźniej 0,4 s po końcu ujęcia
+        # z jej ostatnim słowem; przy zwykłym cięciu między zdaniami następna fraza i tak przychodzi wcześniej.
+        if koniec_seg is not None and off is not None:
+            off = min(off, max(koniec_seg + 0.4, on + 0.5))
         js.append(f'    tl.set("#{fid}", {{ opacity: 1 }}, {on:.3f});')
         if off is not None:
             js.append(f'    tl.set("#{fid}", {{ opacity: 0 }}, {off:.3f});')
