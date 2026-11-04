@@ -2075,7 +2075,7 @@ def koniec_mowy(plik, t, do_max=0.8):
     """Gdzie naprawdę cichnie mowa po czasie t (czas pliku). 4.11 (FOCUS, „what a fantastic student”):
     transkrypcja przesunęła słowa, „student” brzmiał w 3,6–4,1 s, a wg czasów słów zdanie kończyło się
     na 3,6 s, więc cięcie wypadło w środku słowa. Jeśli w t jest jeszcze mowa, zwraca chwilę, w której
-    głośność spada do ciszy (próg jak w cisza_miedzy) i trzyma się 120 ms, plus 0,08 s; inaczej t."""
+    głośność spada do ciszy (próg jak w cisza_miedzy) na 200 ms, plus 0,12 s."""
     import numpy as np
     t0 = max(t - 1.5, 0)
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t0:.3f}", "-t", f"{t - t0 + do_max:.3f}", "-i", plik,
@@ -2086,11 +2086,15 @@ def koniec_mowy(plik, t, do_max=0.8):
         return t
     db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // okno * okno].reshape(-1, okno) ** 2, axis=1)) + 1e-9)
     prog = max(np.percentile(db, 10) + 8, np.percentile(db, 95) - 28)
-    # cisza = co najmniej 120 ms pod progiem; krótsze dołki to zwarcie przed spółgłoską („s|tudent”)
+    # cisza = co najmniej 200 ms pod progiem; krótsze dołki to zwarcie przed spółgłoską („s|tudent”).
+    # Koniec = początek PIERWSZEJ takiej ciszy + 0,12 s: dalej może być już cudzy głos (4.11 FOCUS:
+    # po „access to my screen again” krzyk w tle, a sprawdzanie od starego końca ujęcia wciągnęło go).
+    # 200 ms, bo ciche „s” razem ze zwarciem przed „t” trwało w „student” 170 ms
+    # szukamy od 0,15 s przed końcem słowa: cisza po „again” zaczęła się wcześniej, niż mówi transkrypcja
     i0 = int((t - t0) / 0.01)
-    for i in range(i0, len(db) - 12):
-        if (db[i:i + 12] < prog).all():
-            return t if i <= i0 + 1 else round(t0 + i * 0.01 + 0.08, 3)
+    for i in range(max(i0 - 15, 0), len(db) - 20):
+        if (db[i:i + 20] < prog).all():
+            return round(t + 0.08, 3) if i <= i0 + 1 else round(t0 + i * 0.01 + 0.12, 3)
     return round(t + do_max, 3)
 
 
@@ -2145,8 +2149,10 @@ def dopelnij_konce(z, folder):
             prz = s.get("przesuniecie", 0)
             cel = w["e"] + KONIEC_ZAPAS
             plik = os.path.normpath(os.path.join(os.path.dirname(sciezka), s.get("zrodlo", plan.get("zrodlo", ""))))
-            if os.path.exists(plik):   # mowa słychać dłużej niż wg transkrypcji → do końca dźwięku
-                cel = max(cel, koniec_mowy(plik, s["do"] - prz) + prz)
+            if os.path.exists(plik):
+                # koniec z dźwięku, liczony od końca ostatniego słowa: zdanie wybrzmiewa do pierwszej ciszy
+                # (też gdy transkrypcja przesunęła słowa), ale nic po niej nie wchodzi
+                cel = max(w["e"] + 0.04, koniec_mowy(plik, w["e"] - prz) + prz)
             nast = [x["s"] + prz for x in k["slowa"] if x["s"] + prz > w["e"] + 0.01]
             if nast:
                 cel = min(cel, min(nast) - 0.06)
