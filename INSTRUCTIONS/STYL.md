@@ -25,9 +25,9 @@ wielkość ręcznie, więc w starszych filmach rozstaw linii bywa 95–117 px). 
 | Biel | `#FFFFFF` | |
 | Fiolet | `#FE90FF` | „NADZIEJĘ" na ciemnym tle; na jasnym wychodzi `#FFA0FA` (kompresja) |
 | Zielony | **brak** | Mikołaj: zielony to zupełnie inny napis (np. „KOD: MIKOŁAJ5" u góry); klasa `zielony` jest fioletowa |
-| Obrys | ciemnoszary `#303030`, ~10 px, **zaokrąglony** | przekrój od litery na białej koszulce: 62 przez 18 px w 4K, potem miękko; na jeansie 45 → kolor ≈ #2C2C2C, krycie ~0,9 |
-| Cień | `0 0 14px rgba(0,0,0,.35)` za obrysem | lekkie przyciemnienie 20–34 px od litery w 4K |
-| Wejście słowa | samo rozjaśnienie **0,1 s** (6 klatek), bez ruchu i skali | „ZGADŁ" 9,62–9,72 s klatka po klatce (`wzor_wejscie_slowa_60kl.jpg`) |
+| Obrys | ciemnoszary `#282828`, 9,5 px, zaokrąglony, krawędź rozmyta 1 px, **pod** poświatą | pasma jasności co 4–8 px od litery na ciemnym jeansie (`MAM NADZIEJĘ`) i na białej koszulce (`TEGO PIŁKARSKIEGO`); model dopasowany symulacją, błąd ~6/255 |
+| Poświata | w kolorze słowa (biała/różowa), rozmyte litery `0 0 8px` + `0 0 30px`, **nad** obrysem, pod literami; stale krycie 0,15 | na ciemnym tle słowa lekko świecą (+27 jasności 3–7 px od litery, +10 przy 11–15 px) |
+| Wejście słowa | ~0,2 s: krycie 0→1 w 0,08 s; skala 100→**108%** w 0,07 s i z powrotem w 0,1 s; poświata rozbłyska do 0,8 w 0,1 s i gaśnie do 0,15 w 0,11 s; obrys dochodzi od 0,06 s przez 0,14 s | „NADZIEJĘ” (0,15–0,35 s) i „NUMEREM” klatka po klatce w 60 kl/s; render kalibracyjny na tym samym tle: rozbłysk ±10–20 jasności w każdej klatce |
 | Wyjście frazy | twarde, gdy pada pierwsze słowo następnej | |
 | Interpunkcja | bez przecinków i kropek, zostają `?` i `!` (generator sam usuwa `,.;:…`) | „BOXA?”, „DOWALONE!”, ale „TY STARY A JAKBYM” bez przecinka |
 
