@@ -112,6 +112,13 @@ mecz zamiast lekcji) zostało nagrane po coś: wstaw je tam, gdzie mowa się do 
 własnym dźwiękiem ściszonym albo bez, i napisz w raporcie, gdzie poszło. (4.11, FOCUS: trzy ujęcia
 Thomasa oglądającego Bundesligę wypadły, a reakcja „Thomas is not such a good student” zawisła bez obrazu.)
 
+**Zmiana na ekranie musi być widoczna.** Gdy klip pokazuje, jak coś się przełącza (mecz → blokada Focus,
+blokada → Excel, wiadomość → strona po kliknięciu linku), ujęcie zaczyna się PRZED tą zmianą, także jeśli
+mowa rusza później. Obejrzyj arkusz klatek klipu (początek!) i dobierz start tak, żeby widz zobaczył
+przełączenie. Urwany start mowy („No.”) wytnij osobno, a obraz przed nim zostaw. Ujęć bez mowy tej samej
+czynności (ten sam mecz z trzech stron) daj **jedno**, najlepsze. (4.11, FOCUS: obie zmiany ekranu
+wypadły, bo ujęcia startowały od pierwszego słowa; poszły 3 klipy z meczem zamiast jednego.)
+
 **Końcówki: daj zdaniu wybrzmieć.** Ujęcie kończ 0,12–0,20 s po końcu ostatniego słowa (po spadku
 obwiedni, nie w nim), nigdy na samym końcu słowa z transkrypcji: ciche końcówki (s, t, wydech) giną
 pierwsze, zwłaszcza po angielsku. Aplikacja dociąga końce do 0,15 s przed renderem, ale zaczynaj dobrze

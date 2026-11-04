@@ -793,3 +793,12 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
   zdejmuje wymóg twarzy, a kontrola odrzuca portrety w takiej scenie.
 - **Szablon telewizora** stylował korzeń klasą `.k-root`; HyperFrames check to odrzucał i podgląd się nie
   renderował (został stary plik). Korzeń szablonu zawsze `#root`.
+
+## 79. FOCUS 4.11 (poprawki): widoczne przełączenia, jeden klip z meczem, koniec w dźwięku
+
+- Ujęcia startowały od pierwszego słowa, więc nie było widać, jak mecz zmienia się w blokadę Focus ani
+  jak blokada zmienia się w Excela. Zmiana na ekranie ma być w kadrze (INSTRUKCJA, „Zmiana na ekranie”).
+- Trzy ujęcia tego samego meczu → ma być jedno. Z dwóch wejść na stronę (landing page wprost i przez
+  link z maila) zostaje to, o którym mówi narracja: link z maila.
+- „What a fantastic student”: transkrypcja przesunęła słowa, ujęcie ucinało „student”. Teraz
+  `koniec_mowy` przedłuża ujęcie, dopóki w dźwięku słychać mowę.
