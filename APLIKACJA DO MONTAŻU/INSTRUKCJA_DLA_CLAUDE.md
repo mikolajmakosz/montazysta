@@ -48,7 +48,7 @@ klucz `przesuniecie` w segmencie planu).
 | `division` | Segment planu z `"uklad": "division"`: nagranie w dolnej połowie, u góry animacja (przebitka z `"z": 2` i `clip-path: inset(0 0 50% 0)`). Napisy ze środkiem na szwie (`{"srodek_y_px": 960}` jako pierwszy element frazy w silniku `frazy`), czytelne na obu połówkach |
 | `broll` | Przebitka na cały kadr (`"z": 4`), głos leci pod spodem. **Na B-rollu nigdy nie widać Mikołaja**: także bez stylu animacji budujesz pełnoekranową animację ze zdjęć (sekcja 4), a nie zostawiasz nagrania „na później”. Napisy: zobacz „Pozycja napisów” niżej (w stylu `division` zostają, na środku kadru). W innych stylach słowa spod przebitki są w samej animacji, więc ich frazę usuń z napisów (SKILL.md §5b) |
 | `wytnij` | Nie wchodzi do filmu. Cięcie na granicy fragmentu mowy (nigdy w środku słowa) |
-| `wytnij` z `"auto": true` | Aplikacja oznaczyła to sama zaraz po transkrypcji: wcześniejsze podejścia do tego samego zdania i zająknięcia (zostaje ostatnie podejście, jak montuje Mikołaj). Traktuj jak zwykłe „Wytnij”. Jeśli przez to w filmie zostaje urwane zdanie, napisz o tym w raporcie |
+| `wytnij` z `"auto": true` | Aplikacja oznaczyła to sama zaraz po transkrypcji: wcześniejsze podejścia do tego samego zdania i zająknięcia (zostaje ostatnie podejście, jak montuje Mikołaj), a przy `id` `autoklip…` cały klip, którego kwestia wraca w późniejszym nagraniu. Traktuj jak zwykłe „Wytnij”. Jeśli przez to w filmie zostaje urwane zdanie, napisz o tym w raporcie |
 
 Pauzy dłuższe niż ~0,35 s wycinaj jak w SKILL.md §3, także w niezaznaczonym tekście.
 Format zawsze 1080×1920.
@@ -90,6 +90,33 @@ sam wyśrodkuje postać i wypełni nią wolne miejsce.
 ujęciu Division i stawia ją na środku dolnej połówki (Mikołaj: twarz w centrum, górę można
 uciąć). W logu budowy widać `segment N (Division): … zrodlo_y0 = …`. Ręczny kadr tylko na
 prośbę Mikołaja, z `"kadr_twarzy": false` w segmencie.
+
+**Powtórki: zawsze ostatni take (zasada Mikołaja, bez wyjątków).** Gdy ta sama kwestia jest nagrana kilka
+razy, w filmie zostaje **tylko ostatnie podejście**, czyli nagrane najpóźniej (wyższy numer pliku, IMG_3407
+po IMG_3401), niezależnie od tego, czy jest w tym samym klipie, w następnym, czy kilka klipów dalej, i od
+tego, gdzie stoi na liście klipów. Wcześniejsze podejścia wycinasz w całości, także gdy wydają Ci się
+lepsze. Porównuj sens, nie tylko słowa: „Okay, so now let's proceed to the student perspective…” i „So
+now let's proceed…” to ta sama kwestia. Nieudane starty („okay, again, again”, „no, once again”, „no it
+doesn't work”, bełkot) wycinasz zawsze. Aplikacja oznacza część takich klipów sama (`wytnij`, `auto`,
+`id` zaczyna się od `autoklip`), ale **nie łapie wszystkiego**: przejdź cały `przebieg` i wytnij każde
+wcześniejsze podejście, które zostało. W raporcie wypisz: kwestia → który klip zostaje, które wypadły.
+(4.11, FOCUS: w filmie zostały po 2–4 wersje tych samych zdań.)
+
+**Nowe nagranie tej samej sceny idzie w jej miejsce, nie na koniec.** Klipy dograne później, żeby lepiej
+pokazać to samo (np. ekran, który zmienia się na żywo), zastępują starą wersję tam, gdzie stała w
+historii. Film opowiada po kolei to, co się dzieje, a nie kolejność nagrywania. (4.11, FOCUS: dograne
+ujęcie blokady ekranu wylądowało na końcu filmu zamiast zaraz po „turn on focus”.)
+
+**Klipy bez mowy to obraz do sceny, nie śmieć.** Ujęcie bez słów (ekran, ktoś coś robi, np. uczeń ogląda
+mecz zamiast lekcji) zostało nagrane po coś: wstaw je tam, gdzie mowa się do niego odnosi, z jego
+własnym dźwiękiem ściszonym albo bez, i napisz w raporcie, gdzie poszło. (4.11, FOCUS: trzy ujęcia
+Thomasa oglądającego Bundesligę wypadły, a reakcja „Thomas is not such a good student” zawisła bez obrazu.)
+
+**Końcówki: daj zdaniu wybrzmieć.** Ujęcie kończ 0,12–0,20 s po końcu ostatniego słowa (po spadku
+obwiedni, nie w nim), nigdy na samym końcu słowa z transkrypcji: ciche końcówki (s, t, wydech) giną
+pierwsze, zwłaszcza po angielsku. Aplikacja dociąga końce do 0,15 s przed renderem, ale zaczynaj dobrze
+sam. Między zdaniami dalej bez „zamuły”: pauza po cięciu ok. 0,15–0,25 s. (4.11, FOCUS: 63 ze 147 ujęć
+kończyło się mniej niż 0,06 s po słowie.)
 
 **Opis montażu: Mikołaj opisuje cały film słowami.** Gdy `opis_montazu` nie jest pusty, to jest
 główne polecenie tej tury (dostajesz go też wprost w poleceniu). Zamiast zaznaczać fragment po

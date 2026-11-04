@@ -149,7 +149,8 @@ def ffprobe_dlugosc(sciezka):
 # --------------------------------------------------------------------------
 # Pola, które zmienia przeglądarka (reszta należy do serwera i zadań w tle,
 # więc zapis z przeglądarki ich nie nadpisze).
-POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy")
+POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy",
+           "do_wyciecia")
 
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {
@@ -470,6 +471,7 @@ def przygotuj_klip(folder, klip_id):
                            "--wynik", os.path.join(folder, mapa)])
                 ustaw(mapa=mapa, stan="gotowe")
             auto_wytnij(folder, klip_id, z)
+            auto_wytnij_klipy(folder, z)
         except Exception:
             ustaw(stan="blad")
             raise
@@ -497,6 +499,40 @@ def auto_wytnij(folder, klip_id, z=None):
     n = zmien(folder, f)
     if z and n:
         z.pisz(f"✂ automatycznie oznaczone do wycięcia: {n} (wcześniejsze podejścia i zająknięcia)")
+
+
+def auto_wytnij_klipy(folder, z=None):
+    """Gdy wszystkie klipy mają transkrypcję: klip, który jest wcześniejszym podejściem do późniejszego
+    nagrania, cały → „Wytnij” (autociecie.powtorzone_klipy, 4.11 FOCUS). Ostatni take = nagrany najpóźniej,
+    czyli wyższy numer pliku, niezależnie od kolejności klipów w filmie. Klipy z zaznaczeniami Mikołaja
+    zostają nietknięte."""
+    def f(p):
+        if not p["klipy"] or any(k.get("stan") != "gotowe" for k in p["klipy"]):
+            return []
+        zaznaczone = {sg.get("klip") for sg in p["segmenty"] if not sg.get("auto")}
+        juz = set(p.get("auto_klipy", []))   # raz oznaczony klip: gdy Mikołaj zdejmie „Wytnij”, nie wraca
+        kolejne = sorted(p["klipy"], key=lambda k: [int(c) if c.isdigit() else c.lower()
+                                                     for c in re.split(r"(\d+)", k["plik"])])
+        slowa = {k["id"]: slowa_klipu(folder, k) for k in kolejne}
+        d = p.get("domyslne", {})
+        nowe = []
+        for kid in autociecie.powtorzone_klipy([(k["id"], slowa[k["id"]]) for k in kolejne]):
+            sl = slowa[kid]
+            if kid in zaznaczone or not sl or kid in juz:
+                continue
+            p.setdefault("auto_klipy", []).append(kid)
+            p["segmenty"] = [sg for sg in p["segmenty"] if sg.get("klip") != kid]   # zamiast cięć w środku klipu
+            p["segmenty"].append({"id": f"autoklip{kid}", "klip": kid, "w0": 0, "w1": len(sl) - 1, "typ": "wytnij",
+                                  "auto": True, "notatka": "wcześniejsze podejście, ostatni take jest w późniejszym klipie",
+                                  "preset": None, "grafiki": d.get("grafiki", "moje_i_szukaj"), "png": d.get("png", "png"),
+                                  "referencje": [], "media": [], "od": sl[0]["s"], "do": sl[-1]["e"],
+                                  "tekst": " ".join(w["t"] for w in sl)})
+            nowe.append(next(k["plik"] for k in kolejne if k["id"] == kid))
+        return nowe
+    nowe = zmien(folder, f)
+    if z and nowe:
+        z.pisz(f"✂ całe klipy oznaczone do wycięcia (wcześniejsze podejścia): {', '.join(nowe)}")
+    return nowe
 
 
 def pliki_klipow(folder):
@@ -952,6 +988,7 @@ def render_podgladu(z, folder):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
     glosnosc_do_planu(folder, plan)
+    dopelnij_konce(z, folder)
     wytnij_pauzy(z, folder)
     przebitki = os.path.join(hf, "przebitki")
     zrodla = [plan] + ([os.path.join(przebitki, f) for f in os.listdir(przebitki)] if os.path.isdir(przebitki) else [])
@@ -1040,7 +1077,8 @@ def generuj(folder, tryb, uwagi):
     instrukcja = odcisk_instrukcji()   # wersja zasad, którą dostał Claude w tej turze
     if tryb == "podglad":
         tekst = (f"Przeczytaj {os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i wykonaj ją dla zlecenia "
-                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{nakaz_szablonow}")
+                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{nakaz_szablonow}"
+                 + (f"\n\nUwagi Mikołaja:\n{uwagi}" if uwagi.strip() else ""))
     else:
         # W trybie poprawek Claude pamięta instrukcję z poprzedniej tury i jej nie czytał drugi raz,
         # więc nowe zasady Mikołaja (pozycja napisów, „ja” bez zdjęć) nie wchodziły do filmu.
@@ -1951,7 +1989,12 @@ def wytnij_z_planu(plan, x, y, przez_przebitki=False):
 # i zostawia ~0,07 s (pamięć: „zamuła” to cisza między kwestiami).
 PAUZA_MAX = 0.30      # tyle ciszy w DŹWIĘKU (transkrypcja zaniża przerwy: końce słów są za późno)
 PRZERWA_SLOW = 0.15   # przerwa między słowami, od której mierzymy dźwięk
-ZOSTAW_PO, ZOSTAW_PRZED = 0.04, 0.03
+# 4.11 (FOCUS, po angielsku): „bardzo często ucinałeś końcówki”. Ciche końcówki słów (s, t, wydech) liczyły się
+# jako cisza i cięcie wypadało 0,04 s po nich. Teraz zostaje 0,10 s po dźwięku i nigdy mniej niż 0,08 s
+# po końcu słowa z transkrypcji, czyli razem ~0,15 s pauzy zamiast ~0,07 s.
+ZOSTAW_PO, ZOSTAW_PRZED = 0.10, 0.05
+PO_SLOWIE = 0.08
+KONIEC_ZAPAS = 0.15   # tyle po ostatnim słowie ujęcia, zanim przyjdzie cięcie (dopelnij_konce)
 
 
 def cisza_miedzy(plik, a, b):
@@ -2010,7 +2053,8 @@ def wytnij_pauzy(z, folder):
             c = cisza_miedzy(plik, w1["e"] - prz, w2["s"] - prz)
             if not c:
                 continue
-            x, y = round(c[0] + prz + ZOSTAW_PO, 3), round(c[1] + prz - ZOSTAW_PRZED, 3)
+            x = round(max(c[0] + prz + ZOSTAW_PO, w1["e"] + PO_SLOWIE), 3)
+            y = round(c[1] + prz - ZOSTAW_PRZED, 3)
             if c[1] - c[0] > PAUZA_MAX and y - x >= 0.1:
                 ciecia.append((x, y, w1["t"], w2["t"], w2["s"] - w1["e"]))
         if not ciecia:
@@ -2021,6 +2065,50 @@ def wytnij_pauzy(z, folder):
     for x, y, a, b, d in ciecia:
         z.pisz(f"  ✂ pauza {d:.2f} s między „{a}” a „{b}”: wycięte {y - x:.2f} s")
     return len(ciecia)
+
+
+def dopelnij_konce(z, folder):
+    """Ujęcie kończy się co najmniej KONIEC_ZAPAS po swoim ostatnim słowie (4.11, FOCUS: 63 ze 147 ujęć
+    kończyło się mniej niż 0,06 s po słowie, część nawet przed jego końcem). Wydłużamy tylko koniec, nigdy
+    do następnego słowa tego klipu i nigdy na następne ujęcie planu."""
+    with blokady[folder]:
+        p = wczytaj(folder)
+        for k in p["klipy"]:
+            k["slowa"] = slowa_klipu(folder, k)
+        montaz = montaz_projektu(folder, p)
+        sciezka = sciezka_planu(folder)
+        plan = czytaj_json(sciezka)
+        if not montaz or not plan:
+            return 0
+        seg = sorted(plan["segmenty"], key=lambda s: s["od"])
+        po_pliku = {os.path.basename(k["plik"]): k for k in p["klipy"]}
+        ostatnie = {}
+        for w in montaz["slowa"]:
+            ostatnie[w["n"]] = w
+        n_zmian, dodane = 0, 0.0
+        for n, s in enumerate(seg):
+            w = ostatnie.get(n)
+            k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
+            if not w or not k:
+                continue
+            prz = s.get("przesuniecie", 0)
+            cel = w["e"] + KONIEC_ZAPAS
+            nast = [x["s"] + prz for x in k["slowa"] if x["s"] + prz > w["e"] + 0.01]
+            if nast:
+                cel = min(cel, min(nast) - 0.06)
+            if k.get("dlugosc"):
+                cel = min(cel, k["dlugosc"] + prz - 0.02)
+            if n + 1 < len(seg):
+                cel = min(cel, seg[n + 1]["od"] - 0.01)
+            if cel > s["do"] + 0.01:
+                dodane += cel - s["do"]
+                s["do"] = round(cel, 3)
+                n_zmian += 1
+        if n_zmian:
+            zapisz_json(sciezka, plan)
+    if n_zmian:
+        z.pisz(f"  ⇥ końcówki zdań: {n_zmian} ujęć dostało zapas po ostatnim słowie (razem +{dodane:.2f} s)")
+    return n_zmian
 
 
 def granice_ciecia(montaz, a, b):
@@ -2069,7 +2157,11 @@ def podglad_po_cieciu(folder):
     uruchom_zadanie(z, praca)
 
 
-def wytnij_recznie(folder, a, b):
+def wytnij_recznie(folder, zakresy, render=True):
+    """Cięcia z gotowego montażu. zakresy = [(klip, ks pierwszego słowa, ks ostatniego słowa)]: czasy słów
+    w klipie się nie zmieniają, więc przekreślenia zebrane w przeglądarce trafiają we właściwe słowa także
+    po innych cięciach. 4.11: Mikołaj przekreśla kilka kwestii i tnie je naraz, jednym renderem
+    (render=False, gdy zaraz po cięciach rusza Claude i on wyrenderuje podgląd)."""
     if trwa(folder, "claude") or trwa(folder, "render"):
         raise RuntimeError("Poczekaj, aż Claude albo render finalny skończy pracę")
     with blokady[folder]:
@@ -2079,28 +2171,45 @@ def wytnij_recznie(folder, a, b):
         montaz = montaz_projektu(folder, p)
         if not montaz:
             raise RuntimeError("Nie ma jeszcze montażu. Najpierw „Generuj podgląd”")
-        a, b = sorted((int(a), int(b)))
-        if a < 0 or b >= len(montaz["slowa"]):
-            raise ValueError("Transkrypcja się zmieniła. Odśwież stronę")
-        x, y = granice_ciecia(montaz, a, b)
+        sl = montaz["slowa"]
+        indeks = {(w["klip"], round(w["ks"], 3)): i for i, w in enumerate(sl)}
+        pary = []
+        for klip, ks_a, ks_b in zakresy:
+            a, b = indeks.get((klip, round(float(ks_a), 3))), indeks.get((klip, round(float(ks_b), 3)))
+            if a is None or b is None:
+                raise ValueError("Transkrypcja się zmieniła. Odśwież stronę")
+            pary.append(tuple(sorted((a, b))))
+        # stykające się kawałki tniemy jako jeden (granica między nimi nie zostawia okruchu ciszy)
+        laczone = []
+        for a, b in sorted(pary):
+            if laczone and a <= laczone[-1][1] + 1:
+                laczone[-1][1] = max(laczone[-1][1], b)
+            else:
+                laczone.append([a, b])
+        if not laczone:
+            raise ValueError("Nic nie jest zaznaczone do wycięcia")
         sciezka = sciezka_planu(folder)
         plan = czytaj_json(sciezka)
         kopia = json.loads(json.dumps(plan))
-        wytnij_z_planu(plan, x, y)
+        granice = [granice_ciecia(montaz, a, b) for a, b in laczone]   # z montażu sprzed cięć
+        for x, y in granice:
+            wytnij_z_planu(plan, x, y)
         katalog = os.path.join(folder, ".montaz", "historia_ciec")
         os.makedirs(katalog, exist_ok=True)
         plik_kopii = os.path.join(katalog, time.strftime("plan_%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:4] + ".json")
         zapisz_json(plik_kopii, kopia)
         zapisz_json(sciezka, plan)
-        sl = montaz["slowa"]
-        wpis = {"klip": sl[a]["klip"], "od": sl[a]["ks"], "do": sl[b]["ks"] + (sl[b]["e"] - sl[b]["s"]),
-                "tekst": " ".join(w["t"] for w in sl[a:b + 1])}
-        p.setdefault("historia_ciec", []).append({"kopia": os.path.relpath(plik_kopii, folder), **wpis})
-        p.setdefault("wyciete_recznie", []).append(wpis)
+        wpisy = [{"klip": sl[a]["klip"], "od": sl[a]["ks"], "do": sl[b]["ks"] + (sl[b]["e"] - sl[b]["s"]),
+                  "tekst": " ".join(w["t"] for w in sl[a:b + 1])} for a, b in laczone]
+        # jedno „Cofnij cięcie” cofa całą paczkę
+        p.setdefault("historia_ciec", []).append({"kopia": os.path.relpath(plik_kopii, folder), **wpisy[0],
+                                                  "wpisy": wpisy})
+        p.setdefault("wyciete_recznie", []).extend(wpisy)
         for k in p["klipy"]:
             k.pop("slowa", None)
         zapisz_json(sciezka_projektu(folder), p)
-    podglad_po_cieciu(folder)
+    if render:
+        podglad_po_cieciu(folder)
     return projekt_dla_przegladarki(folder)["montaz"]
 
 
@@ -2175,10 +2284,11 @@ def cofnij_ciecie(folder):
         zapisz_json(sciezka_planu(folder), czytaj_json(kopia))
         os.remove(kopia)
         wyc = p.get("wyciete_recznie", [])
-        for i in range(len(wyc) - 1, -1, -1):
-            if wyc[i]["tekst"] == wpis["tekst"] and wyc[i]["od"] == wpis["od"]:
-                del wyc[i]
-                break
+        for w in wpis.get("wpisy") or [wpis]:
+            for i in range(len(wyc) - 1, -1, -1):
+                if wyc[i]["tekst"] == w["tekst"] and wyc[i]["od"] == w["od"]:
+                    del wyc[i]
+                    break
         zapisz_json(sciezka_projektu(folder), p)
     podglad_po_cieciu(folder)
     return projekt_dla_przegladarki(folder)["montaz"]
@@ -2517,7 +2627,7 @@ class Obsluga(BaseHTTPRequestHandler):
         return miniaturka(d["folder"], d.get("tytul", ""), bool(d.get("ja", True))).jako_dict()
 
     def api_wytnij(self, d):
-        return {"montaz": wytnij_recznie(d["folder"], d["a"], d["b"])}
+        return {"montaz": wytnij_recznie(d["folder"], d["zakresy"], d.get("render", True))}
 
     def api_popraw_slowo(self, d):
         return popraw_slowo(d["folder"], d["klip"], d["ks"], d.get("tekst", ""))

@@ -282,8 +282,8 @@ function zapisz() {
   renderAktualizuj();
   clearTimeout(zapisTimer);
   zapisTimer = setTimeout(proba(async () => {
-    const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy } = st.p;
-    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy }, wersja: wersjaStrony });
+    const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
   }), 500);
 }
 
@@ -547,8 +547,11 @@ function renderLegenda() {
   $("#tryb-transkrypcji").hidden = !st.p.montaz;
   $$("#tryb-transkrypcji button").forEach((b) => b.classList.toggle("aktywna", b.dataset.tryb === (m ? "montaz" : "surowka")));
   $("#cofnij-ciecie").hidden = !(m && st.p.montaz.cofnij);
+  const n = ileDoWyciecia();
+  $("#do-wyciecia").hidden = !(m && n);
+  $("#wytnij-przekreslone").textContent = `✂ Wytnij przekreślone (${n})`;
   $("#podpowiedz").textContent = m
-    ? `Film po cięciach: ${czas(st.p.montaz.dlugosc)} · zaznacz słowa → typ albo Wytnij · klik w słowo = przewiń podgląd`
+    ? `Film po cięciach: ${czas(st.p.montaz.dlugosc)} · zaznacz słowa → typ albo Wytnij (przekreśla, tniesz potem naraz) · klik w słowo = przewiń podgląd`
     : "Zaznacz tekst myszką · klik w słowo = przewiń wideo";
 }
 $$("#tryb-transkrypcji button").forEach((b) => b.addEventListener("click", () => {
@@ -588,8 +591,8 @@ function renderMontaz(kont) {
     m.slowa.forEach((w, i) => {
       if (w.n !== n) return;
       const s = segmentSlowaMontazu(w);
-      tekst.append(el("span", { class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (wybranyWScenie(s) ? " wybrany" : ""),
-        "data-m": i }, w.t), " ");
+      tekst.append(el("span", { class: "w " + (s ? "typ-" + s.typ : "typ-ja-dom") + (wybranyWScenie(s) ? " wybrany" : "")
+        + (przekreslone().has(kluczSlowa(w)) ? " przekreslone" : ""), "data-m": i }, w.t), " ");
     });
     czesci.push(el("div", { class: "fragment" },
       el("span", { class: "czas", title: "Przewiń podgląd tutaj", onclick: () => przewinMontaz(seg.wy) }, czas(seg.wy)), tekst));
@@ -727,7 +730,7 @@ document.addEventListener("mousedown", (e) => { if (!e.target.closest("#pasek"))
 function ukryjPasek() { $("#pasek").hidden = true; }
 $$("#pasek button").forEach((b) => b.addEventListener("mousedown", (e) => {
   e.preventDefault();
-  if (zaznaczenie?.montaz && b.dataset.typ === "wytnij") wytnijZMontazu(...zaznaczenie.montaz);
+  if (zaznaczenie?.montaz && b.dataset.typ === "wytnij") przekresl(...zaznaczenie.montaz);
   else if (zaznaczenie?.montaz) {
     nadajTyp(zakresyZMontazu(...zaznaczenie.montaz), b.dataset.typ);
     komunikat("Zaznaczone. Ustaw styl po prawej, a potem „Popraw” w panelu Generowanie: animację robi Claude");
@@ -748,9 +751,80 @@ const poCieciu = (r, tekst, wy = 0) => {
   komunikat(tekst);
   odpytuj();
 };
-const wytnijZMontazu = proba(async (a, b) => {
-  const wy = st.p.montaz.slowa[a].wy;
-  poCieciu(await api("/api/wytnij", { folder: st.folder, a, b }), "Wycięte. Podgląd z napisami renderuje się w tle", wy);
+// „Wytnij” w montażu tylko przekreśla (4.11): Mikołaj zbiera kilka kwestii i tnie je naraz, jednym renderem.
+// Słowo poznajemy po klipie i czasie w klipie, bo te nie zmieniają się po innych cięciach.
+const kluczSlowa = (w) => `${w.klip}|${w.ks}`;
+const przekreslone = () => new Set(st.p.do_wyciecia || []);
+// tylko słowa, które są jeszcze w montażu (Claude mógł je w międzyczasie wyciąć)
+function ileDoWyciecia() {
+  if (!st.p.montaz || !st.p.do_wyciecia?.length) return 0;
+  const zbior = przekreslone();
+  return st.p.montaz.slowa.filter((w) => zbior.has(kluczSlowa(w))).length;
+}
+function przekresl(a, b) {
+  const zbior = przekreslone();
+  const klucze = st.p.montaz.slowa.slice(a, b + 1).map(kluczSlowa);
+  const zdejmij = klucze.every((k) => zbior.has(k));   // całe zaznaczenie już przekreślone → zdejmij
+  for (const k of klucze) zdejmij ? zbior.delete(k) : zbior.add(k);
+  st.p.do_wyciecia = [...zbior];
+  zapisz();
+  renderTranskrypcja();
+  komunikat(zdejmij ? "Przekreślenie zdjęte"
+    : "Przekreślone. Wytnie się dopiero po „Wytnij przekreślone” albo „Zaktualizuj film”");
+}
+// przekreślone słowa → ciągłe kawałki (klip, czas pierwszego i ostatniego słowa)
+function zakresyPrzekreslonych() {
+  const zbior = przekreslone(), sl = st.p.montaz?.slowa || [], zakresy = [];
+  sl.forEach((w, i) => {
+    if (!zbior.has(kluczSlowa(w))) return;
+    const ost = zakresy[zakresy.length - 1];
+    if (ost && ost.i === i - 1 && ost.klip === w.klip && sl[i - 1].n === w.n) { ost.ks_b = w.ks; ost.i = i; }
+    else zakresy.push({ klip: w.klip, ks_a: w.ks, ks_b: w.ks, i0: i, i });
+  });
+  return zakresy;
+}
+// render = false, gdy zaraz rusza Claude (on robi podgląd po swojej pracy)
+async function wytnijPrzekreslone(render = true) {
+  const zakresy = zakresyPrzekreslonych();
+  if (!zakresy.length) return false;
+  const wy = st.p.montaz.slowa[zakresy[0].i].wy;
+  let r;
+  try {
+    r = await api("/api/wytnij", { folder: st.folder, render, zakresy: zakresy.map((z) => [z.klip, z.ks_a, z.ks_b]) });
+  } catch (e) {
+    if (/animacja/.test(e.message)) throw new Error("Część przekreśleń leży pod animacją, więc aplikacja ich nie wytnie sama. "
+      + "Kliknij „Zaktualizuj film”: Claude wytnie przekreślone i dopasuje animację");
+    throw e;
+  }
+  await wyczyscPrzekreslone();
+  if (render) poCieciu(r, `Wycięte (${zakresy.length}). Podgląd z napisami renderuje się w tle`, wy);
+  else { st.p.montaz = r.montaz; renderTranskrypcja(); }
+  return true;
+}
+async function wyczyscPrzekreslone() {
+  st.p.do_wyciecia = [];
+  clearTimeout(zapisTimer);
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
+}
+// przed Claude'em: cięcia, których aplikacja nie zrobi sama (pod animacją), idą do niego słowami
+async function przekreslonePrzedClaudem(uwagi) {
+  if (!ileDoWyciecia()) return uwagi;
+  try {
+    await wytnijPrzekreslone(false);
+    return uwagi;
+  } catch (e) {
+    const sl = st.p.montaz.slowa;
+    const cytaty = zakresyPrzekreslonych().map((z) =>
+      `${czas(sl[z.i0].wy)} „${sl.slice(z.i0, z.i + 1).map((w) => w.t).join(" ")}”`);
+    await wyczyscPrzekreslone();
+    return `${uwagi}\n\nMikołaj przekreślił w aplikacji do wycięcia (czas w obecnym podglądzie). Wytnij je z filmu `
+      + `i dopasuj animacje, które na nie wypadają:\n${cytaty.join("\n")}`;
+  }
+}
+$("#wytnij-przekreslone").addEventListener("click", proba(() => wytnijPrzekreslone(true)));
+$("#wyczysc-przekreslone").addEventListener("click", () => {
+  st.p.do_wyciecia = []; zapisz(); renderTranskrypcja(); komunikat("Przekreślenia zdjęte");
 });
 $("#cofnij-ciecie").addEventListener("click", proba(async () => {
   poCieciu(await api("/api/cofnij-ciecie", { folder: st.folder }), "Cofnięte. Podgląd z napisami renderuje się w tle");
@@ -1148,7 +1222,8 @@ function niezastosowane() {
   const nowe = new Map(st.p.segmenty.map((s) => [klucz(s), odciskSegmentu(s)]));
   let n = (z.napisy || "tff") !== (st.p.napisy || "tff") ? 1 : 0;
   if ((st.p.opis_montazu || "").trim() && (z.opis_montazu || "") !== st.p.opis_montazu.trim()) n++;
-  if (st.p.nowe_zasady) n++;   // zmieniona INSTRUKCJA_DLA_CLAUDE.md: Claude dopasuje do niej cały film
+  if (st.p.nowe_zasady) n++;
+  if (ileDoWyciecia()) n++;   // zmieniona INSTRUKCJA_DLA_CLAUDE.md: Claude dopasuje do niej cały film
   for (const [k, o] of nowe) if (stare.get(k) !== o) n++;
   for (const k of stare.keys()) if (!nowe.has(k)) n++;
   return n;
@@ -1191,8 +1266,9 @@ $("#opis-montuj").addEventListener("click", proba(async () => {
 async function uruchomGenerowanie(tryb, uwagi = "") {
   clearTimeout(zapisTimer);
   st.szkicUwag = "";
-  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy } = st.p;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy }, wersja: wersjaStrony });
+  uwagi = await przekreslonePrzedClaudem(uwagi);
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
   await api("/api/generuj", { folder: st.folder, tryb, uwagi });
   przelaczPanel("generowanie");
   odpytuj();

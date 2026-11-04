@@ -761,3 +761,18 @@ poświatę w kolorze słowa NAD ciemnym obrysem, (2) wejście z rozbłyskiem po�
 klatka po klatce w 60 kl/s, na dwóch tłach (ciemne i jasne), a skalę z położenia przerw między literami
 (sama obwiednia kłamie, bo poświata ją poszerza). Potem render kalibracyjny na jednolitym tle o tej samej
 jasności co wzór i porównanie tych samych pasm. Model dopasowany symulacją (scipy) zamiast zgadywania.
+
+## 77. Ostatni take, sceny po kolei, ujęcia bez mowy i końcówki (FOCUS, 4.11.2026)
+
+**Co się stało.** Film instruktażowy po angielsku z 38 klipów. W filmie zostały po 2–4 wersje tych
+samych kwestii (każde podejście było osobnym plikiem, więc autocięcie w obrębie klipu nic nie
+złapało), dograne ujęcie blokady ekranu poszło na koniec zamiast po „turn on focus”, trzy ujęcia
+Thomasa oglądającego Bundesligę wypadły, a 63 ze 147 ujęć kończyło się mniej niż 0,06 s po słowie.
+
+**Zasady.** Zawsze zostaje ostatni take (nagrany najpóźniej), gdziekolwiek leży. Nowe nagranie tej
+samej sceny idzie w jej miejsce w historii, nie na koniec. Ujęcie bez mowy wstawiasz tam, gdzie mowa
+się do niego odnosi. Ujęcie kończysz 0,12–0,20 s po ostatnim słowie.
+
+**Co pilnuje.** `autociecie.powtorzone_klipy` + `serwer.py → auto_wytnij_klipy` (całe klipy
+z wcześniejszym podejściem → Wytnij), `dopelnij_konce` (zapas 0,15 s po ostatnim słowie przed
+każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 s po słowie.

@@ -84,6 +84,40 @@ def ciecia(slowa):
     return sorted(zakresy)
 
 
+# 4.11 (FOCUS): każde podejście było osobnym plikiem, więc ciecia() nic nie złapało i Claude wstawił do filmu
+# wszystkie wersje po kolei. Mikołaj: „zawsze ostatni take jest tym prawidłowym”, niezależnie od kolejności
+# klipów w filmie. Ostatni = nagrany najpóźniej (numer pliku z telefonu, IMG_3407 po IMG_3401).
+ZASIEG_KLIPOW = 6     # tyle następnych nagrań sprawdzamy
+PROG_KLIPU = 0.6      # część słów wcześniejszego klipu, która musi wrócić w późniejszym, w tej samej kolejności
+POWTORZ = re.compile(r"\b(again|once again|one more time|jeszcze raz|od nowa|jeszcze jeden)\b", re.I)
+
+
+def powtorzone_klipy(klipy):
+    """klipy: [(id, slowa)] w kolejności NAGRANIA. Zwraca id klipów, które w całości są wcześniejszym
+    podejściem (ich tekst wraca w którymś z kolejnych nagrań) albo samym „again, again” (nieudany start)."""
+    wynik = []
+    tk = [(kid, [norm(w["t"]) for w in sl if norm(w["t"])]) for kid, sl in klipy]
+    for i, (kid, p) in enumerate(tk):
+        if len(p) < 3:
+            continue
+        for _, q in tk[i + 1:i + 1 + ZASIEG_KLIPOW]:
+            if not q:
+                continue
+            wspolne = lcs(p, q)
+            zgodne = wspolne / len(p)
+            # albo późniejsze nagranie składa się głównie ze słów wcześniejszego (inny pierwszy wyraz:
+            # „Okay, so now let's proceed…” / „So now let's proceed…”, „Now I have…” / „No. Now I have…”)
+            if (podobne(p[0], q[0]) and zgodne >= PROG_KLIPU) or (len(p) >= 5 and zgodne >= 0.7) \
+                    or (zgodne >= PROG_KLIPU and wspolne / len(q) >= 0.7):
+                wynik.append(kid)
+                break
+        else:
+            tekst = " ".join(w["t"] for w in dict(klipy)[kid])
+            if len(POWTORZ.findall(tekst)) >= 2:
+                wynik.append(kid)
+    return wynik
+
+
 def slowa_z_mapy(mapa):
     return [{"t": s["tekst"], "s": s["start"], "e": s["koniec"]} for fr in mapa["fragmenty"] for s in fr["slowa"]]
 

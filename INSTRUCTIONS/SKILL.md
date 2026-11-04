@@ -97,7 +97,8 @@ Typowe poprawki ręczne (sprawdź na obwiedni co 20 ms):
 
 Przeczytaj transkrypcję i znajdź:
 - **dubel i przejęzyczenia**: „usuń to", „jeszcze raz", powtórzone zdanie,
-  urwane zdanie. Zwykle właściwy jest **ostatni pełny** take.
+  urwane zdanie. Właściwy jest **zawsze ostatni** take (nagrany najpóźniej), także gdy powtórka
+  jest w innym pliku albo kilka klipów dalej. Wcześniejsze wersje wypadają w całości.
 - **hook**: pierwsze mocne zdanie z nazwiskiem / liczbą / zaskoczeniem.
 - **CTA**: „napisz…", „daj znać…" na końcu.
 

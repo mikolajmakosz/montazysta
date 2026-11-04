@@ -244,3 +244,5 @@ button:focus-visible { outline: 2px solid var(--akcent); outline-offset: 2px; }
 .okno-slowa { width: min(420px, 94vw); }
 .okno-slowa-tresc { padding: 16px; display: grid; gap: 14px; }
 .okno-slowa-tresc label { display: grid; gap: 8px; }
+.w.przekreslone { text-decoration-line: line-through; text-decoration-color: #ff5d5d; text-decoration-thickness: 2px; opacity: .55; }
+.do-wyciecia-pasek { display: inline-flex; gap: 6px; align-items: center; }
