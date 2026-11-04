@@ -5,32 +5,38 @@ przeliczone na kadr 1080×1920 (÷2). Wartości robocze siedzą w `styl.json`;
 ten plik mówi, skąd się wzięły, żeby dało się je zweryfikować albo powtórzyć
 pomiar na nowym przykładzie.
 
-## Napisy
+## Napisy (od 4.11.2026: 1:1 jak u montażysty)
+
+Mikołaj 4.11: napisy mają być **jeden do jednego** jak w najnowszych filmach jego montażysty
+(Dysk: folder z filmami, `secret2.2.mp4` 26.10, `secret1.mp4`, `dyscypliny2.mp4`). Pomiary w 4K
+(2160×3840, 60 kl/s), przeliczone ÷2. Wzorcem jest najnowszy `secret2.2` (montażysta ustawia
+wielkość ręcznie, więc w starszych filmach rozstaw linii bywa 95–117 px). Klatki wzoru:
+`STYLE/TFF/wzor_*.jpg`.
 
 | Cecha | Wartość | Skąd |
 | --- | --- | --- |
-| Krój | „Capital" (nazwa w programie użytkownika); roboczo **Anton** | Porównanie proporcji 18 krojów przy tej samej wysokości wersalika: wzorzec 8,26, Anton 7,64, Oswald 8,85, Montserrat 14,04. Krój „Capital" z Qbotype odpada — nie ma ą/ę/ł/ż, a przykłady je mają. |
-| Wysokość wersalika | 59,5 px (3,1% kadru) | `d0f2…` 8,5 s, „NA PEWNO NIE MA": 119 px w 4K |
-| Rozmiar fontu | 69 px | 59,5 / 0,86 (wersalik Antona to 0,86 em) |
-| Rozstrzelenie | 0,033 em | domyka różnicę szerokości Anton vs wzorzec (909 → 983 px w 4K) |
-| Środek pierwszej linii | 1430 px (74,5%) | `d0f2…` 73,5–76%; `f747…` do 77,5% |
+| Krój | **Staatliches** (`fonts/Staatliches-Regular.ttf`, OFL, ma ą ę ł ż ś ź ć ń ó) | porównanie 56 krojów przy tej samej wysokości wersalika: pokrycie liter „BO Z NAZWISKIEM" 0,82 (Barlow Condensed 0,77, Bebas 0,72, Anton 0,65) i szerokości 3 linii ±6 px |
+| Wysokość wersalika | 78,5 px | „BO Z NAZWISKIEM": 157 px w 4K (samo białe wypełnienie) |
+| Rozstrzelenie | −0,015 em, spacja +0,012 em | szerokości linii co do piksela: „BO Z NAZWISKIEM" 623 px, „TY STARY" 323 px; przerwy między literami jak we wzorze |
+| Środek pierwszej linii | 1329 px | góra wersalika 1284–1291 px, dół 1358–1367 px w 8 klatkach |
+| Rozstaw linii | 108 px | druga linia 1389–1399 px od góry |
+| Wyrównanie | każda linia wyśrodkowana w swojej **pełnej** postaci; słowa od razu na docelowym miejscu | „BO" pojawia się z lewej, linia rośnie w prawo |
+| Najdłuższa linia | 680 px, dłuższa się zmniejsza | „TEGO PIŁKARSKIEGO" i „I NUMEREM PIŁKARZA" mają po 678–680 px i mniejszy wersalik |
 | Biel | `#FFFFFF` | |
-| Lawenda | `#DA80FA` | `f747…` 0,8 s, „SPŁAKANY", najczęstszy kolor w 4K. W `d0f2…` wychodzi `#EF81FA` — różnica między rolkami/kompresją |
-| Zielony | `#60FC08` | `f747…` 52–53 s, podpis „47 BRAMEK" |
-| Poświata | czarna, rozmyta ~10–12 px, lekko w dół | przekrój jasności pod literą: 200 → 43 → 29 dB ponad 20–24 px w 4K, ciemniej tuż pod literą |
-| Kontur | **brak twardego konturu** | to, co wygląda na kontur, to poświata |
+| Fiolet | `#FE90FF` | „NADZIEJĘ" na ciemnym tle; na jasnym wychodzi `#FFA0FA` (kompresja) |
+| Zielony | **brak** | Mikołaj: zielony to zupełnie inny napis (np. „KOD: MIKOŁAJ5" u góry); klasa `zielony` jest fioletowa |
+| Obrys | ciemnoszary `#303030`, ~10 px, **zaokrąglony** | przekrój od litery na białej koszulce: 62 przez 18 px w 4K, potem miękko; na jeansie 45 → kolor ≈ #2C2C2C, krycie ~0,9 |
+| Cień | `0 0 14px rgba(0,0,0,.35)` za obrysem | lekkie przyciemnienie 20–34 px od litery w 4K |
+| Wejście słowa | samo rozjaśnienie **0,1 s** (6 klatek), bez ruchu i skali | „ZGADŁ" 9,62–9,72 s klatka po klatce (`wzor_wejscie_slowa_60kl.jpg`) |
+| Wyjście frazy | twarde, gdy pada pierwsze słowo następnej | |
 
-### Animacja napisów
+Fiolet (dobór z 3 filmów): **jedno słowo-klucz na frazę**, czasem dwa albo żadne: rzeczownik, o który
+chodzi („NADZIEJĘ", „BOXA?", „KOSZULKĘ?", „KLUB", „ANGLII?", „ERLING", „REPREZENTACJA",
+„EUROBASKECIE"), nazwy, **liczby też fioletowe** („249 ZŁOTYCH", „DRUGIE MIEJSCE"). Frazy: 1–2 linie,
+2–4 słowa w linii, do ~18 znaków.
 
-Zmierzona klatka po klatce w 60 kl/s (`d0f2…` 0,00–0,77 s; `f747…` 2,98–3,25 s):
-
-- **słowo po słowie**: każde słowo pojawia się, gdy pada w mowie
-  (`NIE` 0,13 s → `NIE MA` 0,33 s → `NIE MA POLAKA` 0,47 s);
-- słowa stoją **od razu na docelowych miejscach** — linia jest wyśrodkowana
-  pod pełną frazę, więc pierwsze słowo pojawia się z lewej strony;
-- wejście słowa: rozjaśnienie w **~0,05–0,1 s** (3–6 klatek przy 60 kl/s),
-  bez skalowania i bez ruchu;
-- fraza znika w chwili, gdy pada pierwsze słowo następnej — także po cięciu.
+Poprzedni styl TFF (Anton, lawenda `#DA80FA` + zielony `#60FC08`, poświata bez obrysu, pomiary
+z `ANIMATIONS/EXAMPLES`) jest zapisany w `styl.json → _tff_do_3_11_2026`.
 
 ## Zdjęcia
 

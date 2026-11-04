@@ -417,6 +417,20 @@ def scena_zdjec(zdjecia, os_czasu, styl, katalog_img):
 """
 
 
+def cien_napisu(n):
+    """text-shadow słowa: gruby, zaokrąglony obrys (pierścienie cieni w wielu kierunkach) + miękki cień,
+    jak w filmach montażysty (4.11); bez obrysu sama poświata, jak dawniej."""
+    o = n.get("obrys")
+    if not o:
+        return n["poswiata"]
+    warstwy = []
+    for r, kier in ((o["px"], 32), (o["px"] * 0.6, 16), (o["px"] * 0.3, 8)):
+        for k in range(kier):
+            a = 2 * math.pi * k / kier
+            warstwy.append(f"{r * math.cos(a):.2f}px {r * math.sin(a):.2f}px 0 {o['kolor']}")
+    return ", ".join(warstwy + ([n["poswiata"]] if n.get("poswiata") else []))
+
+
 def scena_napisow(frazy, os_czasu, styl, font_sciezka):
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     n, kol, f = styl["napis"], styl["kolory"], styl["font"]
@@ -426,7 +440,7 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
 
     def szerokosc(tekst, px):
         bb = pil.getbbox(tekst)
-        return (bb[2] - bb[0]) * px / 200 + ls * px * len(tekst)
+        return (bb[2] - bb[0]) * px / 200 + ls * px * len(tekst) + n.get("odstep_slow_em", 0) * px * tekst.count(" ")
 
     gora = n["srodek_pierwszej_linii_px"] - font_px * n["interlinia"] / 2
     html, dane = [], []
@@ -491,12 +505,12 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
     .fraza {{ position: absolute; left: 0; right: 0; top: {gora:.0f}px;
              text-align: center; opacity: 0; }}
     .linia {{ font-family: "{f['rodzina']}", sans-serif; line-height: {n['interlinia']};
-             letter-spacing: {ls}em; white-space: nowrap; color: {kol['bialy']}; }}
-    .slowo {{ display: inline-block; opacity: 0; text-shadow: {n['poswiata']}; }}
+             letter-spacing: {ls}em; word-spacing: {n.get('odstep_slow_em', 0)}em; white-space: nowrap; color: {kol['bialy']}; }}
+    .slowo {{ display: inline-block; opacity: 0; text-shadow: {cien_napisu(n)}; }}
     .slowo.lawenda {{ color: {kol['lawenda']}; }}
     .slowo.zielony {{ color: {kol['zielony']}; }}
   </style>
-  <div id="root" data-composition-id="napisy" data-width="{sz}" data-height="{wy}">
+  <div id="root" data-composition-id="napisy" data-width="{sz}" data-height="{wy}"{' data-layout-allow-overlap' if n.get('obrys') else ''}>
 {chr(10).join(html)}
   </div>
   <script>
@@ -673,6 +687,9 @@ def main():
         # styl edytorski ma własne, płynne wejście i wyjście zdjęć; plan może je dalej nadpisać
         baza["zdjecie"] = scal(baza["zdjecie"], baza["edytorski"]["zdjecie"])
     styl = scal(baza, plan.get("styl"))
+    # obrys należy do napisów TFF; plan z własnym krojem (Division: Bebas Neue) ma swoją poświatę
+    if "font" in (plan.get("styl") or {}) and "obrys" not in ((plan.get("styl") or {}).get("napis") or {}):
+        styl["napis"].pop("obrys", None)
     if "fps" in plan:
         styl["kadr"]["fps"] = plan["fps"]
 

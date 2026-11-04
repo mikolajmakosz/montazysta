@@ -154,8 +154,14 @@ POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materi
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {
     "tff": {"nazwa": "TFF", "silnik": "frazy",
-            "opis": "Anton, biel + lawenda/zieleń, słowo po słowie (styl.json bez zmian)",
-            "wzory": [os.path.join(ANIM, "RONALDO 1000", "RONALDO 100", "MONTAZ_HF", "plan.json")]},
+            "opis": "1:1 jak u montażysty Mikołaja (4.11): Staatliches, biel + fiolet #FE90FF (klasa lawenda), "
+                    "ciemny zaokrąglony obrys, słowo po słowie. styl.json BEZ ZMIAN: nie ustawiaj styl.font ani "
+                    "styl.napis (wtedy znika obrys). ZIELENI NIE MA: nie używaj klasy zielony. Fiolet: jedno "
+                    "słowo-klucz na frazę (czasem dwa albo żadne), nazwy i liczby. Frazy 1–2 linie, 2–4 słowa "
+                    "w linii, do ~18 znaków. Opis: INSTRUCTIONS/STYL.md sekcja Napisy, klatki wzoru "
+                    "INSTRUCTIONS/STYLE/TFF/wzor_*.jpg (obejrzyj je narzędziem Read)",
+            "wzory": [os.path.join(INSTR, "STYLE", "TFF", n) for n in
+                      ("wzor_dwie_linie.jpg", "wzor_fiolet.jpg", "wzor_fiolet_druga_linia.jpg")]},
     "division": {"nazwa": "Division (Bebas Neue)", "silnik": "frazy",
                  "opis": "białe wersaliki Bebas Neue, jak w ZŁOTA PIŁKA LEWY EWA i KANE VS LEWY: "
                          "styl.font i styl.napis z INSTRUCTIONS/STYLE/DIVISION/STYL.md (sekcja Napisy). "

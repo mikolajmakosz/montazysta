@@ -120,15 +120,17 @@ Fraza to kawałek wypowiedzi, który stoi na ekranie naraz:
 - każde słowo pojawia się na swoim starcie, w docelowym miejscu.
 
 Kolory (zasada potwierdzona przez użytkownika):
-- **lawenda** `#DA80FA`: nazwiska, kluby, słowo-klucz zdania, CTA („NAPISZ");
-- **zielony** `#60FC08`: liczby i statystyki („15 RAZY", „6 MIESIĄCACH");
-- reszta biała.
+- **fiolet** `#FE90FF` (klasa `lawenda`): jedno słowo-klucz frazy (czasem dwa albo żadne), nazwiska,
+  kluby, CTA, **także liczby** („249 ZŁOTYCH");
+- **zieleni w napisach TFF nie ma** (Mikołaj 4.11: zielony to zupełnie inny napis); klasa `zielony`
+  i tak wychodzi fioletowa;
+- reszta biała. Wygląd 1:1 jak u montażysty: `STYL.md` → „Napisy", klatki `STYLE/TFF/wzor_*.jpg`.
 
 ## 4b. Style — zapytaj, który (spis: `STYLE/README.md`)
 
 | Styl | Kiedy | W planie |
 | --- | --- | --- |
-| **TFF** (domyślny) | rolki jak w `EXAMPLES`: Anton, biel + lawenda/zieleń, słowo po słowie na klatce | `"frazy"` |
+| **TFF** (domyślny) | jak u montażysty Mikołaja: Staatliches, biel + fiolet, ciemny obrys, słowo po słowie na klatce | `"frazy"`, bez `styl.font`/`styl.napis` |
 | **edytorski** | gdy użytkownik da inne inspiracje typografii; baza: inspiracja 4 z CLAUDE W 4 KROKACH | `"frazy_edytorskie"` |
 | **Division** | podzielony ekran: u góry animowane wycinki na papierze, na dole nagranie, jedno białe słowo (Bebas Neue) na szwie | `"styl": {"uklad": "division"}` + `"frazy"` + przebitka `gora.html` z `"z": 2` — opis: `STYLE/DIVISION/STYL.md` |
 

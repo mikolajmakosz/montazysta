@@ -739,3 +739,15 @@ przerw między słowami, mierzy ciszę w dźwięku klipu (próg od głośności 
 to też cisza) i każdą ciszę > 0,30 s skraca do ~0,07 s. Działa też pod animacjami: znaczniki `{{t:…}}`
 z wyciętej ciszy `zbuduj_rolke.py` przesuwa na cięcie. Transkrypcja zaniża przerwy (końce słów za późno),
 więc mierz dźwięk, nie czasy słów.
+
+## 75. Napisy TFF 1:1 jak u montażysty
+
+4.11, Mikołaj: dotychczasowy wzór napisów był „mega nie w linii” z filmami jego montażysty; ma być
+jeden do jednego, bez zieleni. Wzorce: `secret2.2`, `secret1`, `dyscypliny2` z jego Dysku (4K, 60 kl/s).
+Krój dobrany porównawczo spośród 56 (Staatliches), a każdy parametr zmierzony i sprawdzony próbnym
+renderem obok wzoru: szerokości linii ±1,5 px, odstępy liter i słów ±1–3 px w 4K, pozycja ±5 px.
+Wnioski na przyszłość: (1) najpierw porównaj kształt liter i SZEROKOŚCI kilku linii naraz, jedna linia
+oszukuje (Barlow pasował do „BO Z NAZWISKIEM”, ale był 8% za szeroki na „TY STARY”); (2) ciemny „kontur”
+mierz nad jasnym tłem (biała koszulka), nad ciemnym go nie widać; (3) montażysta ustawia wielkość ręcznie,
+więc za wzór bierz najnowszy film; (4) linie zachodzą na siebie (ogonek Ę i kropka Ż), więc
+`data-layout-allow-overlap` na napisach z obrysem. Wartości: `styl.json`, opis: `STYL.md`.
