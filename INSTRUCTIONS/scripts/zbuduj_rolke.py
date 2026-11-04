@@ -458,6 +458,9 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
                 biezaca.append(el)
         linie.append(biezaca)
 
+        # u montażysty bez przecinków i kropek, zostają ? i ! („BOXA?”, „DOWALONE!”)
+        znaki = n.get("usun_znaki", "") if n.get("obrys") else ""
+        linie = [[[s[0].rstrip(znaki) or s[0], *s[1:]] for s in linia] for linia in linie]
         linie_html, slowa_js = [], []
         for li, linia in enumerate(linie):
             tekst = " ".join(s[0].upper() for s in linia)

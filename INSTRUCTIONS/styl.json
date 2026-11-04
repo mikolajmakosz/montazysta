@@ -30,7 +30,8 @@
   "poswiata": "0 0 14px rgba(0,0,0,0.35)",
   "wejscie_slowa_s": 0.1,
   "wyprzedzenie_slowa_s": 0.02,
-  "odstep_slow_em": 0.012
+  "odstep_slow_em": 0.012,
+  "usun_znaki": ",.;:…"
  },
  "zdjecie": {
   "max_szer_px": 580,

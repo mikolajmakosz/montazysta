@@ -29,6 +29,7 @@ wielkość ręcznie, więc w starszych filmach rozstaw linii bywa 95–117 px). 
 | Cień | `0 0 14px rgba(0,0,0,.35)` za obrysem | lekkie przyciemnienie 20–34 px od litery w 4K |
 | Wejście słowa | samo rozjaśnienie **0,1 s** (6 klatek), bez ruchu i skali | „ZGADŁ" 9,62–9,72 s klatka po klatce (`wzor_wejscie_slowa_60kl.jpg`) |
 | Wyjście frazy | twarde, gdy pada pierwsze słowo następnej | |
+| Interpunkcja | bez przecinków i kropek, zostają `?` i `!` (generator sam usuwa `,.;:…`) | „BOXA?”, „DOWALONE!”, ale „TY STARY A JAKBYM” bez przecinka |
 
 Fiolet (dobór z 3 filmów): **jedno słowo-klucz na frazę**, czasem dwa albo żadne: rzeczownik, o który
 chodzi („NADZIEJĘ", „BOXA?", „KOSZULKĘ?", „KLUB", „ANGLII?", „ERLING", „REPREZENTACJA",
