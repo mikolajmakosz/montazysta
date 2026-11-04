@@ -23,15 +23,34 @@
   "max_szerokosc_linii_px": 680,
   "interlinia": 0.9576,
   "obrys": {
-   "px": 10,
-   "kolor": "#303030",
-   "_uwaga": "kolor pełny: nakładające się cienie z przezroczystością sumowałyby krycie; #303030 ≈ rgba(44,44,44,.92) na typowym tle"
+   "px": 9.5,
+   "rozmycie_px": 1,
+   "kolor": "#282828",
+   "krycie": 1.0,
+   "_uwaga": "ciemnoszary obrys pod poświatą; dopasowanie (4.11) do wzoru na ciemnym jeansie i białej koszulce oraz do rozbłysku wejścia: błąd ~6/255"
   },
-  "poswiata": "0 0 14px rgba(0,0,0,0.35)",
+  "poswiata": "",
   "wejscie_slowa_s": 0.1,
   "wyprzedzenie_slowa_s": 0.02,
   "odstep_slow_em": 0.012,
-  "usun_znaki": ",.;:…"
+  "usun_znaki": ",.;:…",
+  "blask": {
+   "cienie": "0 0 8px currentColor, 0 0 30px currentColor",
+   "staly": 0.15,
+   "szczyt": 0.8,
+   "_uwaga": "poświata w kolorze słowa (rozmyte litery) NAD obrysem i pod literami; stała 0,2, przy wejściu rozbłysk do 1,0 (pomiar 4.11)"
+  },
+  "wejscie": {
+   "jasnosc_s": 0.08,
+   "skala": 1.08,
+   "narost_s": 0.07,
+   "powrot_od_s": 0.1,
+   "powrot_s": 0.1,
+   "blask_szczyt_s": 0.1,
+   "blask_do_stalego_s": 0.11,
+   "obrys_od_s": 0.06,
+   "obrys_s": 0.14
+  }
  },
  "zdjecie": {
   "max_szer_px": 580,

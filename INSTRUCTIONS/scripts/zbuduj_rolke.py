@@ -417,18 +417,43 @@ def scena_zdjec(zdjecia, os_czasu, styl, katalog_img):
 """
 
 
+def pierscien(o, poswiata=None, kolor=None, px=None, rozmycie=None):
+    """Zaokrąglony obrys z cieni rozłożonych po okręgach (jeden pełny kolor, bez sumowania krycia).
+    Z rozmyciem to samo daje miękką poświatę w kształcie obrysu."""
+    kolor, px = kolor or o["kolor"], px or o["px"]
+    rozm = o.get("rozmycie_px", 0) if rozmycie is None else rozmycie
+    warstwy = []
+    for r, kier in ((px, 32), (px * 0.6, 16), (px * 0.3, 8)):
+        for k in range(kier):
+            a = 2 * math.pi * k / kier
+            warstwy.append(f"{r * math.cos(a):.2f}px {r * math.sin(a):.2f}px {rozm}px {kolor}")
+    return ", ".join(warstwy + ([poswiata] if poswiata else []))
+
+
 def cien_napisu(n):
     """text-shadow słowa: gruby, zaokrąglony obrys (pierścienie cieni w wielu kierunkach) + miękki cień,
     jak w filmach montażysty (4.11); bez obrysu sama poświata, jak dawniej."""
     o = n.get("obrys")
     if not o:
         return n["poswiata"]
-    warstwy = []
-    for r, kier in ((o["px"], 32), (o["px"] * 0.6, 16), (o["px"] * 0.3, 8)):
-        for k in range(kier):
-            a = 2 * math.pi * k / kier
-            warstwy.append(f"{r * math.cos(a):.2f}px {r * math.sin(a):.2f}px 0 {o['kolor']}")
-    return ", ".join(warstwy + ([n["poswiata"]] if n.get("poswiata") else []))
+    if n.get("blask"):
+        return "none"          # obrys i poświata są warstwami ::after i ::before (scena_napisow)
+    return pierscien(o, n.get("poswiata"))
+
+
+def css_blasku(n):
+    """Warstwy słowa (od dołu): ::before czarny obrys, ::after poświata w kolorze słowa (leży NA obrysie),
+    na wierzchu samo słowo. --blask i --obrys animuje timeline (wejście), skala na całym słowie."""
+    b, o = n.get("blask"), n.get("obrys")
+    if not (b and o):
+        return ""
+    return f"""
+    .slowo {{ position: relative; isolation: isolate; transform-origin: 50% 55%; --blask: {b['staly']}; --obrys: 1; }}
+    .slowo::before, .slowo::after {{ content: attr(data-t); position: absolute; left: 0; top: 0; z-index: -1;
+             white-space: nowrap; pointer-events: none; }}
+    .slowo::before {{ color: {o['kolor']}; text-shadow: {pierscien(o, n.get('poswiata'))};
+             opacity: calc({o.get('krycie', 1)} * var(--obrys)); }}
+    .slowo::after {{ color: inherit; text-shadow: {b['cienie']}; opacity: var(--blask); }}"""
 
 
 def scena_napisow(frazy, os_czasu, styl, font_sciezka):
@@ -476,7 +501,7 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
                     continue
                 kl = f" {s[2]}" if len(s) > 2 and s[2] else ""
                 wid = f"w{i + 1}_{li + 1}_{si + 1}"
-                spany.append(f'<span id="{wid}" class="slowo{kl}">{esc(s[0].upper())}</span>')
+                spany.append(f'<span id="{wid}" class="slowo{kl}" data-t="{esc(s[0].upper())}">{esc(s[0].upper())}</span>')
                 slowa_js.append((wid, max(t - n["wyprzedzenie_slowa_s"], 0)))
             linie_html.append(f'<div class="linia" style="font-size:{px:.1f}px">{" ".join(spany)}</div>')
         if not slowa_js:
@@ -493,8 +518,20 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
         if off is not None:
             js.append(f'    tl.set("#{fid}", {{ opacity: 0 }}, {off:.3f});')
         for wid, t in slowa:
-            js.append(f'    tl.fromTo("#{wid}", {{ opacity: 0 }}, '
-                      f'{{ opacity: 1, duration: {n["wejscie_slowa_s"]}, ease: "none" }}, {t:.3f});')
+            w = n.get("wejscie") if n.get("blask") else None
+            if not w:
+                js.append(f'    tl.fromTo("#{wid}", {{ opacity: 0 }}, '
+                          f'{{ opacity: 1, duration: {n["wejscie_slowa_s"]}, ease: "none" }}, {t:.3f});')
+                continue
+            # jak u montażysty (4.11): pojawia się, rośnie do 108% i wraca, rozbłyska poświatą,
+            # a obrys dochodzi na końcu wejścia
+            b = n["blask"]
+            js.append(f'    tl.fromTo("#{wid}", {{ opacity: 0 }}, {{ opacity: 1, duration: {w["jasnosc_s"]}, ease: "none" }}, {t:.3f});')
+            js.append(f'    tl.fromTo("#{wid}", {{ scale: 1 }}, {{ scale: {w["skala"]}, duration: {w["narost_s"]}, ease: "power2.out" }}, {t:.3f});')
+            js.append(f'    tl.to("#{wid}", {{ scale: 1, duration: {w["powrot_s"]}, ease: "power2.inOut" }}, {t + w["powrot_od_s"]:.3f});')
+            js.append(f'    tl.fromTo("#{wid}", {{ "--blask": 0 }}, {{ "--blask": {b["szczyt"]}, duration: {w["blask_szczyt_s"]}, ease: "none" }}, {t:.3f});')
+            js.append(f'    tl.to("#{wid}", {{ "--blask": {b["staly"]}, duration: {w["blask_do_stalego_s"]}, ease: "power1.in" }}, {t + w["blask_szczyt_s"]:.3f});')
+            js.append(f'    tl.fromTo("#{wid}", {{ "--obrys": 0 }}, {{ "--obrys": 1, duration: {w["obrys_s"]}, ease: "none" }}, {t + w["obrys_od_s"]:.3f});')
 
     return f"""<template>
   <style>
@@ -509,7 +546,7 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
              text-align: center; opacity: 0; }}
     .linia {{ font-family: "{f['rodzina']}", sans-serif; line-height: {n['interlinia']};
              letter-spacing: {ls}em; word-spacing: {n.get('odstep_slow_em', 0)}em; white-space: nowrap; color: {kol['bialy']}; }}
-    .slowo {{ display: inline-block; opacity: 0; text-shadow: {cien_napisu(n)}; }}
+    .slowo {{ display: inline-block; opacity: 0; text-shadow: {cien_napisu(n)}; }}{css_blasku(n)}
     .slowo.lawenda {{ color: {kol['lawenda']}; }}
     .slowo.zielony {{ color: {kol['zielony']}; }}
   </style>

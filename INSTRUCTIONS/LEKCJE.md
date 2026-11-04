@@ -751,3 +751,13 @@ oszukuje (Barlow pasował do „BO Z NAZWISKIEM”, ale był 8% za szeroki na �
 mierz nad jasnym tłem (biała koszulka), nad ciemnym go nie widać; (3) montażysta ustawia wielkość ręcznie,
 więc za wzór bierz najnowszy film; (4) linie zachodzą na siebie (ogonek Ę i kropka Ż), więc
 `data-layout-allow-overlap` na napisach z obrysem. Wartości: `styl.json`, opis: `STYL.md`.
+
+## 76. Napisy montażysty świecą i „wyskakują” — mierz animację, nie tylko klatkę stojącą
+
+4.11, Mikołaj po pierwszej próbce: „nie ma żadnego podświetlenia, jest zwykły wjazd, bez powiększenia”.
+Pierwszy pomiar patrzył na napisy stojące i na wejście w niskiej rozdzielczości, więc przeoczył: (1) stałą
+poświatę w kolorze słowa NAD ciemnym obrysem, (2) wejście z rozbłyskiem poświaty ~3–5x, (3) powiększenie do
+108% i powrót, (4) obrys dochodzący na końcu wejścia. Jak mierzyć: pasma jasności co kilka px od litery,
+klatka po klatce w 60 kl/s, na dwóch tłach (ciemne i jasne), a skalę z położenia przerw między literami
+(sama obwiednia kłamie, bo poświata ją poszerza). Potem render kalibracyjny na jednolitym tle o tej samej
+jasności co wzór i porównanie tych samych pasm. Model dopasowany symulacją (scipy) zamiast zgadywania.
