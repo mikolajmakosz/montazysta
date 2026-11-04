@@ -1,4 +1,4 @@
-"""Gazeta: kadr zdjęcia i kółko markera policzone z twarzy (Vision), nie na oko.
+"""Gazeta: kadr zdjęcia i punkt kamery (twarz bohatera) policzone z Vision, nie na oko. Od 4.11 bez kółka markera.
 
   python3 twarz.py zdjecie.jpg            → gotowe linie `const kadr = …;` i `const twarz = …;`
   python3 twarz.py zdjecie.jpg --sprawdz '{"x":0.52,"y":0.28,"r":0.13}' --kadr "70% 18%"

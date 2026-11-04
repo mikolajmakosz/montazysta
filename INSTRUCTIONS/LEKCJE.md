@@ -776,3 +776,20 @@ się do niego odnosi. Ujęcie kończysz 0,12–0,20 s po ostatnim słowie.
 **Co pilnuje.** `autociecie.powtorzone_klipy` + `serwer.py → auto_wytnij_klipy` (całe klipy
 z wcześniejszym podejściem → Wytnij), `dopelnij_konce` (zapas 0,15 s po ostatnim słowie przed
 każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 s po słowie.
+
+## 78. PZPN 4.11: błysk twarzy po animacji, czerwony marker, zły człowiek, żołnierze zamiast wojny
+
+- **Błysk twarzy i czarna góra na końcu.** Zapas na końcówki (§77) wydłużał ujęcia o 0,15 s, a przebitki
+  kończyły się w starym miejscu: przy „Mistrzostwa Świata” i „Sam nie wiem” mignęła twarz, a na końcu
+  Division góra była czarna. Teraz `dopelnij_konce` przedłuża przebitkę do końca ujęcia, gdy kończy się
+  mniej niż 0,25 s przed nim. Zmieniając długość ujęć, zawsze sprawdź granice animacji.
+- **Gazeta bez czerwonego.** Mikołaj: „nie chcę, żebyś od tej pory czegokolwiek zaznaczał na czerwono”.
+  Marker (kreska, kółko, podkreślenie) usunięty z szablonu, nie dorabiaj go.
+- **Zły człowiek na zdjęciu.** Claude wziął wszystkie obrazki z artykułów o Kuleszy; jeden był
+  Maciejem Skorżą (tekst o wyborze selekcjonera), na arkuszu był też Boniek. Zawsze arkusz: zdjęcie
+  wzorcowe obok każdego kandydata, inna twarz = odrzucona (INSTRUKCJA, zdjęcia, zasada 0).
+- **Wojna = zdarzenie.** Kontrola wymagała twarzy na kartkach tablicy, więc pod „wojna na Ukrainie”
+  poszły portrety żołnierzy, choć czołgi i wyrzutnie były pobrane. Teraz `const temat = "zdarzenie"`
+  zdejmuje wymóg twarzy, a kontrola odrzuca portrety w takiej scenie.
+- **Szablon telewizora** stylował korzeń klasą `.k-root`; HyperFrames check to odrzucał i podgląd się nie
+  renderował (został stary plik). Korzeń szablonu zawsze `#root`.

@@ -116,7 +116,8 @@ def main(folder):
         if os.path.isfile(sc):
             html = open(sc, encoding="utf-8").read()
             przebitki.append({"nazwa": os.path.basename(sc), "od": pb.get("od"), "do": pb.get("do"),
-                              "zdjecia": zdjecia_przebitki(html), "rodzaj": rodzaj(html, sc)})
+                              "zdjecia": zdjecia_przebitki(html), "rodzaj": rodzaj(html, sc),
+                              "zdarzenie": bool(re.search(r'const temat = "zdarzenie"', html))})
     bledy = []
     # 5. miniaturka jako materiał (1.11: oba „zdjęcia” Nowaka były wycinkami z miniaturki filmu)
     for p in przebitki:
@@ -217,6 +218,15 @@ def main(folder):
             dane = {d["plik"]: d for d in json.loads(subprocess.run([bin_t, *[os.path.join(hf, z) for z in p["zdjecia"]]],
                                                                      capture_output=True, text=True).stdout or "[]")}
         except json.JSONDecodeError:
+            continue
+        if p["zdarzenie"]:
+            # scena o wydarzeniu: twarzy nie wymagamy, ale portrety to błąd (4.11 PZPN: żołnierze zamiast wojny)
+            portrety = [os.path.basename(z) for z in p["zdjecia"]
+                        if any(t["w"] >= 0.12 * (dane.get(os.path.join(hf, z)) or {}).get("w", 1)
+                               for t in (dane.get(os.path.join(hf, z)) or {}).get("twarze") or [])]
+            if len(portrety) * 2 > len(p["zdjecia"]):
+                bledy.append(f"{p['nazwa']}: scena o wydarzeniu (temat „zdarzenie”), a na kartkach są portrety "
+                             f"({', '.join(portrety)}) — pokaż samo zdarzenie (czołgi, wybuchy, zniszczenia, tłum), nie twarze")
             continue
         def ma_twarz(z):
             d = dane.get(os.path.join(hf, z)) or {}

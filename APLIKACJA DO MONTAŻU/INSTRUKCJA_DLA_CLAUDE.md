@@ -159,7 +159,7 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
      bez znaków wodnych i logo agencji** (obejrzyj każde, zanim go użyjesz);
    - hasła i tekst: krótkie, z tego, co Mikołaj mówi w tym fragmencie (tytuł gazety np. „985 bramek”),
      bez dopisków spoza filmu („Time for Football”, „edycja specjalna”);
-   - `twarz` / `kadr`: obejrzyj zdjęcie i ustaw tak, żeby kółko markerem objęło twarz.
+   - `twarz` / `kadr`: z twarz.py (Gazeta) albo obejrzyj zdjęcie: kamera startuje na twarzy bohatera. W Gazecie **nic na czerwono** (bez kółka, kreski, lassa i podkreśleń, Mikołaj 4.11).
    - Tablica korkowa + kartki: `kadry` **tylko** z `python3 "<APLIKACJA>/presety/tablica-kartki/kadry.py" zdj1 zdj2 …`
      (twarz na środku kartki). Ostrzeżenie skryptu = wymień zdjęcie. Na każdej kartce człowiek ma być
      w całości widoczny przy zbliżeniu (snapshot w momencie zbliżenia na każdą kartkę).
@@ -167,7 +167,7 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
 4. W planie przebitka z szablonu ma `"z": 2` (także B-roll). Wtedy napisy generatora (warstwa 3)
    leżą na wierzchu, na środku kadru, zgodnie z tabelą „Pozycja napisów”. Nie dorabiaj napisów
    w samej przebitce.
-5. Zrób snapshot w 3 momentach przebitki i sprawdź, czy zdjęcia się wczytały i twarz jest w kółku.
+5. Zrób snapshot w 3 momentach przebitki i sprawdź, czy zdjęcia się wczytały i bohater jest w kadrze.
 
 **Wyjątek: styl „Migawki” (`presety/migawki`) nie kopiujesz ręcznie.** Przebitkę pisze skrypt,
 który też kadruje zdjęcia pod twarz (Apple Vision) i ustawia nametag nad głową:
@@ -293,6 +293,19 @@ Na cały film o Nowaku poszły DWA „zdjęcia”, oba wycięte z miniaturki fil
 Wycinanka miała proste cięcia i schodek. Pod animację obserwowania trafiła jeszcze wycinanka.
 Mikołaj: „tu muszą być inne zdjęcia”. Dlatego:
 
+0. **Na zdjęciu osoby jest NA PEWNO ta osoba (4.11 PZPN: przy „polityka polityką” poszła wycinka
+   Macieja Skorży jako „Kulesza”, a na arkuszu Kuleszy był też Boniek).** Artykuł o kimś ma też zdjęcia
+   innych ludzi (trenerzy, kandydaci, działacze, piłkarze), więc **nie bierz wszystkich obrazków
+   z artykułu**. Zanim użyjesz zdjęć osoby: (a) weź zdjęcie wzorcowe z jej nazwiskiem w nazwie pliku
+   albo podpisie (Wikimedia „Imię_Nazwisko.jpg”, oficjalna strona), (b) zrób arkusz: wzorzec obok
+   KAŻDEGO kandydata, (c) Read arkusza i odrzuć każdą twarz, która nie jest tą osobą, także gdy
+   „chyba podobna”. Wątpliwe = odrzucone. W raporcie przy każdej przebitce z osobą napisz, że
+   sprawdziłeś tożsamość na arkuszu.
+1. **Scena o wydarzeniu pokazuje zdarzenie, nie ludzi (4.11 PZPN: „klipy wojenne, a nie zdjęcia
+   żołnierzy, ma być jakiś czołg”).** Wojna: czołgi, wyrzutnie, wybuchy, zniszczenia, kolumny wojska;
+   stadion: trybuny, oprawa; katastrofa: skutki. Portret żołnierza czy kibica to nie scena wojny ani
+   meczu. Na tablicy i Instaxie ustaw wtedy `const temat = "zdarzenie"` (kontrola nie wymaga twarzy,
+   ale odrzuca portrety). Gdy mowa jest o osobie, zostaje `"osoba"`.
 1. **Każda przebitka = inne zdjęcia.** To samo zdjęcie (też przycięte, wycięte z tła, przerobione) nie
    wraca w innej przebitce filmu. Na początku pracy policz miejsca na zdjęcia w całym filmie (tablica
    3–5, Instax 6, Migawki 5–8, Gazeta 1, Paper PNG 1–3, Division 1–2) i **zbierz co najmniej tyle

@@ -1056,8 +1056,10 @@ def generuj(folder, tryb, uwagi):
           "WYJĄTEK: styl „Migawki” (presety/migawki) buduje skrypt presety/migawki/zbuduj.py (instrukcja §3), "
           "nie kopiuj go ręcznie i daj mu oryginalne zdjęcia, bez własnych przeróbek (rozmyte tło, kadrowanie). "
           "Tablica korkowa: kadry zdjęć tylko z presety/tablica-kartki/kadry.py, twarz na każdej kartce w całości widoczna. "
-          "Gazeta: kadr i kółko tylko z presety/gazeta/twarz.py (kółko na twarzy bohatera, nie obok; gdy twarzy bohatera nie widać, bo leży albo jest odwrócony, podaj --glowa x,y), a potem --podglad i Read: bohater cały w ramce. "
-          "Tablica i Instax: na każdej kartce bohater filmu z widoczną twarzą, nie stadion ani kibice."
+          "Gazeta: kadr i punkt kamery tylko z presety/gazeta/twarz.py, BEZ czerwonego markera, kółka i lassa (twarz bohatera, nie obok; gdy twarzy bohatera nie widać, bo leży albo jest odwrócony, podaj --glowa x,y), a potem --podglad i Read: bohater cały w ramce. "
+          "Tablica i Instax: gdy scena jest o osobie, na każdej kartce bohater filmu z widoczną twarzą, nie stadion ani kibice; "
+          "gdy o wydarzeniu (wojna, mecz, katastrofa), const temat = \"zdarzenie\" i samo zdarzenie (czołgi, wybuchy, zniszczenia), nie portrety. "
+          "Każdą twarz osoby z nazwiska sprawdź na arkuszu ze zdjęciem wzorcowym (4.11: Skorża zamiast Kuleszy)."
         + "\nDla każdego: Read szablonu, Write do MONTAZ_HF/przebitki/<nazwa>.html i zmiana TYLKO bloku "
           "USTAWIENIA (opis pól na górze szablonu, zasady w instrukcji §3 „Gdy segment.preset.szablon istnieje”). "
           "Nie buduj tych animacji sam i nie zmieniaj ich ruchu ani wyglądu. Przebitka z szablonu ma w planie "
@@ -1995,6 +1997,8 @@ PRZERWA_SLOW = 0.15   # przerwa między słowami, od której mierzymy dźwięk
 ZOSTAW_PO, ZOSTAW_PRZED = 0.10, 0.05
 PO_SLOWIE = 0.08
 KONIEC_ZAPAS = 0.15   # tyle po ostatnim słowie ujęcia, zanim przyjdzie cięcie (dopelnij_konce)
+POCZATEK_ZAPAS = 0.07 # tyle przed pierwszym słowem: dźwięk rusza 0,02–0,04 s przed czasem z transkrypcji
+                      # (4.11 PZPN: „I powiem”, „Ale jedno” zaczynały się od uciętego pierwszego dźwięku)
 
 
 def cisza_miedzy(plik, a, b):
@@ -2082,10 +2086,34 @@ def dopelnij_konce(z, folder):
             return 0
         seg = sorted(plan["segmenty"], key=lambda s: s["od"])
         po_pliku = {os.path.basename(k["plik"]): k for k in p["klipy"]}
-        ostatnie = {}
+        ostatnie, pierwsze = {}, {}
         for w in montaz["slowa"]:
             ostatnie[w["n"]] = w
+            pierwsze.setdefault(w["n"], w)
         n_zmian, dodane = 0, 0.0
+        # początki: ujęcie startuje POCZATEK_ZAPAS przed pierwszym słowem, nigdy na poprzednim słowie
+        # tego klipu ani na poprzednim ujęciu planu; przebitka, która startowała z ujęciem, startuje razem z nim
+        for n, s in enumerate(seg):
+            w = pierwsze.get(n)
+            k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
+            if not w or not k:
+                continue
+            prz = s.get("przesuniecie", 0)
+            cel = w["s"] - POCZATEK_ZAPAS
+            wczesniej = [x["e"] + prz for x in k["slowa"] if x["e"] + prz < w["s"] - 0.01]
+            if wczesniej:
+                cel = max(cel, max(wczesniej) + 0.06)
+            cel = max(cel, prz)
+            if n:
+                cel = max(cel, seg[n - 1]["do"] + 0.01)
+            if cel < s["od"] - 0.01:
+                stare = s["od"]
+                for pb in plan.get("przebitki", []):
+                    if 0 <= pb["od"] - stare < 0.25:
+                        pb["od"] = round(cel, 3)
+                dodane += stare - cel
+                s["od"] = round(cel, 3)
+                n_zmian += 1
         for n, s in enumerate(seg):
             w = ostatnie.get(n)
             k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
@@ -2104,11 +2132,22 @@ def dopelnij_konce(z, folder):
                 dodane += cel - s["do"]
                 s["do"] = round(cel, 3)
                 n_zmian += 1
-        if n_zmian:
+        # 4.11 (PZPN): animacja kończyła się w starym końcu ujęcia, więc przez 0,15 s migała twarz,
+        # a w Division na końcu filmu góra była czarna. Przebitka, która kończy się mniej niż 0,25 s
+        # przed końcem swojego ujęcia, trwa do jego końca (krótszy błysk twarzy nigdy nie jest zamierzony).
+        n_przeb = 0
+        for pb in plan.get("przebitki", []):
+            s = next((x for x in seg if x["od"] < pb["do"] <= x["do"]), None)
+            if s and 0.005 < s["do"] - pb["do"] < 0.25:
+                pb["do"] = s["do"]
+                n_przeb += 1
+        if n_zmian or n_przeb:
             zapisz_json(sciezka, plan)
     if n_zmian:
-        z.pisz(f"  ⇥ końcówki zdań: {n_zmian} ujęć dostało zapas po ostatnim słowie (razem +{dodane:.2f} s)")
-    return n_zmian
+        z.pisz(f"  ⇥ zapas przed pierwszym i po ostatnim słowie: {n_zmian} zmian (razem +{dodane:.2f} s)")
+    if n_przeb:
+        z.pisz(f"  ⇥ animacje do końca ujęcia: {n_przeb} (bez błysku twarzy po animacji)")
+    return n_zmian + n_przeb
 
 
 def granice_ciecia(montaz, a, b):

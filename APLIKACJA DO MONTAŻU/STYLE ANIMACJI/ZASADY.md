@@ -32,17 +32,22 @@ to błąd. Jeśli coś się różni od wzoru, poprawia się szablon, a nie zgadu
 ## Gazeta
 
 - **Napisy niżej**, pod zdjęciem (`{"srodek_y_px": 1480}`), żeby nie zasłaniały twarzy.
-- **Kółko markerem jest duże**, obejmuje twarz z zapasem i jej nie przekreśla. W ustawieniach
-  `twarz.r` to pół szerokości twarzy, a szablon sam rysuje większe kółko.
+- **Nic na czerwono** (Mikołaj 4.11: „nie chcę, żebyś od tej pory czegokolwiek zaznaczał na czerwono,
+  nie ma być lassa”): bez kółka wokół twarzy, kreski i podkreślenia. Szablon ich już nie ma, nie
+  dorabiaj ich. `twarz` z twarz.py służy tylko do ustawienia kamery na bohaterze.
 - Na zdjęciu w ramce **widać całą głowę** (bez uciętego czoła). Zdjęcie z uciętą głową odrzuć.
 - Cały tytuł mieści się w kadrze (szablon sam go dopasowuje).
 - Zdjęcie na stronie **w kolorze** (raster druku zostaje, ale bez odbarwiania na czarno-biało).
 - Tytuł gazety to jedno kluczowe hasło z fragmentu, np. „985 bramek”, i **wypełnia całą
   szerokość strony** (szablon dopasowuje wielkość sam).
 - Reszta jak we wzorze: przewrócenie kartki, zbliżenie, oddalenie z obrotem, tytuł pisany
-  litera po literze, czerwony marker (kreska, odręczne kółko wokół twarzy, podkreślenie).
+  litera po literze. Bez czerwonego markera.
 
 ## Tablica korkowa + kartki
+
+- **Scena o wydarzeniu** (wojna, mecz, katastrofa): `const temat = "zdarzenie"` i zdjęcia samego
+  zdarzenia: czołgi, wyrzutnie, wybuchy, zniszczenia, trybuny. Nie portrety żołnierzy czy kibiców
+  (4.11 PZPN: „klipy wojenne, a nie zdjęcia żołnierzy, ma być jakiś czołg”). To samo w Instaxie.
 
 - Tło to **prawdziwe zdjęcie korka** (`presety/_wspolne/korek.jpg`, CC0 z ambientCG), a nie
   wygenerowana faktura.
