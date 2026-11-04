@@ -19,10 +19,10 @@
           <span class="przyp">przed nagraniem · na wzór Twoich scenariuszy</span>
         </div>
         <label>Temat albo link do artykułu
-          <textarea id="sc-temat" rows="3" placeholder="np. Yamal i Lewandowski po meczu z Realem albo wklej link do artykułu"></textarea>
+          <textarea id="sc-temat" aria-label="Temat scenariusza" rows="3" placeholder="np. Yamal i Lewandowski po meczu z Realem albo wklej link do artykułu"></textarea>
         </label>
         <label>Uwagi (opcjonalnie)
-          <input id="sc-uwagi" placeholder="np. ton zaczepny, puenta o kibicach Lecha" autocomplete="off">
+          <input id="sc-uwagi" aria-label="Uwagi do scenariusza" placeholder="np. ton zaczepny, puenta o kibicach Lecha" autocomplete="off">
         </label>
         <div class="wiersz miedzy">
           <div id="sc-styl" class="przelacz-tryb">
@@ -37,14 +37,14 @@
       <section class="blok">
         <h2>Nowy projekt</h2>
         <label>Nazwa filmu
-          <input id="np-nazwa" placeholder="np. KANE VS LEWY" autocomplete="off">
+          <input id="np-nazwa" aria-label="Nazwa projektu" placeholder="np. KANE VS LEWY" autocomplete="off">
         </label>
         <label>O czym jest film (notatka dla Claude'a)
-          <textarea id="np-notatka" rows="3" placeholder="np. porównanie Kane'a i Lewandowskiego w tym sezonie, ton: zaczepny, CTA na końcu"></textarea>
+          <textarea id="np-notatka" aria-label="Notatka o filmie" rows="3" placeholder="np. porównanie Kane'a i Lewandowskiego w tym sezonie, ton: zaczepny, CTA na końcu"></textarea>
         </label>
         <label>Folder zapisu
           <div class="wiersz">
-            <input id="np-folder" autocomplete="off">
+            <input id="np-folder" aria-label="Folder projektu" autocomplete="off">
             <button id="np-wybierz" class="drugi">Wybierz…</button>
           </div>
           <small id="np-info" class="przyp">Wybierz folder z nagraniami, a wszystkie trafią od razu na listę klipów.</small>
@@ -81,7 +81,7 @@
     <aside class="lewy">
       <section>
         <h3>Notatka o filmie</h3>
-        <textarea id="p-notatka" rows="4" placeholder="O czym jest film, ton, odbiorca…"></textarea>
+        <textarea id="p-notatka" aria-label="Notatka o filmie" rows="4" placeholder="O czym jest film, ton, odbiorca…"></textarea>
       </section>
 
       <section>
@@ -109,7 +109,7 @@
       <section id="sekcja-miniaturka">
         <h3>Miniaturka</h3>
         <label>Tytuł
-          <input id="m-tytul" placeholder="np. STRACILIŚMY GWIAZDĘ" autocomplete="off">
+          <input id="m-tytul" aria-label="Tytuł miniaturki" placeholder="np. STRACILIŚMY GWIAZDĘ" autocomplete="off">
         </label>
         <p class="przyp maly-opis">Dwie linie, druga w kolorze. Podział możesz wymusić ukośnikiem:
           „STRACILIŚMY / GWIAZDĘ”. Najlepiej do 8 znaków w linii.</p>
@@ -166,6 +166,14 @@
         <div id="stan-podgladu" class="stan-podgladu" hidden></div>
         <label class="przelacznik"><input type="checkbox" id="pomijaj"> Pomijaj „Wytnij” przy odtwarzaniu</label>
       </div>
+      <section class="opis-montazu" id="opis-montazu">
+        <div class="wiersz miedzy"><h3>Opis montażu <span class="przyp">(cały film)</span></h3><span id="opis-stan" class="przyp"></span></div>
+        <textarea id="p-opis" rows="7" aria-label="Opis montażu całego filmu" autocomplete="off"
+          placeholder="Patrz na tekst filmu i pisz z czasem, np.: „0:04 zdjęcie Kuleszy w gazecie. 0:24–0:30 grafika grupy Ligi Narodów, zakreśl Białoruś. Końcówka bez przebitek, sam ja.”"></textarea>
+        <p class="przyp maly-opis">Claude sam podzieli film na fragmenty i dobierze typ, styl, zdjęcia i efekty.
+          Czasy bierze z widoku, który masz otwarty nad tekstem (Po montażu albo Surówka).</p>
+        <button id="opis-montuj" class="glowny">Montuj według opisu</button>
+      </section>
       <div class="zakladki" role="tablist">
         <button data-panel="fragment" class="aktywna">Fragment</button>
         <button data-panel="generowanie">Generowanie <span id="znacznik-gen"></span></button>
@@ -203,7 +211,7 @@
       <textarea id="sc-tekst" class="sc-tekst" spellcheck="true" aria-label="Tekst scenariusza"></textarea>
       <details id="sc-zrodla-blok" hidden><summary>Źródła i fakty (nie idą do scenariusza)</summary><pre id="sc-zrodla"></pre></details>
       <div class="wiersz">
-        <input id="sc-poprawki" placeholder="Co poprawić? np. mocniejszy hook, krócej, inna puenta" autocomplete="off">
+        <input id="sc-poprawki" aria-label="Co poprawić w scenariuszu" placeholder="Co poprawić? np. mocniejszy hook, krócej, inna puenta" autocomplete="off">
         <button id="sc-popraw" class="drugi">Popraw</button>
       </div>
       <div class="wiersz miedzy">
@@ -211,6 +219,15 @@
         <button id="sc-zatwierdz" class="glowny" title="Zapisuje do Social media scripts: .md i .docx, źródła do INFORMACJE DO FILMÓW">Zatwierdź do bazy</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- poprawka słowa: własne okno zamiast prompt(), bo w oknie przeglądarki dyktowanie (Wispr Flow) nie zawsze trafia -->
+  <dialog id="okno-slowa" class="okno okno-slowa">
+    <form method="dialog" class="okno-slowa-tresc">
+      <label>Popraw słowo <span class="przyp">(zmieni się w transkrypcji i w napisach filmu)</span>
+        <input id="slowo-tekst" aria-label="Poprawione słowo" autocomplete="off"></label>
+      <div class="wiersz miedzy"><button value="anuluj" class="drugi">Anuluj</button><button value="ok" class="glowny">Popraw</button></div>
+    </form>
   </dialog>
 
   <div id="komunikat" class="komunikat" hidden></div>

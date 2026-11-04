@@ -149,7 +149,7 @@ def ffprobe_dlugosc(sciezka):
 # --------------------------------------------------------------------------
 # Pola, które zmienia przeglądarka (reszta należy do serwera i zadań w tle,
 # więc zapis z przeglądarki ich nie nadpisze).
-POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow")
+POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy")
 
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {
@@ -867,11 +867,14 @@ def zlecenie(folder, tryb, uwagi):
                    for s in p["segmenty"] if s.get("preset") and s["id"] not in juz]
         if (p["zastosowane"].get("napisy") or "tff") != (p.get("napisy") or "tff"):
             zmiany.append({"co": [f"styl napisów → {p.get('napisy')}"]})
+        if (p["zastosowane"].get("opis_montazu") or "") != (p.get("opis_montazu") or "").strip() and p.get("opis_montazu"):
+            zmiany.append({"co": ["opis montażu (cały film) jest nowy albo zmieniony: wprowadź go w całości"]})
     ostatnia = next((g for g in reversed(p["generacje"]) if g.get("sesja")), None)
     if ostatnia and ostatnia.get("instrukcja") != odcisk_instrukcji():
         zmiany.append({"co": ["INSTRUKCJA_DLA_CLAUDE.md się zmieniła: nowe zasady obowiązują w całym filmie"]})
 
     return {"tryb": tryb, "uwagi": uwagi, "nazwa": p["nazwa"], "folder": folder,
+            "opis_montazu": opis_montazu(folder, p),
             "zmiany_od_ostatniej_tury": zmiany,
             "notatka": p.get("notatka", ""), "format": "9:16, 1080×1920",
             "napisy": {"styl": p.get("napisy") or "tff",
@@ -887,6 +890,30 @@ def zlecenie(folder, tryb, uwagi):
                           for m in materialy["pliki"]]},
             "klipy": klipy, "przebieg": przebieg, "segmenty": segmenty, "sceny": sceny,
             "wyciete_recznie": p.get("wyciete_recznie", [])}
+
+
+def opis_montazu(folder, p):
+    """Jeden opis całego filmu wpisany przez Mikołaja pod podglądem (4.11: zamiast zaznaczać fragment po
+    fragmencie, patrzy na tekst filmu i pisze, co ma się dziać). Czasy w opisie są z widoku, który miał
+    otwarty: „film” = czas w podglądzie po montażu, „nagranie” = czas w surówce (czas planu)."""
+    tekst = (p.get("opis_montazu") or "").strip()
+    if not tekst:
+        return None
+    m = projekt_dla_przegladarki(folder)["montaz"]   # z czasami słów (wczytaj ich nie ma)
+    czasy = "film" if p.get("opis_czasy") == "film" and m else "nagranie"
+    wynik = {"tekst": tekst, "czasy": czasy}
+    if m:   # tekst filmu po montażu z czasami: z niego przeliczasz czas z opisu na czas planu
+        linie = {}
+        for w in m["slowa"]:
+            linie.setdefault(w["n"], []).append(w)
+        wynik["film_po_montazu"] = [{"film": f"{czas_mmss(ws[0]['wy'])}–{czas_mmss(ws[-1]['wy'] + ws[-1]['e'] - ws[-1]['s'])}",
+                                     "film_od_s": ws[0]["wy"], "plan_od": ws[0]["s"], "plan_do": ws[-1]["e"],
+                                     "tekst": " ".join(w["t"] for w in ws)} for _, ws in sorted(linie.items())]
+    return wynik
+
+
+def czas_mmss(t):
+    return f"{int(t // 60)}:{t % 60:04.1f}"
 
 
 def env_subskrypcji():
@@ -1000,11 +1027,20 @@ def generuj(folder, tryb, uwagi):
           "\"z\": 2. Jeśli obecna przebitka tego segmentu nie ma bloku USTAWIENIA, zastąp ją szablonem. "
           "W raporcie wypisz przy każdym z tych segmentów, którego szablonu użyłeś.") if szablony else ""
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
-    zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff"}
+    zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
+                   "opis_montazu": (p.get("opis_montazu") or "").strip()}
+    # opis całego filmu wprost w poleceniu: to główne polecenie Mikołaja, nie jedno z pól zlecenia
+    opis = (f"\n\nOPIS MONTAŻU OD MIKOŁAJA (cały film, najważniejsze polecenie tej tury, zasady w instrukcji "
+            f"„Opis montażu”). Czasy w opisie: {'czas w podglądzie po montażu (przelicz przez opis_montazu.film_po_montazu)' if zl['opis_montazu']['czasy'] == 'film' else 'czas w nagraniu (czas planu)'}.\n"
+            f"<<<OPIS>>>\n{zl['opis_montazu']['tekst']}\n<<<KONIEC>>>") if zl.get("opis_montazu") else ""
+    # w poprawkach ten sam opis drugi raz nie jest nowym poleceniem (inaczej Claude przerabiałby go w każdej turze)
+    if opis and tryb == "poprawki" and (p.get("zastosowane") or {}).get("opis_montazu") == zastosowane["opis_montazu"]:
+        opis = ("\n\nOpis montażu (cały film) jest bez zmian i już go wprowadziłeś. Nie przerabiaj go, "
+                "chyba że uwagi niżej o to proszą.")
     instrukcja = odcisk_instrukcji()   # wersja zasad, którą dostał Claude w tej turze
     if tryb == "podglad":
         tekst = (f"Przeczytaj {os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i wykonaj ją dla zlecenia "
-                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{nakaz_szablonow}")
+                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{nakaz_szablonow}")
     else:
         # W trybie poprawek Claude pamięta instrukcję z poprzedniej tury i jej nie czytał drugi raz,
         # więc nowe zasady Mikołaja (pozycja napisów, „ja” bez zdjęć) nie wchodziły do filmu.
@@ -1016,7 +1052,7 @@ def generuj(folder, tryb, uwagi):
         tekst = (f"Poprawki do podglądu. Najpierw użyj narzędzia Read na CAŁEJ instrukcji "
                  f"{os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i na zleceniu {sciezka_zl}, także jeśli "
                  f"wydaje Ci się, że je znasz: wersja w Twojej pamięci z poprzednich tur może być nieaktualna."
-                 f"{nowa_instrukcja}{nakaz_szablonow}\n\n"
+                 f"{nowa_instrukcja}{opis}{nakaz_szablonow}\n\n"
                  f"Uwagi Mikołaja:\n{uwagi}\n\nWprowadź je, przebuduj projekt i zaktualizuj raport. "
                  f"Podgląd wyrenderuje aplikacja, gdy skończysz.")
     # foldery materiałów spoza projektu (np. folder wyżej): bez tego Claude nie przeczyta ich plików

@@ -29,6 +29,7 @@ jest w poleceniu, które dostałeś.
 | `przebieg[]` | cały film po kolei: każdy kawałek tekstu z typem. To jest Twój scenariusz |
 | `segmenty[]` | szczegóły zaznaczonych fragmentów: inspiracje, media, grafiki, notatka |
 | `sceny[]` | kilka części zaznaczonych przez Mikołaja **naraz jako jedna scena** (`scena`, `segmenty` = id części, `od_planu`/`do_planu`, `tekst`). Części mają ten sam typ, styl, grafiki i notatkę. Zasady niżej, „Sceny” |
+| `opis_montazu` | **jeden opis całego filmu** wpisany przez Mikołaja pod podglądem (`tekst`), albo `null`. `czasy`: `film` = czasy z podglądu po montażu (przeliczasz je przez `film_po_montazu[]`: `film_od_s`, `plan_od`/`plan_do`, `tekst` linii), `nagranie` = czasy z surówki, czyli czasy planu. Zasady niżej, „Opis montażu” |
 | `tryb` | `podglad` (pierwsza wersja) albo `poprawki` (zmiany według `uwagi`) |
 | `zmiany_od_ostatniej_tury[]` | w `poprawki`: lista tego, co Mikołaj zmienił od Twojej poprzedniej tury (segment, `co`: np. `preset: None → 'gazeta'`). **Każdą pozycję wprowadź** i w raporcie odhacz po kolei. Zmiana `preset` oznacza przebitkę do zbudowania od nowa według wzoru (krok 3) |
 | `materialy_folderu` | zdjęcia, wideo i dźwięki, które Mikołaj **wrzucił do folderu** projektu albo folderu nad nim (`foldery`), bez klipów z mową. Każdy plik: `plik` (oryginał), `kopia` (gotowa kopia w `MONTAZ_HF/assets/materialy/`, a dla JPEG XL czy HEIC już jako PNG), `rodzaj`, `wymiary`, `dlugosc`, `podglad` (miniatura zdjęcia albo arkusz 3×3 klatek wideo, czasy klatek w `klatki_czasy`, czytane wierszami). Zasady w kroku 4 |
@@ -89,6 +90,20 @@ sam wyśrodkuje postać i wypełni nią wolne miejsce.
 ujęciu Division i stawia ją na środku dolnej połówki (Mikołaj: twarz w centrum, górę można
 uciąć). W logu budowy widać `segment N (Division): … zrodlo_y0 = …`. Ręczny kadr tylko na
 prośbę Mikołaja, z `"kadr_twarzy": false` w segmencie.
+
+**Opis montażu: Mikołaj opisuje cały film słowami.** Gdy `opis_montazu` nie jest pusty, to jest
+główne polecenie tej tury (dostajesz go też wprost w poleceniu). Zamiast zaznaczać fragment po
+fragmencie, Mikołaj patrzy na tekst filmu i pisze, co ma się dziać, np. „0:13 zdjęcie Kuleszy w
+gazecie, 0:24–0:30 grafika grupy Ligi Narodów, końcówka spokojnie, bez przebitek”. **Ty dzielisz
+to na fragmenty i sam dobierasz** typ (ja / Division / B-roll / wytnij), styl animacji z
+`STYLE ANIMACJI` (szablony w `presety/`, zasady w `STYLE ANIMACJI/ZASADY.md`), zdjęcia i efekty.
+Jeśli nazwie styl („gazeta”, „tablica”, „migawki”, „Paper PNG”), użyj jego szablonu dokładnie jak
+przy `segment.preset.szablon` (krok 3). Czas z opisu przypnij do najbliższej granicy zdania z
+`film_po_montazu` albo `przebieg`, nie w środku słowa. Gdy opis i zaznaczenia z aplikacji mówią o
+tym samym momencie co innego, wygrywa opis (jest nowszy), a w raporcie to wypisz. Momentów, o
+których opis milczy, nie ruszaj: zostają jak w zaznaczeniach albo w obecnym montażu. W raporcie
+zrób listę „Opis montażu → co zrobiłem”: każde życzenie z opisu po kolei, z czasem w filmie i
+użytym stylem, a czego nie dało się zrobić i dlaczego.
 
 **Sceny: kilka części = jedna animacja.** Gdy segmenty mają to samo pole `scena` (lista w
 `sceny[]`), Mikołaj zaznaczył je naraz jako jedną scenę: zwykle dwie linie z wyciętą powtórką

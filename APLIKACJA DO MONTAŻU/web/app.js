@@ -257,6 +257,8 @@ async function otworzProjekt(folder) {
   $("#p-nazwa").value = st.p.nazwa;
   $("#p-folder").textContent = folder;
   $("#p-notatka").value = st.p.notatka || "";
+  $("#p-opis").value = st.p.opis_montazu || "";
+  st.szkicUwag = "";
   st.materialy = null;
   renderWszystko();
   ustawWideo();
@@ -280,8 +282,8 @@ function zapisz() {
   renderAktualizuj();
   clearTimeout(zapisTimer);
   zapisTimer = setTimeout(proba(async () => {
-    const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
-    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy }, wersja: wersjaStrony });
+    const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy } = st.p;
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy }, wersja: wersjaStrony });
   }), 500);
 }
 
@@ -306,6 +308,12 @@ async function odswiezZSerwera() {
 
 $("#p-nazwa").addEventListener("input", (e) => { st.p.nazwa = e.target.value; zapisz(); });
 $("#p-notatka").addEventListener("input", (e) => { st.p.notatka = e.target.value; zapisz(); });
+// opis całego filmu: czasy w nim są z widoku otwartego nad tekstem (po montażu = czas w podglądzie)
+$("#p-opis").addEventListener("input", (e) => {
+  st.p.opis_montazu = e.target.value;
+  st.p.opis_czasy = trybMontazu() ? "film" : "nagranie";
+  zapisz(); renderOpisStan();
+});
 $("#p-folder").addEventListener("click", () => api("/api/pokaz-w-finderze", { sciezka: st.folder }));
 $("#do-startu").addEventListener("click", proba(ekranStartowy));
 
@@ -649,6 +657,19 @@ $("#transkrypcja").addEventListener("click", (e) => {
   wybierz(s ? s.id : null);
 });
 
+// okno poprawki słowa: zwykłe pole na stronie, bo w prompt() dyktowanie Wispr Flow nie zawsze trafiało
+function oknoSlowa(stare) {
+  const okno = $("#okno-slowa"), pole = $("#slowo-tekst");
+  pole.value = stare;
+  okno.returnValue = "";
+  okno.showModal();
+  pole.focus(); pole.select();
+  return new Promise((ok) => okno.addEventListener("close", () => ok(okno.returnValue === "ok" ? pole.value : null), { once: true }));
+}
+$("#slowo-tekst").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("#okno-slowa").close("ok"); }
+});
+
 // podwójny klik w słowo: poprawka źle rozpoznanego słowa („Barz” → „Bartosz”), bez Claude'a
 $("#transkrypcja").addEventListener("dblclick", proba(async (e) => {
   const w = e.target.closest(".w");
@@ -663,7 +684,7 @@ $("#transkrypcja").addEventListener("dblclick", proba(async (e) => {
     const k = st.p.klipy.find((x) => x.id === w.dataset.k);
     klip = k.id; ks = k.slowa[+w.dataset.i].s; stare = k.slowa[+w.dataset.i].t;
   }
-  const nowe = prompt("Popraw słowo (zmieni się w transkrypcji i w napisach filmu):", stare.replace(/[.,!?:;…]+$/, ""));
+  const nowe = await oknoSlowa(stare.replace(/[.,!?:;…]+$/, ""));
   if (nowe == null || !nowe.trim() || nowe.trim() === stare) return;
   const r = await api("/api/popraw-slowo", { folder: st.folder, klip, ks, tekst: nowe.trim() });
   st.p.klipy = r.klipy;
@@ -993,7 +1014,7 @@ function renderInspektor(tylkoGdyZmiana = false) {
   const animacja = seg.typ === "division" || seg.typ === "broll";
   const presetSel = el("select", { onchange: (e) => zmienSeg({ preset: e.target.value || null }, false) });
   opcjePresetow(presetSel, seg.preset);
-  const notatka = el("textarea", { rows: 3, placeholder: animacja ? "np. pokaż herb Bayernu i statystykę 36 goli" : "np. tu zdjęcie Kane'a z trofeum" },
+  const notatka = el("textarea", { rows: 3, "aria-label": "Notatka dla Claude'a", placeholder: animacja ? "np. pokaż herb Bayernu i statystykę 36 goli" : "np. tu zdjęcie Kane'a z trofeum" },
     seg.notatka || "");
   notatka.addEventListener("input", () => zmienSeg({ notatka: notatka.value }, false));
 
@@ -1075,6 +1096,9 @@ function renderGenerowanie() {
   renderAktualizuj();
   $("#aktualizuj").disabled = zajete || !gotowe;
   $("#generuj").disabled = zajete || !gotowe;
+  $("#opis-montuj").disabled = zajete || !gotowe;
+  $("#opis-montuj").title = zajete ? "Poczekaj, aż skończy się obecna praca" : !gotowe ? "Poczekaj na transkrypcję wszystkich klipów" : "";
+  renderOpisStan();
   $("#generuj").title = !gotowe ? "Poczekaj na transkrypcję wszystkich klipów" : "";
   $("#render").disabled = zajete || !st.p.podglad;
   $("#znacznik-gen").replaceChildren(z ? el("span", { class: "kropka " + z.status }) : "");
@@ -1084,7 +1108,9 @@ function renderGenerowanie() {
     return;
   }
   ostatniGen = klucz;
-  const uwagi = el("textarea", { rows: 4, id: "uwagi", placeholder: "Co poprawić w podglądzie? np. „0:12: division za długo, skróć do końca zdania. Napisy w hooku wyżej.”" });
+  const uwagi = el("textarea", { rows: 4, id: "uwagi", "aria-label": "Poprawki do podglądu", placeholder: "Co poprawić w podglądzie? np. „0:12: division za długo, skróć do końca zdania. Napisy w hooku wyżej.”" },
+    st.szkicUwag || "");
+  uwagi.addEventListener("input", () => { st.szkicUwag = uwagi.value; });
   const log = z ? renderLog(z) : null;
   panel.replaceChildren(...plaskie([
     z ? el("div", { class: "wiersz miedzy" },
@@ -1121,6 +1147,7 @@ function niezastosowane() {
   const stare = new Map(z.segmenty.map((s) => [klucz(s), odciskSegmentu(s)]));
   const nowe = new Map(st.p.segmenty.map((s) => [klucz(s), odciskSegmentu(s)]));
   let n = (z.napisy || "tff") !== (st.p.napisy || "tff") ? 1 : 0;
+  if ((st.p.opis_montazu || "").trim() && (z.opis_montazu || "") !== st.p.opis_montazu.trim()) n++;
   if (st.p.nowe_zasady) n++;   // zmieniona INSTRUKCJA_DLA_CLAUDE.md: Claude dopasuje do niej cały film
   for (const [k, o] of nowe) if (stare.get(k) !== o) n++;
   for (const k of stare.keys()) if (!nowe.has(k)) n++;
@@ -1149,10 +1176,23 @@ $("#aktualizuj").addEventListener("click", proba(async () => {
     "Wprowadź zmiany ze zlecenia: nowe lub zmienione fragmenty, ich style i styl napisów.");
 }));
 
+function renderOpisStan() {
+  const opis = (st.p.opis_montazu || "").trim();
+  const z = st.p.zastosowane;
+  $("#opis-stan").textContent = !opis ? "" : z && z.opis_montazu === opis ? "✓ jest w filmie" : "nowy, jeszcze nie w filmie";
+}
+$("#opis-montuj").addEventListener("click", proba(async () => {
+  if (!(st.p.opis_montazu || "").trim()) throw new Error("Najpierw opisz, co ma się dziać w filmie");
+  const jestMontaz = !!(st.p.claude_sesja && (st.p.podglad || st.p.montaz));
+  await uruchomGenerowanie(jestMontaz ? "poprawki" : "podglad",
+    "Zmontuj film według opisu montażu (cały film) z polecenia. Sam podziel go na fragmenty i dobierz typy, style i efekty.");
+}));
+
 async function uruchomGenerowanie(tryb, uwagi = "") {
   clearTimeout(zapisTimer);
-  const { nazwa, notatka, domyslne, segmenty, napisy } = st.p;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy }, wersja: wersjaStrony });
+  st.szkicUwag = "";
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy } = st.p;
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy }, wersja: wersjaStrony });
   await api("/api/generuj", { folder: st.folder, tryb, uwagi });
   przelaczPanel("generowanie");
   odpytuj();
@@ -1223,7 +1263,7 @@ function formularzNowegoStylu() {
   const plik = el("input", { type: "file", accept: "video/*" });
   const od = el("input", { placeholder: "np. 2.5 albo 0:02.5", inputmode: "decimal" });
   const doo = el("input", { placeholder: "np. 5.7 albo 0:05.7", inputmode: "decimal" });
-  const opis = el("textarea", { rows: 5, placeholder: "Co Ci się podoba w tym efekcie i co jest najważniejsze? np. „szybkie przeskoki zdjęć, imię nad głową jak w Minecrafcie, na końcu najazd na jedno zdjęcie”" });
+  const opis = el("textarea", { rows: 5, "aria-label": "Opis efektu", placeholder: "Co Ci się podoba w tym efekcie i co jest najważniejsze? np. „szybkie przeskoki zdjęć, imię nad głową jak w Minecrafcie, na końcu najazd na jedno zdjęcie”" });
   const zgoda = el("input", { type: "checkbox" });
   const uklad = el("select", {}, ...["B-roll i Division", "Tylko B-roll (cały ekran)", "Tylko Division (górna połówka)"].map((t) => el("option", {}, t)));
   const start = el("button", { class: "glowny", onclick: proba(async () => {
@@ -1271,7 +1311,7 @@ function renderBudowa() {
   const klucz = JSON.stringify([b, z && [z.id, z.status, z.log.length]]);
   if (klucz === ostatniaBudowa || box.contains(document.activeElement)) return;
   ostatniaBudowa = klucz;
-  const uwagi = el("textarea", { rows: 4, placeholder: "Co poprawić? Pisz konkretnie, z czasem z filmu porównawczego, np. „0:01.2: błysk za długi, we wzorze to jedna klatka”." });
+  const uwagi = el("textarea", { rows: 4, "aria-label": "Poprawki stylu", placeholder: "Co poprawić? Pisz konkretnie, z czasem z filmu porównawczego, np. „0:01.2: błysk za długi, we wzorze to jedna klatka”." });
   const stan = trwaB ? "trwa" : b.stan;
   box.replaceChildren(...plaskie([
     el("div", { class: "wiersz miedzy" },
@@ -1319,7 +1359,7 @@ async function renderStyle(tylkoGdyZmiana = false) {
   const zapiszPreset = (pola) => { clearTimeout(t); t = setTimeout(proba(() => api("/api/preset/zapisz", { slug: p.slug, ...pola })), 400); };
   const nazwa = el("input", { value: p.nazwa });
   nazwa.addEventListener("input", () => zapiszPreset({ nazwa: nazwa.value }));
-  const opis = el("textarea", { rows: 4, placeholder: "Opisz styl słowami: np. papierowe wycinki, kremowe tło, ruch 15 kl/s, czerwone markery, bez ozdobników" }, p.opis || "");
+  const opis = el("textarea", { rows: 4, "aria-label": "Opis stylu", placeholder: "Opisz styl słowami: np. papierowe wycinki, kremowe tło, ruch 15 kl/s, czerwone markery, bez ozdobników" }, p.opis || "");
   opis.addEventListener("input", () => zapiszPreset({ opis: opis.value }));
   const odswiez = async () => { st.stan = await api("/api/stan"); renderStyle(); };
   ostatniaBudowa = null;
