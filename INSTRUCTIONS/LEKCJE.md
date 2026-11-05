@@ -852,3 +852,20 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
 - „Mecz pożegnalny… zapłakany”: była wycinanka klęczącego Ronaldo bez łez. Teraz zdjęcie ze łzami.
 - Trzy zdjęcia w Division ucinały głowę (kadr od środka) — §82, kadr na twarz.
 
+
+## 84. Układ „Karta z głową” (5.11.2026)
+
+Mikołaj chciał efekt z youtube.com/shorts/UEO8euMleTk: on w karcie z zaokrąglonymi rogami, w karcie
+widać jego tło, a głowa, wycięta z tła, wystaje nad kartę. Zrobione jako układ generatora
+(`"uklad": "karta"`, `KARTA` w `zbuduj_rolke.py`) i styl w aplikacji (`presety/karta-z-glowa`).
+- **Wymiary z wzoru.** Karta x 119–961, od y 1200 do dołu, rogi 54 px. Twarz ~520 px, czubek głowy
+  ~110 px nad kartą, napis ~945 px. Karta wchodzi i schodzi twardym cięciem.
+- **Wycięcie z Apple Vision, nie `remove-background`.** Na jego nagraniu przy oknie `remove-background`
+  zostawił przy włosach płat niebieskiej ściany i pasek lampy. `VNGeneratePersonSegmentationRequest`
+  (`.accurate`, sekwencja klatek) wycina czysto, z kosmykami, i jest 3× szybsze (16 kl/s).
+  Narzędzie: `scripts/glowa_wideo.swift`, a jego wynik to WebM VP9 z alfą, tylko górny pas klatki.
+- **Kadr po czubku głowy, nie tylko po twarzy.** Przy samej twarzy jego wyższe włosy wystawały 260 px
+  i wchodziły pod napis. Teraz czubek stoi najwyżej 110 px nad kartą. Twarz może zejść do 1610 px,
+  a dalej maleje skala.
+- **Szew na krawędzi karty niewidoczny.** Ta sama klatka w karcie i nad nią, zsynchronizowana;
+  sprawdzone na 4 klatkach z ruchem.

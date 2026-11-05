@@ -964,6 +964,8 @@ def zlecenie(folder, tryb, uwagi):
             "tekst": s.get("tekst", ""), "notatka": s.get("notatka", ""),
             "grafiki": s.get("grafiki", "moje_i_szukaj"), "png": s.get("png", "png"),
             "preset": ({"nazwa": pr["nazwa"], "opis": pr.get("opis", ""),
+                        # styl-układ ekranu (presety/karta-z-glowa: "karta") robi sam generator z planu
+                        **({"uklad": pr["uklad"]} if pr.get("uklad") else {}),
                         # gotowa animacja stylu (presety/<slug>/szablon.html): Claude tylko ją wypełnia
                         "szablon": (lambda sc: sc if os.path.exists(sc) else None)(
                             os.path.join(PRESETY, pr["slug"], "szablon.html")),
@@ -1170,6 +1172,16 @@ def generuj(folder, tryb, uwagi):
           "Nie buduj tych animacji sam i nie zmieniaj ich ruchu ani wyglądu. Przebitka z szablonu ma w planie "
           "\"z\": 2. Jeśli obecna przebitka tego segmentu nie ma bloku USTAWIENIA, zastąp ją szablonem. "
           "W raporcie wypisz przy każdym z tych segmentów, którego szablonu użyłeś.") if szablony else ""
+    # style-układy (5.11: „Karta z głową”): nie przebitka, tylko "uklad" segmentu planu; generator robi resztę
+    uklady = [s for s in zl["segmenty"] if (s.get("preset") or {}).get("uklad")]
+    if uklady:
+        nakaz_szablonow += ("\n\nSTYL-UKŁAD EKRANU (obowiązkowe). Te fragmenty mają styl, który jest układem ekranu:\n"
+            + "\n".join(f"- {s['id']} („{s['tekst'][:50]}”): styl „{s['preset']['nazwa']}” → w KAŻDYM segmencie "
+                        f"planu z tego fragmentu \"uklad\": \"{s['preset']['uklad']}\"" for s in uklady)
+            + "\nNie buduj tego układu w przebitce: kartę, wycięcie głowy z tła, kadr twarzy i pozycję napisów "
+              "robi zbuduj_rolke.py. Nie dawaj tym frazom srodek_y_px. Grafika do fragmentu (wg notatki i typu) to "
+              "przebitka \"z\": 2 z PRZEZROCZYSTYM tłem i treścią tylko w pasie y 60–900, żeby nie zasłonić napisu "
+              "i głowy (instrukcja §3 „Karta z głową”). Po podglądzie obejrzyj klatkę z każdego takiego fragmentu.")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
                    "opis_montazu": (p.get("opis_montazu") or "").strip()}

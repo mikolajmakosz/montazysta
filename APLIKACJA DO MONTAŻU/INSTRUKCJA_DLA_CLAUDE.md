@@ -191,6 +191,23 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
    w samej przebitce.
 5. Zrób snapshot w 3 momentach przebitki i sprawdź, czy zdjęcia się wczytały i bohater jest w kadrze.
 
+**Styl „Karta z głową” (`presety/karta-z-glowa`, `preset.uklad = "karta"`) to układ ekranu, nie przebitka**
+(5.11.2026, wzór youtube.com/shorts/UEO8euMleTk; Mikołajowi „bardzo na tym zależy”). Każdy segment planu
+z takiego fragmentu dostaje `"uklad": "karta"`, niezależnie od typu fragmentu. Resztę robi `zbuduj_rolke.py`:
+- jasne tło;
+- nagranie w karcie z rogami 54 px od y 1200 do dołu;
+- głowa wycięta z tła maską Apple Vision, wystająca nad kartę (czubek najwyżej 110 px);
+- twarz ~520 px;
+- napisy tych fraz na ~945 px, a dwulinijkowe o linię wyżej.
+
+Nie ustawiaj tym frazom `srodek_y_px` i nie dawaj przybliżeń `kadry`, bo układ je pomija. Karta wchodzi
+i schodzi twardym cięciem. Grafika u góry to przebitka `"z": 2` z **przezroczystym** tłem i treścią tylko
+w pasie y 60–900 (niżej są napis i głowa): białe zaokrąglone kafle z cieniem, makiety telefonu, liczby,
+ikony, jak we wzorze. Po podglądzie obejrzyj klatkę z każdego takiego fragmentu. Sprawdź, że głowa jest
+cała i nie ma przy włosach resztek tła, a grafika nie zasłania głowy ani napisu. Gdy generator napisze
+„NIE ZNALAZŁEM TWARZY”, podaj w segmencie `"karta": {"skala": …, "lewo": …, "gora": …}` i napisz o tym
+w raporcie.
+
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą
 (wzór: filmy Kuby Batora, flaga Anglii / logo LM / Haaland / trzy koszulki). Karta pojawia się od START

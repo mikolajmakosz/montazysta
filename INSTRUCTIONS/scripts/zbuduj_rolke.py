@@ -41,6 +41,15 @@ INSTR = os.path.dirname(TU)
 HF = ["npx", "--yes", "hyperframes@0.8.193"]
 # układ Division, gdy plan nie podaje własnych wartości (STYLE/DIVISION/STYL.md)
 DIVISION = {"panel_y": 960, "panel_h": 960, "zrodlo_y0": 260}
+# układ „karta” (5.11.2026, wzór youtube.com/shorts/UEO8euMleTk, Mikołaj: „jestem wycięty po części, ale widać
+# część mojego tła”): jasne tło, nagranie w karcie z zaokrąglonymi rogami od y 1200 do dołu kadru, głowa wycięta
+# z tła wystaje nad kartę, u góry grafika, napis między nimi. Wszystko zmierzone na wzorze (1080×1920):
+# karta x 119–961, rogi 54 px, cień ~15% przy krawędzi zanikający w ~40 px; twarz (prostokąt Vision) ~520 px,
+# jej środek (560, 1530) → czubek głowy ~110 px nad kartą; napis na ~945 px. Wejście i wyjście twardym cięciem.
+KARTA = {"lewo": 119, "szer": 842, "gora": 1200, "promien": 54, "tlo": "#f8f8f6",
+         "cien": "0 0 38px 2px rgba(0, 0, 0, .16)",
+         "twarz_px": 520, "twarz_x": 540, "twarz_y": 1530, "skala_max": 2.4, "napis_y": 945,
+         "czubek_nad_karta": 110, "twarz_y_max": 1610}
 
 
 # --------------------------------------------------------------------------
@@ -169,7 +178,96 @@ def kadr_twarzy(wideo, panel_h, wys):
     return int(min(max(srodek - 0.52 * panel_h, 0), wys - panel_h))
 
 
-MIN_POMIAR_S = 1.5    # krótszy materiał z jednego nagrania: pomiar LUFS niepewny, zostaje wspólne wzmocnienie
+def wymiary(wideo):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height,r_frame_rate", "-of", "csv=p=0", wideo],
+                       capture_output=True, text=True, check=True)
+    w, h, fps = r.stdout.strip().split("\n")[0].split(",")
+    return int(w), int(h), fps
+
+
+def kadr_karty(wideo, karta, reczny=None):
+    """Układ „karta”: skala i położenie nagrania tak, żeby twarz miała wielkość i miejsce jak we wzorze
+    (mediana z 8 klatek). Pilnuje, żeby nagranie wypełniało całą kartę. Zwraca dict z lewo, gora,
+    skala (px kadru) i pas = ile górnych wierszy źródła trzeba wyciąć z tła (głowa nad kartą)."""
+    W, H, _ = wymiary(wideo)
+    bin_ = os.path.join(TU, "twarz")
+    if not os.path.exists(bin_):
+        subprocess.run(["swiftc", "-O", os.path.join(TU, "twarz.swift"), "-o", bin_],
+                       check=True, capture_output=True)
+    r = subprocess.run([bin_, wideo, "8"], capture_output=True, text=True)
+    try:
+        twarze = json.loads(r.stdout) or []
+    except ValueError:
+        twarze = []
+    if twarze:
+        med = lambda xs: sorted(xs)[len(xs) // 2]
+        cx = med([t["x"] + t["w"] / 2 for t in twarze])
+        cy = med([t["y"] + t["h"] / 2 for t in twarze])
+        s = min(max(karta["twarz_px"] / med([t["h"] for t in twarze]), 0.8), karta["skala_max"])
+    else:
+        cx, cy, s = W / 2, H * 0.4, 1.3
+    # czubek głowy (maska Vision): 5.11 test na nagraniu Mikołaja — przy samym dopasowaniu twarzy jego wyższe
+    # włosy wystawały 260 px nad kartę (we wzorze 110) i wchodziły pod napis. Czubek stoi najwyżej
+    # czubek_nad_karta nad kartą; twarz schodzi wtedy niżej, do twarz_y_max, a dalej maleje skala.
+    bin_g = os.path.join(TU, "glowa_wideo")
+    if not os.path.exists(bin_g) or os.path.getmtime(bin_g) < os.path.getmtime(bin_g + ".swift"):
+        subprocess.run(["swiftc", "-O", bin_g + ".swift", "-o", bin_g], check=True, capture_output=True)
+    r = subprocess.run([bin_g, wideo, "czubek"], capture_output=True, text=True)
+    try:
+        czubki = json.loads(r.stdout) or []
+    except ValueError:
+        czubki = []
+    twarz_y = karta["twarz_y"]
+    hy = sorted(czubki)[len(czubki) // 4] if czubki else None   # wyżej niż mediana: włosy w ruchu
+    if hy is not None and twarze and cy > hy:
+        cel = karta["gora"] - karta["czubek_nad_karta"]
+        if twarz_y - (cy - hy) * s < cel:
+            twarz_y = cel + (cy - hy) * s
+            if twarz_y > karta["twarz_y_max"]:
+                s = (karta["twarz_y_max"] - cel) / (cy - hy)
+                twarz_y = karta["twarz_y_max"]
+    s = (reczny or {}).get("skala", s)
+    # nagranie musi pokryć kartę: z lewej, z prawej i do dołu kadru (inaczej puste tło w karcie)
+    s = max(s, karta["szer"] / W)
+    lewo = karta["twarz_x"] - cx * s
+    lewo = min(max(lewo, karta["lewo"] + karta["szer"] - W * s), karta["lewo"])
+    gora = twarz_y - cy * s
+    if gora + H * s < 1920:
+        gora = 1920 - H * s
+    lewo, gora = (reczny or {}).get("lewo", lewo), (reczny or {}).get("gora", gora)
+    pas = math.ceil((karta["gora"] + 4 - gora) / s)
+    pas = min(max(pas + pas % 2, 0), H - H % 2)
+    return {"lewo": round(lewo, 1), "gora": round(gora, 1), "skala": round(s, 4), "pas": pas,
+            "W": W, "H": H, "twarz": bool(twarze)}
+
+
+def glowa_karty(wideo, pas, cel):
+    """Górny pas nagrania z wyciętym tłem (WebM VP9 z kanałem alfa) — głowa nad kartą.
+    Maska z Apple Vision dla każdej klatki (glowa_wideo.swift), kolor z oryginału."""
+    znacznik = cel + ".pas"
+    if (os.path.exists(cel) and os.path.getmtime(cel) >= os.path.getmtime(wideo)
+            and os.path.exists(znacznik) and open(znacznik).read() == str(pas)):
+        return
+    bin_ = os.path.join(TU, "glowa_wideo")
+    if not os.path.exists(bin_) or os.path.getmtime(bin_) < os.path.getmtime(bin_ + ".swift"):
+        subprocess.run(["swiftc", "-O", bin_ + ".swift", "-o", bin_], check=True, capture_output=True)
+    W, _, fps = wymiary(wideo)
+    maski = subprocess.Popen([bin_, wideo, str(pas)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wideo,
+                        "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{pas}", "-r", fps, "-i", "pipe:0",
+                        "-filter_complex", f"[0:v]crop={W}:{pas}:0:0,format=rgba[c];[1:v]format=gray[m];"
+                                           "[c][m]alphamerge,format=yuva420p",
+                        "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-deadline", "realtime", "-cpu-used", "8",
+                        "-row-mt", "1", "-crf", "24", "-b:v", "0", "-an", cel], stdin=maski.stdout)
+    maski.stdout.close()
+    if maski.wait() != 0 or r.returncode != 0:
+        sys.exit(f"✗ nie udało się wyciąć głowy z {os.path.basename(wideo)}: {maski.stderr.read().decode()[-300:]}")
+    with open(znacznik, "w") as f:
+        f.write(str(pas))
+
+
+MIN_POMIAR_S = 1.5   # krótszy materiał z jednego nagrania: pomiar LUFS niepewny, zostaje wspólne wzmocnienie
 # Granica podbicia to szum tła, nie sztywna liczba decybeli. JESUS 3.11: IMG_3348–3351 nagrane ~30 dB ciszej
 # (stereo, inny mikrofon), ale z czystym tłem −84 dB. Stary limit +15 dB ponad resztę zostawił je o 14 dB za cicho.
 SZUM_MAX = -40        # dBFS: tło po podbiciu nie może być głośniejsze (pod mową na −16 LUFS jeszcze go nie słychać)
@@ -351,6 +449,44 @@ def scena_ujecia(i, dl, kadry, styl, y0=None, uklad=None):
       tl.set("#kadr", {{ scale: skala, transformOrigin: "{styl['kadr_srodek_przyblizenia']}" }}, t);
     }}
     window.__timelines["ujecie-{i}"] = tl;
+  </script>
+</template>
+"""
+
+
+def scena_karty(i, dl, styl, k, z_glowa):
+    """Układ „karta” (KARTA): nagranie w zaokrąglonej karcie na jasnym tle, a nad kartą ta sama klatka
+    bez tła (glowa_karty), przycięta do linii górnej krawędzi karty — wystaje tylko głowa."""
+    sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
+    ka = {**KARTA, **styl.get("karta", {})}
+    vw, vh = k["W"] * k["skala"], k["H"] * k["skala"]
+    glowa = (f"""
+    <div id="glowa"><video id="ujecie-{i}-glowa" class="clip" src="assets/wideo/seg_{i}_glowa.webm"
+         data-start="0" data-duration="{dl:.3f}" data-track-index="1" muted playsinline
+         style="left: {k['lewo']:.1f}px; top: {k['gora']:.1f}px; width: {vw:.1f}px; height: {k['pas'] * k['skala']:.1f}px"></video></div>"""
+             if z_glowa else "")
+    return f"""<template>
+  <style>
+    #root {{ position: absolute; inset: 0; overflow: hidden; background: {ka['tlo']}; }}
+    /* karta sięga poniżej kadru: widać tylko górne zaokrąglone rogi, jak we wzorze */
+    #karta {{ position: absolute; left: {ka['lewo']}px; top: {ka['gora']}px; width: {ka['szer']}px;
+      height: {wy - ka['gora'] + ka['promien'] + 20}px; border-radius: {ka['promien']}px; overflow: hidden;
+      background: #ddd; box-shadow: {ka['cien']}; }}
+    #karta video {{ position: absolute; left: {k['lewo'] - ka['lewo']:.1f}px; top: {k['gora'] - ka['gora']:.1f}px;
+      width: {vw:.1f}px; height: {vh:.1f}px; }}
+    /* głowa bez tła tylko nad kartą; niżej widać nagranie w karcie */
+    #glowa {{ position: absolute; left: 0; top: 0; width: {sz}px; height: {ka['gora']}px; overflow: hidden; }}
+    #glowa video {{ position: absolute; }}
+  </style>
+  <div id="root" data-composition-id="ujecie-{i}" data-width="{sz}" data-height="{wy}">
+    <div id="karta" data-layout-allow-overflow>
+      <video id="ujecie-{i}-wideo" class="clip" src="assets/wideo/seg_{i}.mp4"
+             data-start="0" data-duration="{dl:.3f}" data-track-index="0"
+             playsinline data-has-audio="true"></video>
+    </div>{glowa}
+  </div>
+  <script>
+    window.__timelines["ujecie-{i}"] = gsap.timeline({{ paused: true }});
   </script>
 </template>
 """
@@ -595,7 +731,7 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
 
     def division(p):
         seg = next((s for s in segmenty if s["od"] - 0.05 <= p["od"] <= s["do"] + 0.05), {})
-        return (seg.get("uklad") or styl.get("uklad")) == "division"
+        return (seg.get("uklad") or styl.get("uklad")) in ("division", "karta")
 
     for i, p in enumerate(lista, 1):
         on, off = czasy[i - 1]
@@ -773,6 +909,20 @@ def main():
             os.remove(os.path.join(proj, "compositions", p))
 
     for i, s in enumerate(segmenty, 1):
+        if (s.get("uklad") or styl.get("uklad")) == "karta":
+            ka = {**KARTA, **styl.get("karta", {})}
+            wideo = os.path.join(proj, f"assets/wideo/seg_{i}.mp4")
+            k = kadr_karty(wideo, ka, s.get("karta"))
+            if k["pas"] > 0:
+                glowa_karty(wideo, k["pas"], os.path.join(proj, f"assets/wideo/seg_{i}_glowa.webm"))
+            print(f"  segment {i} (karta): skala {k['skala']:.2f}, nagranie od ({k['lewo']:.0f}, {k['gora']:.0f})"
+                  + ("" if k["twarz"] else " — NIE ZNALAZŁEM TWARZY, kadr domyślny")
+                  + (f", głowa nad kartą z {k['pas']} wierszy" if k["pas"] > 0 else ", głowa nie sięga karty"))
+            if any(abs(z - 1.0) > 1e-3 for _, z in s.get("kadry", [])):
+                print(f"  ⚠ segment {i} (karta): przybliżenia „kadry” są pomijane (wzór ich nie ma)")
+            with open(os.path.join(proj, f"compositions/ujecie-{i}.html"), "w", encoding="utf-8") as f:
+                f.write(scena_karty(i, s["do"] - s["od"], styl, k, k["pas"] > 0))
+            continue
         kadry = [(round(t - s["od"], 3), k) for t, k in s.get("kadry", [[s["od"], 1.0]])]
         y0 = s.get("zrodlo_y0")
         # Division: kadr liczony z twarzy w tym ujęciu, chyba że plan ustawia go ręcznie
@@ -799,7 +949,20 @@ def main():
             import edytorski
             f.write(edytorski.scena_napisow_edytorska(plan["frazy_edytorskie"], os_czasu, styl, INSTR, proj))
         else:
-            f.write(scena_napisow(plan["frazy"], os_czasu, styl, font_zr))
+            # układ „karta”: fraza zaczynająca się w takim segmencie stoi nad kartą (napis_y), jak we wzorze,
+            # chyba że plan sam podał jej srodek_y_px
+            karty = [s for s in segmenty if (s.get("uklad") or styl.get("uklad")) == "karta"]
+            frazy = []
+            for fr in plan["frazy"]:
+                pierwsze = next((el for el in fr if isinstance(el, list)), None)
+                if (karty and pierwsze and not (fr and isinstance(fr[0], dict))
+                        and any(s["od"] - 0.05 <= pierwsze[1] <= s["do"] + 0.05 for s in karty)):
+                    y = {**KARTA, **styl.get("karta", {})}["napis_y"]
+                    if "/" in fr:   # dwie linie: druga nie może wejść na włosy nad kartą (test 5.11)
+                        y -= styl["font"]["wysokosc_wersalika_px"] / styl["_wersalik_em"] * styl["napis"]["interlinia"]
+                    fr = [{"srodek_y_px": round(y)}, *fr]
+                frazy.append(fr)
+            f.write(scena_napisow(frazy, os_czasu, styl, font_zr))
     obserwuj = plan.get("obserwuj")
     if obserwuj:
         import edytorski

@@ -1,0 +1,16 @@
+{
+ "nazwa": "Karta z głową (wycięty nad kartą)",
+ "opis": "Gotowy UKŁAD ekranu, nie przebitka: generator robi go sam, gdy segment planu ma \"uklad\": \"karta\" (zbuduj_rolke.py, KARTA).\nWzór (5.11.2026, youtube.com/shorts/UEO8euMleTk): jasne tło #f8f8f6, nagranie Mikołaja w karcie z mocno zaokrąglonymi rogami (54 px) od y 1200 do dołu kadru, z miękkim cieniem. Nad górną krawędź karty wystaje jego głowa wycięta z tła (maska Apple Vision w każdej klatce, z kosmykami włosów), a w karcie widać jego prawdziwe tło. U góry (y 0–1000) grafika, napis między grafiką a głową (~945 px, generator ustawia go sam).\nKadr liczy generator z twarzy: twarz ~520 px, czubek głowy najwyżej 110 px nad kartą. Karta wchodzi i schodzi twardym cięciem, bez animacji i bez przybliżeń.\nGrafika do tego fragmentu: przebitka z \"z\": 2, PRZEZROCZYSTE tło (jasne tło daje układ), treść tylko w pasie y 60–900 (niżej jest napis i głowa). Styl grafik jak we wzorze: białe zaokrąglone kafle z cieniem, makiety telefonu, liczby, ikony.",
+ "uklad": "karta",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://www.youtube.com/shorts/UEO8euMleTk (efekt: 0–4,4 s, 10,7–14,2 s, 34–38 s)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta_klatki.jpg"
+  }
+ ]
+}
