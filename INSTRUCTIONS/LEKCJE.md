@@ -845,3 +845,10 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
 - **Screenshot w klipach.** PNG wrzucony do klipów stał się „klipem”, transkrypcja padła i montaż czekał bez
   końca. Obraz wrzucony do klipów trafia teraz sam do materiałów.
 
+## 83. Ronaldo 5.11 (poprawki): posąg w migawkach, za mało zdjęć, nie ten płacz
+
+- Migawka 13,6 s miała 4 zdjęcia w kółko, w tym brązowe popiersie z Madery (plik z Pixabay podpisany jako
+  „Cristiano Ronaldo”). Teraz 7 różnych zdjęć z reprezentacji (2010–2026), minimum w kontroli 7.
+- „Mecz pożegnalny… zapłakany”: była wycinanka klęczącego Ronaldo bez łez. Teraz zdjęcie ze łzami.
+- Trzy zdjęcia w Division ucinały głowę (kadr od środka) — §82, kadr na twarz.
+

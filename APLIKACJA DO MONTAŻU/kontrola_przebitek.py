@@ -28,7 +28,7 @@ import cv2
 import numpy as np
 
 POMIN = ("assets/style/", "assets/gora/", "assets/test/")
-MINIMUM = {"instax": 6, "tablica": 2, "migawki": 5}   # tablica: szablon bierze 2–5 zdjęć, resztę kartek wypełnia sam   # różnych zdjęć w jednej przebitce
+MINIMUM = {"instax": 6, "tablica": 2, "migawki": 7}   # migawki 5.11 (Ronaldo): 4 zdjęcia + posąg na 13 s w kółko   # tablica: szablon bierze 2–5 zdjęć, resztę kartek wypełnia sam   # różnych zdjęć w jednej przebitce
 
 
 def zdjecia_przebitki(html):

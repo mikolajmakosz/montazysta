@@ -327,6 +327,13 @@ karty z gry, a nie zdjęcie piłkarza. Takie karty są na fut.gg, futbin, futwiz
 
 ### Zdjęcia w przebitkach — twarde zasady (1.11, film o Nowaku: „to jest jakiś dramat”)
 
+**Migawki i zdjęcia osoby (5.11, Ronaldo: „brakuje zdjęć, jakiś posąg”).** Na zdjęciu osoby jest ta osoba,
+nie jej pomnik, popiersie, mural, figura woskowa ani grafika. Migawki: co najmniej 7 RÓŻNYCH zdjęć (różne
+lata, stroje, mecze), przy długiej migawce więcej; dwa przycięcia tego samego zdjęcia to jedno zdjęcie.
+Bierz plany średnie (cała głowa, ramiona, miejsce nad głową), nie ciasne zbliżenia; co `zbuduj.py` pominie
+(„POMINIĘTE”), zastąp innym zdjęciem, zamiast zostawić mniej. Zdjęć z miniaturki filmu nie używasz.
+Scena „zapłakany” = widać łzy albo płacz, nie sama poważna mina.
+
 **Kadr na twarz (5.11, Ronaldo).** Zdjęcie w ramce przycinane przez `object-fit: cover` (pionowe zdjęcie
 w poziomej ramce Division) tnie od środka, więc głowa odpada: 3 zdjęcia Ronaldo wyszły bez twarzy. Każdy
 taki obraz dostaje `object-position` ustawione na twarz (środek twarzy z `presety/rozmowa/pod_twarza.py
