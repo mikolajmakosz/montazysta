@@ -966,6 +966,8 @@ def zlecenie(folder, tryb, uwagi):
             "preset": ({"nazwa": pr["nazwa"], "opis": pr.get("opis", ""),
                         # styl-układ ekranu (presety/karta-z-glowa: "karta") robi sam generator z planu
                         **({"uklad": pr["uklad"]} if pr.get("uklad") else {}),
+                        # styl Apple: zasady, biblioteka ruchu i przykłady (presety/apple)
+                        **{k: pr[k] for k in ("zasady", "biblioteka", "przyklady") if pr.get(k)},
                         # gotowa animacja stylu (presety/<slug>/szablon.html): Claude tylko ją wypełnia
                         "szablon": (lambda sc: sc if os.path.exists(sc) else None)(
                             os.path.join(PRESETY, pr["slug"], "szablon.html")),
@@ -1176,12 +1178,24 @@ def generuj(folder, tryb, uwagi):
     uklady = [s for s in zl["segmenty"] if (s.get("preset") or {}).get("uklad")]
     if uklady:
         nakaz_szablonow += ("\n\nSTYL-UKŁAD EKRANU (obowiązkowe). Te fragmenty mają styl, który jest układem ekranu:\n"
-            + "\n".join(f"- {s['id']} („{s['tekst'][:50]}”): styl „{s['preset']['nazwa']}” → w KAŻDYM segmencie "
-                        f"planu z tego fragmentu \"uklad\": \"{s['preset']['uklad']}\"" for s in uklady)
+            + "\n".join(f"- {s['id']} ({s['typ']}, „{s['tekst'][:50]}”): styl „{s['preset']['nazwa']}” → "
+                        + ("B-roll: pełny kadr BEZ układu karta, grafika na całym ekranie (tło a-tlo)"
+                           if s["typ"] == "broll" else
+                           f"w KAŻDYM segmencie planu z tego fragmentu \"uklad\": \"{s['preset']['uklad']}\"")
+                        for s in uklady)
             + "\nNie buduj tego układu w przebitce: kartę, wycięcie głowy z tła, kadr twarzy i pozycję napisów "
               "robi zbuduj_rolke.py. Nie dawaj tym frazom srodek_y_px. Grafika do fragmentu (wg notatki i typu) to "
-              "przebitka \"z\": 2 z PRZEZROCZYSTYM tłem i treścią tylko w pasie y 60–900, żeby nie zasłonić napisu "
+              "przebitka \"z\": 2 z PRZEZROCZYSTYM tłem i treścią tylko w pasie y 60–780, żeby nie zasłonić napisu "
               "i głowy (instrukcja §3 „Karta z głową”). Po podglądzie obejrzyj klatkę z każdego takiego fragmentu.")
+        apple = next((s["preset"] for s in uklady if s["preset"].get("zasady")), None)
+        if apple:
+            nakaz_szablonow += (f"\n\nSTYL APPLE: najpierw przeczytaj w całości {apple['zasady']} i przykłady w "
+                f"{apple['przyklady']} (Read każdego). Każdą grafikę tych fragmentów buduj z biblioteki "
+                f"{apple['biblioteka']}: w przebitce <script>{{{{apple}}}}</script> przed jej skryptem, ruch tylko "
+                "funkcjami Apple.* (sprężyny, wejście z rozmycia, kamera, morf, licznik, karuzela, dryf), rogi "
+                "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
+                "zmień treść na to, co Mikołaj opisał albo przypiął. W raporcie wypisz, z którego przykładu "
+                "wyszła każda grafika.")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
                    "opis_montazu": (p.get("opis_montazu") or "").strip()}

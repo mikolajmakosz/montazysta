@@ -1,0 +1,68 @@
+<!-- STYL APPLE, przykład „statystyka”: powiadomienie z ptaszkiem spada z góry, pod nim karta z liczbą, która się
+     dolicza, plakietką i rysującym się wykresem; na końcu kamera lekko podjeżdża do liczby.
+     Dla układu „karta” (głowa Mikołaja na dole): treść tylko w pasie y 60–780, tło przezroczyste.
+     Skopiuj do MONTAZ_HF/przebitki/<nazwa>.html, zmień USTAWIENIA i treść, ruch zostaw (biblioteka {{apple}}). -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .powiad { left: 260px; top: 70px; width: 560px; height: 104px; display: flex; align-items: center; gap: 18px;
+      padding: 0 34px 0 22px; font: 600 34px var(--a-font); letter-spacing: -0.015em; }
+    .ptaszek { width: 62px; height: 62px; border-radius: 50% !important; background: var(--a-zielony); flex: none; }
+    .ptaszek svg { width: 34px; height: 34px; }
+    .powiad .kiedy { margin-left: auto; font: 500 24px var(--a-font); color: var(--a-tekst2); }
+    .stat { left: 110px; top: 214px; width: 860px; height: 520px; }
+    .stat .etyk { position: absolute; left: 52px; top: 50px; }
+    .stat .a-liczba { position: absolute; left: 48px; top: 92px; font-size: 128px; }
+    .stat .a-plakietka { position: absolute; right: 46px; top: 54px; }
+    .stat svg.wykres { position: absolute; left: 0; bottom: 0; width: 860px; height: 270px; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div class="a-scena">
+      <div class="a-karta a-pastylka powiad">
+        <span class="a-ikona ptaszek"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="tekst">Konto utworzone</span><span class="kiedy">teraz</span>
+      </div>
+      <div class="a-karta stat">
+        <div class="a-maly etyk">Wyświetlenia</div>
+        <div class="a-liczba">0</div>
+        <div class="a-plakietka zielona">↑ Wraca zasięg</div>
+        <svg class="wykres" viewBox="0 0 860 300" preserveAspectRatio="none">
+          <defs><linearGradient id="{{id}}-g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff6b4a" stop-opacity=".28"/><stop offset="1" stop-color="#ff6b4a" stop-opacity="0"/></linearGradient></defs>
+          <path class="pole" d="M0 250 C 220 248, 330 240, 430 175 S 640 40, 860 30 L 860 300 L 0 300 Z" fill="url(#{{id}}-g)"/>
+          <path class="kreska" d="M0 250 C 220 248, 330 240, 430 175 S 640 40, 860 30" fill="none" stroke="#ff5a3c" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>{{apple}}</script>
+  <script>
+    (() => {
+      // ===== USTAWIENIA =====
+      const KONIEC = {{t:KONIEC}};          // koniec przebitki (czas nagrania); start = {{t:…}} z planu
+      const POWIADOMIENIE = "Konto utworzone";
+      const ETYKIETA = "Wyświetlenia", OD = 0, DO = 12480, PLAKIETKA = "↑ Wraca zasięg";
+      const PODJAZD = 2.4;                  // kiedy kamera podjeżdża do liczby (s od startu przebitki; null = bez)
+      // ======================
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      $(".powiad .tekst").textContent = POWIADOMIENIE;
+      $(".etyk").textContent = ETYKIETA;
+      $(".a-plakietka").textContent = PLAKIETKA;
+      const tl = gsap.timeline({ paused: true });
+      Apple.wejscie(tl, $(".powiad"), 0.05, { od: "gora", dystans: 70, sprezyna: "zwinna" });
+      Apple.wejscie(tl, $(".ptaszek"), 0.22, { od: "skala", skala: 0.3, sprezyna: "sprezysta", rozmycie: 0 });
+      Apple.wejscie(tl, $(".stat"), 0.25, { od: "dol", dystans: 90 });
+      Apple.licznik(tl, $(".a-liczba"), 0.45, OD, DO, { czas: 1.6 });
+      Apple.linia(tl, $(".kreska"), 0.5, { czas: 1.5, wypelnienie: $(".pole") });
+      Apple.wejscie(tl, $(".a-plakietka"), 1.2, { od: "skala", skala: 0.6, sprezyna: "sprezysta" });
+      const D = KONIEC;
+      Apple.dryf(tl, $(".a-scena"), 0, D, { do: 1.025, y: -6 });
+      if (PODJAZD != null && PODJAZD < D - 0.8)
+        Apple.kamera(tl, $(".stat"), PODJAZD, { x: 40, y: 30, skala: 1.08 }, { czas: 0.9, rozmycie: 3 });
+      if (D > 1) Apple.wyjscie(tl, $(".a-scena"), D - 0.3);
+      tl.set({}, {}, D);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

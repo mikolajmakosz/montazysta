@@ -195,18 +195,30 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
 (5.11.2026, wzór youtube.com/shorts/UEO8euMleTk; Mikołajowi „bardzo na tym zależy”). Każdy segment planu
 z takiego fragmentu dostaje `"uklad": "karta"`, niezależnie od typu fragmentu. Resztę robi `zbuduj_rolke.py`:
 - jasne tło;
-- nagranie w karcie z rogami 54 px od y 1200 do dołu;
+- nagranie w karcie z jabłkowymi rogami (superelipsa 70 px ≈ łuk 54 px ze wzoru) od y 1200 do dołu;
 - głowa wycięta z tła maską Apple Vision, wystająca nad kartę (czubek najwyżej 110 px);
 - twarz ~520 px;
 - napisy tych fraz na ~945 px, a dwulinijkowe o linię wyżej.
 
 Nie ustawiaj tym frazom `srodek_y_px` i nie dawaj przybliżeń `kadry`, bo układ je pomija. Karta wchodzi
 i schodzi twardym cięciem. Grafika u góry to przebitka `"z": 2` z **przezroczystym** tłem i treścią tylko
-w pasie y 60–900 (niżej są napis i głowa): białe zaokrąglone kafle z cieniem, makiety telefonu, liczby,
+w pasie y 60–780 (niżej są napis i głowa): białe zaokrąglone kafle z cieniem, makiety telefonu, liczby,
 ikony, jak we wzorze. Po podglądzie obejrzyj klatkę z każdego takiego fragmentu. Sprawdź, że głowa jest
 cała i nie ma przy włosach resztek tła, a grafika nie zasłania głowy ani napisu. Gdy generator napisze
 „NIE ZNALAZŁEM TWARZY”, podaj w segmencie `"karta": {"skala": …, "lewo": …, "gora": …}` i napisz o tym
 w raporcie.
+
+**Styl „Apple” (`presety/apple`) to cały charakter filmu.** Mikołaj chce, żeby było płynnie, sprężyście,
+z jabłkowymi rogami i miękkimi cieniami (5.11.2026). Styl zawiera układ „karta z głową” (`preset.uklad =
+"karta"`, jak wyżej), a na B-rollu pełny kadr. Zanim zbudujesz grafikę:
+1. Przeczytaj w całości `presety/apple/STYL_APPLE.md` i przykłady `presety/apple/przyklady/*.html`.
+2. Każdą przebitkę buduj z biblioteki `apple.js`: `<script>{{apple}}</script>` przed skryptem przebitki,
+   generator wstawia bibliotekę sam.
+3. Ruch rób tylko funkcjami `Apple.*`. Wygląd: klasy `a-karta`, `a-szklo`, `a-pastylka`, `a-liczba` itd.
+4. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i wstaw to, co Mikołaj
+   opisał albo przypiął.
+5. Nie dorabiaj ruchu GSAP od zera ani ostrych rogów.
+6. Gdy Mikołaj prosi o zdjęcie/obrazek zamiast animacji, zbuduj tę samą scenę i zapisz klatkę snapshotem.
 
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą

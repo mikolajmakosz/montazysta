@@ -869,3 +869,32 @@ widać jego tło, a głowa, wycięta z tła, wystaje nad kartę. Zrobione jako u
   a dalej maleje skala.
 - **Szew na krawędzi karty niewidoczny.** Ta sama klatka w karcie i nad nią, zsynchronizowana;
   sprawdzone na 4 klatkach z ruchem.
+
+## 85. Styl Apple (5.11.2026)
+
+Mikołaj: „od tej pory robił wszystko w stylu Apple”, czyli płynnie, z zaokrąglonymi rogami, smooth, ale
+nie czcionką Apple. Styl Apple ma włączać od razu kartę z głową.
+- **Skąd charakter.** Z Dribbble („apple animation”) obejrzałem 5 animacji klatka po klatce, bez
+  pobierania (arkusz klatek w przeglądarce):
+  - powiadomienie, które zwija się w ikonę z rozmyciem w ruchu;
+  - słowa z rozmycia i dymki;
+  - licznik z poświatą;
+  - intro z kolorowymi plamami;
+  - karuzela 3D Vision Pro;
+  - Liquid Glass.
+  Do tego z wzoru shorts zmierzony przelot kamery: ~0,3 s lotu z rozmyciem i długie hamowanie,
+  z głębią ostrości.
+- **Narzędzia.** `presety/apple/`:
+  - `STYL_APPLE.md` (zasady);
+  - `apple.js` (biblioteka: sprężyny jak SwiftUI .smooth/.snappy/.bouncy, wejście z rozmycia,
+    kamera, głębia, morf, licznik, wykres, karuzela, dryf);
+  - 5 przykładów;
+  - preset „Apple” z `"uklad": "karta"`.
+  Generator podmienia `{{apple}}` na bibliotekę.
+- **Jabłkowe rogi działają w renderze.** Chrome 152 w HyperFrames obsługuje `corner-shape:
+  superellipse(1.6)`. Karta z nagraniem ma je teraz też: 70 px superelipsy ≈ 54 px łuku ze wzoru.
+- **Pułapki:**
+  - `</script>` w komentarzu biblioteki zamykał skrypt („Unterminated comment”, check nie przeszedł);
+  - `onUpdate` nie działa przy przewijaniu osi czasu w renderze, więc licznik i karuzela używają setterów;
+  - w liczbach odstęp tysięcy U+2009 był niewidoczny w Helvetica Neue, więc jest twarda spacja;
+  - karta statystyki 560 px wchodziła pod dwulinijkowy napis, więc treść ma być w pasie y 60–780.

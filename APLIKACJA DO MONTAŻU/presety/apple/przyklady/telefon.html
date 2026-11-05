@@ -1,0 +1,59 @@
+<!-- STYL APPLE, przykład „telefon”: telefon wjeżdża od dołu na sprężynie (dół zanika, jak we wzorze, żeby nie
+     wchodził na napis i głowę), na ekranie zrzut ekranu albo zdjęcie; potem „wyspa” u góry ekranu płynnie
+     rozrasta się w powiadomienie (Dynamic Island). Treść w pasie y 60–780 (układ „karta”). -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .tel { position: absolute; left: 290px; top: 96px; width: 500px; height: 1000px;
+      -webkit-mask-image: linear-gradient(#000 0 600px, transparent 730px); mask-image: linear-gradient(#000 0 600px, transparent 730px); }
+    .obudowa { position: absolute; inset: 0; background: #1d1d1f; border-radius: 96px; corner-shape: superellipse(1.6);
+      box-shadow: var(--a-cien); }
+    .ekran { position: absolute; inset: 14px; border-radius: 84px; corner-shape: superellipse(1.6); overflow: hidden; background: #fff; }
+    .ekran img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0%; }
+    .wyspa { position: absolute; left: 175px; top: 30px; width: 150px; height: 44px; background: #000; border-radius: 22px;
+      overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 0 22px; color: #fff; font-family: var(--a-font); }
+    .wyspa .ik { width: 64px; height: 64px; flex: none; background: var(--a-zielony); border-radius: 30%; corner-shape: superellipse(1.6);
+      opacity: 0; display: flex; align-items: center; justify-content: center; }
+    .wyspa .tx { opacity: 0; line-height: 1.15; }
+    .wyspa .tx b { display: block; font: 600 25px var(--a-font); letter-spacing: -0.01em; }
+    .wyspa .tx span { font: 400 21px var(--a-font); color: #b4b4ba; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div class="a-scena">
+      <div class="tel">
+        <div class="obudowa"></div>
+        <div class="ekran"><img alt="" /></div>
+        <div class="wyspa">
+          <div class="ik"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="tx"><b></b><span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>{{apple}}</script>
+  <script>
+    (() => {
+      // ===== USTAWIENIA =====
+      const KONIEC = {{t:KONIEC}};
+      const EKRAN = "assets/materialy/ekran.png";   // zrzut ekranu / zdjęcie na ekranie telefonu (pion)
+      const TYTUL = "Kod wysłany", OPIS = "Twój kod: 482 915";
+      const WYSPA = 1.2;                              // kiedy wyspa rośnie w powiadomienie (s; null = bez)
+      // ======================
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      $(".ekran img").src = EKRAN;
+      $(".tx b").textContent = TYTUL; $(".tx span").textContent = OPIS;
+      const tl = gsap.timeline({ paused: true });
+      Apple.wejscie(tl, $(".tel"), 0, { od: "dol", dystans: 260, rozmycie: 10, sprezyna: "gladka" });
+      Apple.dryf(tl, $(".a-scena"), 0, KONIEC, { do: 1.03, y: -8 });
+      if (WYSPA != null) {
+        Apple.morf(tl, $(".wyspa"), WYSPA, { szer: 452, wys: 112, promien: 46, x: 24, y: 24 }, { sprezyna: "zwinna", rozmycie: 3 });
+        tl.to($(".wyspa .ik"), { opacity: 1, duration: 0.25, ease: Apple.KRZYWE.standard }, WYSPA + 0.18);
+        Apple.wejscie(tl, $(".wyspa .tx"), WYSPA + 0.22, { od: "prawo", dystans: 20, rozmycie: 6 });
+      }
+      if (KONIEC > 1) Apple.wyjscie(tl, $(".a-scena"), KONIEC - 0.3);
+      tl.set({}, {}, KONIEC);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

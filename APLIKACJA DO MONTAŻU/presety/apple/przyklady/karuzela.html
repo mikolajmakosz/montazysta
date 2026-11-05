@@ -1,0 +1,43 @@
+<!-- STYL APPLE, przykład „karuzela”: zdjęcia na kartach w 3D (cover flow, jak Vision Pro / Apple TV), środkowe
+     duże i ostre, boczne obrócone, mniejsze i lekko rozmyte; przesuwa się na gładkiej sprężynie.
+     Treść w pasie y 60–780 (układ „karta”). Twarz na zdjęciu: ogniska [x, y] 0–1, żeby kadr jej nie uciął. -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .tor { position: absolute; left: 0; top: 80px; width: 1080px; height: 760px; perspective: 1600px; }
+    .tor .a-karta { left: 310px; top: 40px; width: 460px; height: 620px; border-radius: 64px; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div class="a-scena">
+      <div class="tor"></div>
+    </div>
+  </div>
+  <script>{{apple}}</script>
+  <script>
+    (() => {
+      // ===== USTAWIENIA =====
+      const KONIEC = {{t:KONIEC}};
+      const zdjecia = [            // [plik od MONTAZ_HF, ognisko twarzy [x, y]]
+        ["assets/materialy/zdjecie1.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie2.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie3.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie4.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie5.jpg", [0.5, 0.35]],
+      ];
+      const START_NA = 0;          // które zdjęcie na środku na początku
+      const CO = 0.9;              // co ile sekund przesunięcie o jedno
+      // ======================
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const tor = root.querySelector(".tor");
+      const karty = zdjecia.map(([src, og]) => { const k = Apple.zdjecie(src, { ognisko: og }); tor.appendChild(k); return k; });
+      const tl = gsap.timeline({ paused: true });
+      const kroki = [[0, START_NA]];
+      for (let i = START_NA + 1, t = 0.6; i < zdjecia.length && t < KONIEC - 0.6; i++, t += CO) kroki.push([t, i]);
+      Apple.karuzela(tl, karty, kroki, { odstep: 360, kat: 36 });
+      Apple.wejscie(tl, tor, 0, { od: "skala", skala: 0.9, rozmycie: 16, sprezyna: "gladka" });
+      if (KONIEC > 1) Apple.wyjscie(tl, root.querySelector(".a-scena"), KONIEC - 0.3);
+      tl.set({}, {}, KONIEC);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

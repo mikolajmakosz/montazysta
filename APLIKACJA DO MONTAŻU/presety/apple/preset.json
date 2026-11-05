@@ -1,0 +1,33 @@
+{
+ "nazwa": "Apple (płynny styl + karta z głową)",
+ "opis": "Styl Apple według Mikołaja (5.11.2026): wszystko płynne, sprężyste, z jabłkowymi rogami (superelipsa) i miękkimi cieniami, na jasnym tle. NIE czcionka Apple (Helvetica Neue), tylko ruch, kształty i klimat.\nZawiera układ „karta z głową”: gdy Mikołaj mówi, segment planu ma \"uklad\": \"karta\" (nagranie w karcie z jabłkowymi rogami, głowa wycięta nad kartą, napisy nad głową). Na B-rollu pełny kadr na jasnym tle z poświatą.\nGrafiki: przebitki \"z\": 2 budowane z biblioteki presety/apple/apple.js (w przebitce <script>{{apple}}</script>) na wzór presety/apple/przyklady/*.html (statystyka, kroki, karuzela, telefon, tytuł). Zasady: presety/apple/STYL_APPLE.md (przeczytaj w całości). Przy układzie karta treść tylko w pasie y 60–780, tło przezroczyste. Elementy, które Mikołaj opisał albo przypiął, mają być dokładnie te.",
+ "uklad": "karta",
+ "zasady": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/apple/STYL_APPLE.md",
+ "biblioteka": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/apple/apple.js",
+ "przyklady": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/apple/przyklady",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "https://dribbble.com/search/apple-animation (obejrzane 5.11: Apple-Inspired UI Animation, Apple Style UI Animation, Minimal SaaS Intro, Liquid Glass, Vision Pro carousel)",
+   "stan": "gotowe"
+  },
+  {
+   "id": "r2",
+   "rodzaj": "link",
+   "url": "https://www.youtube.com/shorts/UEO8euMleTk (karta z głową, statystyka, kafle, przelot kamery)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/karta-z-glowa/wzor_karta_klatki.jpg"
+  },
+  {
+   "id": "r3",
+   "rodzaj": "obraz",
+   "url": "klatki przykładów na nagraniu Mikołaja",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/apple/klatki_przykladow.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/apple/klatki_przykladow.jpg"
+  }
+ ]
+}

@@ -46,7 +46,9 @@ DIVISION = {"panel_y": 960, "panel_h": 960, "zrodlo_y0": 260}
 # z tła wystaje nad kartę, u góry grafika, napis między nimi. Wszystko zmierzone na wzorze (1080×1920):
 # karta x 119–961, rogi 54 px, cień ~15% przy krawędzi zanikający w ~40 px; twarz (prostokąt Vision) ~520 px,
 # jej środek (560, 1530) → czubek głowy ~110 px nad kartą; napis na ~945 px. Wejście i wyjście twardym cięciem.
-KARTA = {"lewo": 119, "szer": 842, "gora": 1200, "promien": 54, "tlo": "#f8f8f6",
+APPLE_JS = os.path.join(os.path.dirname(INSTR), "APLIKACJA DO MONTAŻU", "presety", "apple", "apple.js")
+# rogi „jak Apple” (5.11, styl Apple): superelipsa zamiast wycinka koła; 70 px superelipsy ≈ 54 px łuku ze wzoru
+KARTA = {"lewo": 119, "szer": 842, "gora": 1200, "promien": 70, "ksztalt_rogow": "superellipse(1.6)", "tlo": "#f8f8f6",
          "cien": "0 0 38px 2px rgba(0, 0, 0, .16)",
          "twarz_px": 520, "twarz_x": 540, "twarz_y": 1530, "skala_max": 2.4, "napis_y": 945,
          "czubek_nad_karta": 110, "twarz_y_max": 1610}
@@ -471,6 +473,7 @@ def scena_karty(i, dl, styl, k, z_glowa):
     /* karta sięga poniżej kadru: widać tylko górne zaokrąglone rogi, jak we wzorze */
     #karta {{ position: absolute; left: {ka['lewo']}px; top: {ka['gora']}px; width: {ka['szer']}px;
       height: {wy - ka['gora'] + ka['promien'] + 20}px; border-radius: {ka['promien']}px; overflow: hidden;
+      corner-shape: {ka['ksztalt_rogow']};
       background: #ddd; box-shadow: {ka['cien']}; }}
     #karta video {{ position: absolute; left: {k['lewo'] - ka['lewo']:.1f}px; top: {k['gora'] - ka['gora']:.1f}px;
       width: {vw:.1f}px; height: {vh:.1f}px; }}
@@ -756,6 +759,10 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
                 sys.exit(f"✗ przebitka {i}: czas {m.group(1)} poza segmentami")
             return f"{t - on:.3f}"
         html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
+        # styl Apple (presety/apple): <script>{{apple}}</script> = biblioteka ruchu i wyglądu Apple
+        if "{{apple}}" in html:
+            with open(APPLE_JS, encoding="utf-8") as f:
+                html = html.replace("{{apple}}", f.read())
         with open(os.path.join(proj, f"compositions/{cid}.html"), "w", encoding="utf-8") as f:
             f.write(html)
         hosty.append(f"""      <div id="{cid}" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html"
