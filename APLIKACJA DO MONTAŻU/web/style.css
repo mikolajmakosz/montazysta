@@ -95,6 +95,8 @@ button:focus-visible { outline: 2px solid var(--akcent); outline-offset: 2px; }
 .maly-upusc { padding: 10px; }
 .postep { position: relative; height: 22px; background: var(--tlo3); border-radius: 6px; overflow: hidden; }
 .postep div { position: absolute; inset: 0 auto 0 0; background: #da80fa55; width: 0; }
+.postep div { transition: width .6s ease; }
+.postep-zad { margin: 4px 0 2px; }
 .postep span { position: relative; font-size: 11.5px; padding: 0 8px; line-height: 22px; }
 
 .siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }

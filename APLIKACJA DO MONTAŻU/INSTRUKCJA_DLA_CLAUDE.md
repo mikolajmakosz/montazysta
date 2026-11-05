@@ -327,6 +327,11 @@ karty z gry, a nie zdjęcie piłkarza. Takie karty są na fut.gg, futbin, futwiz
 
 ### Zdjęcia w przebitkach — twarde zasady (1.11, film o Nowaku: „to jest jakiś dramat”)
 
+**Kadr na twarz (5.11, Ronaldo).** Zdjęcie w ramce przycinane przez `object-fit: cover` (pionowe zdjęcie
+w poziomej ramce Division) tnie od środka, więc głowa odpada: 3 zdjęcia Ronaldo wyszły bez twarzy. Każdy
+taki obraz dostaje `object-position` ustawione na twarz (środek twarzy z `presety/rozmowa/pod_twarza.py
+--obrazy`, ok. 38% wysokości okna) i sprawdzasz go na snapshocie. Ucięta głowa = błąd jak ucięta wycinanka.
+
 Na cały film o Nowaku poszły DWA „zdjęcia”, oba wycięte z miniaturki filmu, wstawione do 9 przebitek.
 Wycinanka miała proste cięcia i schodek. Pod animację obserwowania trafiła jeszcze wycinanka.
 Mikołaj: „tu muszą być inne zdjęcia”. Dlatego:

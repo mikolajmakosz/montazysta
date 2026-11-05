@@ -834,3 +834,14 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
 - **Zdjęcia z artykułów.** Skóraś miał w kadrze ramki z tekstem artykułu, Zieliński bandę „…ONS LEAGUE”,
   Nowak schodził z boiska zamiast się cieszyć. Oglądaj każdy obraz w pełnej wielkości przed użyciem.
 
+## 82. Licznik procentowy i kadr na twarz (5.11.2026)
+
+- **Licznik.** Mikołaj chciał widzieć, ile procent pracy jest zrobione. Serwer liczy `postep` każdego zadania:
+  część Claude'a to przybliżenie z liczby kroków (Claude często pisze plan i animacje skryptem, więc sztywne
+  etapy z logu kłamały: snapshot w 12. kroku dawał 70 %), render to dokładny procent z `@hf-progress` w
+  `out/render.log`. Aplikacja pokazuje pasek „~46% · Buduje animacje · 12 min” i procent na przycisku.
+- **Ronaldo bez głowy.** Pionowe zdjęcia w poziomej ramce Division przycięte od środka (`object-fit: cover`)
+  ucięły twarz na 3 zdjęciach. Teraz kadr na twarz (`object-position`), INSTRUKCJA „Kadr na twarz”.
+- **Screenshot w klipach.** PNG wrzucony do klipów stał się „klipem”, transkrypcja padła i montaż czekał bez
+  końca. Obraz wrzucony do klipów trafia teraz sam do materiałów.
+

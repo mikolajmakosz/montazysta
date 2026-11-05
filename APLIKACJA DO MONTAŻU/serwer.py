@@ -23,6 +23,7 @@ import datetime
 import hashlib
 import html
 import json
+import math
 import mimetypes
 import os
 import re
@@ -306,16 +307,114 @@ class Zadanie:
         self.start = time.time()
         self.koniec = None
         self.podsumowanie = None
+        # licznik procentowy (5.11, Mikołaj: „żeby było widać, ile procent jest już zrobione”)
+        self.postep, self.etap = 0.0, ""
+        self._kroki, self.przyblizony = 0, False
+        self._render = None   # (od kiedy, procent na starcie renderu, ile procent zajmuje render)
 
     def pisz(self, linia):
         linia = linia.rstrip()
         if linia:
             self.log.append(linia)
+            try:
+                postep_z_linii(self, linia)
+            except Exception:
+                pass   # licznik nigdy nie może zepsuć pracy
+
+    def ustaw_postep(self, procent, etap=None):
+        if procent >= self.postep:
+            self.postep = procent
+            if etap:
+                self.etap = etap
+
+    def postep_teraz(self):
+        """Procent na teraz: w czasie renderu z ostatniej linii @hf-progress w out/render.log."""
+        if self.status == "gotowe":
+            return 100
+        p = self.postep
+        if self._render and self.status == "trwa":
+            od, baza, zakres = self._render
+            log = os.path.join(self.folder or "", "MONTAZ_HF", "out", "render.log")
+            try:
+                if os.path.getmtime(log) >= od - 1:
+                    with open(log, "rb") as f:
+                        f.seek(max(os.path.getsize(log) - 6000, 0))
+                        ogon = f.read().decode("utf-8", "ignore")
+                    pct = [float(x) for x in re.findall(r'@hf-progress \{[^}]*"pct":\s*([\d.]+)', ogon)]
+                    if pct:
+                        p = max(p, baza + zakres * min(pct[-1], 100) / 100)
+            except OSError:
+                pass
+        return int(min(p, 99))
 
     def jako_dict(self):
         return {"id": self.id, "rodzaj": self.rodzaj, "opis": self.opis, "cel": self.cel,
                 "status": self.status, "start": self.start, "koniec": self.koniec,
-                "podsumowanie": self.podsumowanie, "log": list(self.log)[-120:]}
+                "podsumowanie": self.podsumowanie, "log": list(self.log)[-120:],
+                "postep": self.postep_teraz(), "etap": self.etap, "przyblizony": self.przyblizony}
+
+
+def postep_z_linii(z, linia):
+    """Linia logu → procent i etap. Claude nie mówi, ile mu zostało, a plan i animacje często zapisuje skryptem
+    (sprawdzone na logach UCL i Ronaldo 5.11), więc część Claude'a to przybliżenie z liczby wykonanych kroków
+    (szybko na początku, wolniej pod koniec, nigdy wstecz), a render to dokładny procent z HyperFrames."""
+    r, l = z.rodzaj, linia
+    if l.startswith("$ ") and "zbuduj_rolke.py" in l:
+        baza, zakres = {"claude": (80, 19), "podglad": (10, 88), "render": (3, 92)}.get(r, (0, 0))
+        if zakres:
+            z.przyblizony = False
+            z.ustaw_postep(baza, "Render filmu" if r == "render" else "Render podglądu")
+            z._render = (time.time(), baza, zakres)
+        return
+    if r == "render" and l.startswith("— kontrola gotowego pliku"):
+        z._render = None
+        z.ustaw_postep(96, "Kontrola gotowego filmu")
+        return
+    if r == "podglad" and not z.postep:
+        z.ustaw_postep(3, "Cięcia i dźwięk")
+        return
+    if r not in ("claude", "miniaturka"):
+        return
+    if l.startswith("$ claude"):
+        z.przyblizony = True
+        z.ustaw_postep(2, "Claude czyta zlecenie")
+        return
+    if r == "claude" and (l.startswith("  ⇥") or l.startswith("  ✂") or l.startswith("— render podglądu")):
+        z.przyblizony = False
+        z.ustaw_postep(78, "Cięcia i dźwięk")
+        return
+    if not l.startswith("▸ "):
+        return
+    z._kroki += 1
+    skala, gora = (40, 73) if r == "claude" else (12, 88)
+    z.ustaw_postep(3 + gora * (1 - math.exp(-z._kroki / skala)))
+    z.etap = etap_z_narzedzia(l, r)
+
+
+def etap_z_narzedzia(l, rodzaj):
+    """Co Claude robi w tej chwili, po polsku, z linii narzędzia."""
+    m = l.lower()
+    if "snapshot" in m or "/artifacts/snapshots" in m or "kontrola_przebitek" in m:
+        return "Sprawdza klatki"
+    if "zbuduj_rolke" in m:
+        return "Buduje film"
+    if "websearch" in m or "webfetch" in m or "curl " in m or "zbierz_zdjecia" in m or "_kand" in m:
+        return "Szuka zdjęć"
+    if rodzaj == "miniaturka":
+        if " kandydaci" in m:
+            return "Wybiera Twoją klatkę"
+        if " zloz" in m:
+            return "Składa miniaturkę"
+        return "Szuka bohatera"
+    if "raport.md" in m and ("write:" in m or "edit:" in m):
+        return "Pisze raport"
+    if "/przebitki/" in m or "/presety/" in m or "migawki" in m or "pod_twarza" in m:
+        return "Buduje animacje"
+    if "plan.json" in m or "build_plan" in m or "/mapy/" in m:
+        return "Układa plan montażu"
+    if "instrukcja" in m or "zlecenie.json" in m or "skill.md" in m or "styl.md" in m:
+        return "Czyta zlecenie i zasady"
+    return "Pracuje nad montażem"
 
 
 ZADANIA = {}

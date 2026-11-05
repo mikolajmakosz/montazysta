@@ -352,19 +352,32 @@ $("#p-napisy").addEventListener("change", (e) => {
 // ---------------------------------------------------------------- miniaturka
 // Claude ustala bohatera filmu i jego zdjęcie, wybiera Twoją klatkę, skrypt składa w Twoim stylu.
 
+// licznik procentowy pracy w tle (serwer liczy go z etapów i z postępu renderu)
+function pasekPostepu(z) {
+  if (!z || !["czeka", "trwa"].includes(z.status) || z.postep == null) return null;
+  const min = Math.max(0, Math.floor((Date.now() / 1000 - z.start) / 60));
+  return el("div", { class: "postep postep-zad", role: "progressbar", "aria-label": "Postęp", "aria-valuemin": 0,
+    "aria-valuemax": 100, "aria-valuenow": z.postep },
+    el("div", { style: `width:${z.postep}%` }),
+    el("span", {}, `${procentZadania(z)}${z.etap ? " · " + z.etap : ""} · ${min} min`));
+}
+// część Claude'a to przybliżenie (z liczby kroków), render to dokładny procent z HyperFrames
+const procentZadania = (z) => z && z.postep != null ? `${z.przyblizony ? "~" : ""}${z.postep}%` : "";
+
 let ostatniaMin = null;
 function renderMiniaturka() {
   const z = ostatnie(["miniaturka"]);
   const w = st.p.miniaturka;
   const trwaM = !!zadanieTrwa("miniaturka");
-  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length], w]);
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.postep, z.etap], w]);
   $("#m-generuj").disabled = trwaM;
-  $("#m-generuj").textContent = trwaM ? "Generuję…" : "Generuj";
+  $("#m-generuj").textContent = trwaM ? `Generuję… ${procentZadania(z)}`.trim() : "Generuj";
   if (klucz === ostatniaMin) return;
   ostatniaMin = klucz;
   if (w && !$("#m-tytul").value) { $("#m-tytul").value = w.tytul; $("#m-ja").checked = w.ja !== false; }
   const ostatniaLinia = z ? [...z.log].reverse().find((l) => l.startsWith("Claude: ") || l.startsWith("✗") || l.startsWith("✓")) : null;
   $("#m-stan").replaceChildren(...plaskie([
+    pasekPostepu(z),
     z && z.status !== "gotowe" ? el("div", { class: "status" }, el("span", { class: "kropka " + z.status }),
       `${OPIS_STATUSU[z.status]}${ostatniaLinia ? ": " + ostatniaLinia.replace(/^Claude: /, "") : ""}`) : null,
     z && trwaM ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null,
@@ -1169,12 +1182,19 @@ const OPIS_STATUSU = { czeka: "czeka", trwa: "w toku", gotowe: "gotowe", blad: "
 let ostatniGen = null;
 function renderGenerowanie() {
   const z = ostatnie(["claude", "render", "podglad"]);
-  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.podsumowanie], st.p.podglad, st.p.raport, st.p.film, st.p.claude_sesja]);
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.podsumowanie, z.postep, z.etap, z.przyblizony], st.p.podglad, st.p.raport, st.p.film, st.p.claude_sesja]);
   const panel = $("#panel-generowanie");
   const wPanelu = panel.contains(document.activeElement) && document.activeElement.matches("textarea");
   const gotowe = st.p.klipy.length && st.p.klipy.every((k) => k.stan === "gotowe");
   const zajete = !!(zadanieTrwa("claude") || zadanieTrwa("render") || zadanieTrwa("podglad"));
   renderAktualizuj();
+  // na przyciskach widać, ile procent pracy już jest zrobione
+  const trwajace = zajete && z && ["czeka", "trwa"].includes(z.status) ? z : null;
+  const proc = trwajace && trwajace.postep != null ? " " + procentZadania(trwajace) : "";
+  if (trwajace) $(trwajace.rodzaj === "render" ? "#render" : "#generuj").textContent =
+    (trwajace.rodzaj === "render" ? "Renderuję…" : "Generuję…") + proc;
+  else $("#render").textContent = "Render finalny";
+  $("#opis-montuj").textContent = trwajace && trwajace.rodzaj === "claude" ? "Montuję…" + proc : "Montuj według opisu";
   $("#aktualizuj").disabled = zajete || !gotowe;
   $("#generuj").disabled = zajete || !gotowe;
   $("#opis-montuj").disabled = zajete || !gotowe;
@@ -1184,6 +1204,8 @@ function renderGenerowanie() {
   $("#render").disabled = zajete || !st.p.podglad;
   $("#znacznik-gen").replaceChildren(z ? el("span", { class: "kropka " + z.status }) : "");
   if (klucz === ostatniGen || wPanelu) {
+    const stary = $(".postep-zad", panel), nowyP = pasekPostepu(z);
+    if (stary && nowyP) stary.replaceWith(nowyP);
     const log = $(".log", panel);
     if (log && z) { const nowy = renderLog(z); log.replaceWith(nowy); nowy.scrollTop = nowy.scrollHeight; }
     return;
@@ -1199,6 +1221,7 @@ function renderGenerowanie() {
       zajete ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null)
       : el("p", { class: "info" }, gotowe ? "Wszystko gotowe do pierwszego podglądu. Claude dostaje Twoje zaznaczenia, notatki, style i grafiki."
         : "Najpierw wrzuć klipy i poczekaj na transkrypcję."),
+    pasekPostepu(z),
     z && z.podsumowanie ? el("div", { class: "cytat" }, z.podsumowanie) : null,
     log,
     st.p.film ? el("div", { class: "wiersz miedzy" }, el("span", { class: "info" }, "Gotowy film: " + nazwaPliku(st.p.film.sciezka)),
