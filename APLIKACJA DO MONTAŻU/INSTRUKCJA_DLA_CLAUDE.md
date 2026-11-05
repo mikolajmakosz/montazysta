@@ -176,6 +176,17 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
    w samej przebitce.
 5. Zrób snapshot w 3 momentach przebitki i sprawdź, czy zdjęcia się wczytały i bohater jest w kadrze.
 
+**Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
+kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą
+(wzór: filmy Kuby Batora, flaga Anglii / logo LM / Haaland / trzy koszulki). Karta pojawia się od START
+fragmentu, bez opóźnienia. `broda_y` i `proporcje` wpisujesz tylko z
+`python3 "<APLIKACJA>/presety/rozmowa/pod_twarza.py" <klip> <od> <do> --obrazy <obrazy>` (czasy KLIPU);
+gdy skrypt mówi, że nie widać twarzy, napisz o tym w raporcie zamiast stawiać kartę na oko. `tlo: "biale"`
+dla produktu na białym tle (koszulka, PNG), `"zdjecie"` dla zdjęcia, flagi, herbu, zrzutu ekranu.
+`wyjscie: false`, gdy karta trwa do cięcia (we wzorze znika razem z nim), inaczej `true`. Obraz musi być
+wyraźny i bez znaków wodnych; flaga czy herb najlepiej z Wikimedia (SVG → PNG). Ruchu, rozmiaru, rogów
+i cienia nie zmieniaj: są zmierzone klatka po klatce. Napisy zostają jak zawsze (pod kartą).
+
 **Wyjątek: styl „Migawki” (`presety/migawki`) nie kopiujesz ręcznie.** Przebitkę pisze skrypt,
 który też kadruje zdjęcia pod twarz (Apple Vision) i ustawia nametag nad głową:
 ```

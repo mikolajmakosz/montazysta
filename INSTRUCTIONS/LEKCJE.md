@@ -802,3 +802,13 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
   link z maila) zostaje to, o którym mówi narracja: link z maila.
 - „What a fantastic student”: transkrypcja przesunęła słowa, ujęcie ucinało „student”. Teraz
   `koniec_mowy` przedłuża ujęcie, dopóki w dźwięku słychać mowę.
+
+## 80. Napisy „zbyt świecą” i styl „Rozmowa” (5.11.2026)
+
+- **Blask napisów.** Kalibracja 4.11 dała stałą poświatę 0,15 z szerokim `0 0 30px`, więc słowa świeciły
+  cały czas aż do ~25 px od liter. Pomiar na „STARY” i „TAK” na czarnym pudełku (secret2.2): po wejściu
+  przy literach jest tylko słaby blask, dalej nic; rozbłysk przy wejściu sięga ~8 px i gaśnie do ~0,35 s.
+  Teraz krótki blask `0 0 6px` + `0 0 14px`, stała 0,2, szczyt 0,6. Uwaga przy pomiarach: jasne napisy obok
+  słowa (nadruk na pudełku) zawyżają „tło” i udają szeroki cień — sprawdzaj profil na dwóch tłach.
+- **Styl „Rozmowa”** (`presety/rozmowa`): karta ze zdjęciem pod brodą mówiącego, zmierzona klatka po klatce
+  (flaga Anglii, logo LM, trzy koszulki). Szerokość karty w teście różni się od wzoru o ≤ 2 px od 0,17 s.

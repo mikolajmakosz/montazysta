@@ -1,0 +1,17 @@
+{
+ "nazwa": "Rozmowa (zdjęcie pod twarzą)",
+ "opis": "Gotowa animacja: szablon.html w folderze stylu. Claude tylko wstawia obraz.\nScena rozmowy jak w filmach Kuby Batora (SECRETBALL, DYSCYPLINY): mówiący zostaje na ekranie, a zaraz pod jego brodą wyskakuje karta z obrazem (flaga, herb, zdjęcie piłkarza, koszulka, zrzut ekranu). Karta od pierwszej klatki fragmentu.\nWygląd: obraz bez ramki, rogi lekko zaokrąglone (7 px), miękki ciemny cień; 1–3 karty w jednym rzędzie (np. trzy koszulki obok siebie, białe karty).\nRuch zmierzony klatka po klatce we wzorze: jedna karta wskakuje (31% → 113% w 0,15 s → 99% → 100%, z rozmyciem ruchu), kilka kart pojawia się razem w 0,3 s, karta znika ze zmniejszeniem i rozmyciem w 0,18 s albo razem z cięciem.\nPozycję liczy presety/rozmowa/pod_twarza.py z twarzy w nagraniu.",
+ "referencje": [
+  {
+   "id": "r1",
+   "rodzaj": "link",
+   "url": "Dysk: FILMY KUBA BATOR / 23.10.2026 / SECRETBALL_2 / secret2.2.mp4 (5,6–8,8 s trzy koszulki, 20,4–21,8 s flaga Anglii)",
+   "stan": "gotowe",
+   "plik": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/rozmowa/wzor_rozmowa.mp4",
+   "klatki": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/rozmowa/wzor_rozmowa_klatki.jpg",
+   "podglad": "/Users/mikolajmakosz/Desktop/CLAUDE/BRAND IDENTITY/MATERIAŁY BRAND IDENTITY /ANIMATIONS/APLIKACJA DO MONTAŻU/presety/rozmowa/wzor_rozmowa_klatki.jpg"
+  }
+ ],
+ "szablon": "szablon.html",
+ "nakladka": true
+}

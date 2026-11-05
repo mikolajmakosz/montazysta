@@ -26,8 +26,8 @@
    "px": 9.5,
    "rozmycie_px": 1,
    "kolor": "#282828",
-   "krycie": 1.0,
-   "_uwaga": "ciemnoszary obrys pod poświatą; dopasowanie (4.11) do wzoru na ciemnym jeansie i białej koszulce oraz do rozbłysku wejścia: błąd ~6/255"
+   "krycie": 1,
+   "_uwaga": "ciemnoszary obrys pod poświatą; dopasowanie (4.11) do wzoru na ciemnym jeansie i białej koszulce oraz do rozbłysku wejścia: błąd ~6/255 | 5.11: sprawdzone jeszcze raz na białej koszulce (wzór −42…−64 w 2–10 px, nasz −47…−63): zostaje 9,5 px."
   },
   "poswiata": "",
   "wejscie_slowa_s": 0.1,
@@ -35,10 +35,10 @@
   "odstep_slow_em": 0.012,
   "usun_znaki": ",.;:…",
   "blask": {
-   "cienie": "0 0 8px currentColor, 0 0 30px currentColor",
-   "staly": 0.15,
-   "szczyt": 0.8,
-   "_uwaga": "poświata w kolorze słowa (rozmyte litery) NAD obrysem i pod literami; stała 0,2, przy wejściu rozbłysk do 1,0 (pomiar 4.11)"
+   "cienie": "0 0 6px currentColor, 0 0 14px currentColor",
+   "staly": 0.2,
+   "szczyt": 0.6,
+   "_uwaga": "5.11: krótki blask (6/14 px) zamiast szerokiej poświaty 30 px — Mikołaj: „zbyt świecą”. Pomiar na „STARY”/„TAK” (secret2.2): po wejściu przy literach tylko słaby blask, dalej nic; rozbłysk sięga ~8 px i gaśnie do ~0,35 s. Stała 0,2 krótkiego blasku, szczyt 0,6. Poprzednio: 8px+30px, stała 0,15, szczyt 0,8."
   },
   "wejscie": {
    "jasnosc_s": 0.08,
@@ -47,7 +47,7 @@
    "powrot_od_s": 0.1,
    "powrot_s": 0.1,
    "blask_szczyt_s": 0.1,
-   "blask_do_stalego_s": 0.11,
+   "blask_do_stalego_s": 0.4,
    "obrys_od_s": 0.06,
    "obrys_s": 0.14
   }

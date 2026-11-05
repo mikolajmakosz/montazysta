@@ -26,8 +26,8 @@ wielkość ręcznie, więc w starszych filmach rozstaw linii bywa 95–117 px). 
 | Fiolet | `#FE90FF` | „NADZIEJĘ" na ciemnym tle; na jasnym wychodzi `#FFA0FA` (kompresja) |
 | Zielony | **brak** | Mikołaj: zielony to zupełnie inny napis (np. „KOD: MIKOŁAJ5" u góry); klasa `zielony` jest fioletowa |
 | Obrys | ciemnoszary `#282828`, 9,5 px, zaokrąglony, krawędź rozmyta 1 px, **pod** poświatą | pasma jasności co 4–8 px od litery na ciemnym jeansie (`MAM NADZIEJĘ`) i na białej koszulce (`TEGO PIŁKARSKIEGO`); model dopasowany symulacją, błąd ~6/255 |
-| Poświata | w kolorze słowa (biała/różowa), rozmyte litery `0 0 8px` + `0 0 30px`, **nad** obrysem, pod literami; stale krycie 0,15 | na ciemnym tle słowa lekko świecą (+27 jasności 3–7 px od litery, +10 przy 11–15 px) |
-| Wejście słowa | ~0,2 s: krycie 0→1 w 0,08 s; skala 100→**108%** w 0,07 s i z powrotem w 0,1 s; poświata rozbłyska do 0,8 w 0,1 s i gaśnie do 0,15 w 0,11 s; obrys dochodzi od 0,06 s przez 0,14 s | „NADZIEJĘ” (0,15–0,35 s) i „NUMEREM” klatka po klatce w 60 kl/s; render kalibracyjny na tym samym tle: rozbłysk ±10–20 jasności w każdej klatce |
+| Poświata | w kolorze słowa (biała/różowa), **krótka**: rozmyte litery `0 0 6px` + `0 0 14px`, **nad** obrysem, pod literami; stale krycie 0,2; przy wejściu rozbłysk 0,6, gaśnie do ~0,4 s | 5.11 (Mikołaj: „zbyt świecą”): po wejściu wzór nie ma szerokiej poświaty, tylko słaby blask przy literach; rozbłysk sięga ~8 px. Dawne `0 0 30px` usunięte |
+| Wejście słowa | ~0,2 s: krycie 0→1 w 0,08 s; skala 100→**108%** w 0,07 s i z powrotem w 0,1 s; poświata rozbłyska do 0,6 w 0,1 s i gaśnie do 0,2 w 0,4 s (5.11); obrys dochodzi od 0,06 s przez 0,14 s | „NADZIEJĘ” (0,15–0,35 s) i „NUMEREM” klatka po klatce w 60 kl/s; render kalibracyjny na tym samym tle: rozbłysk ±10–20 jasności w każdej klatce |
 | Wyjście frazy | twarde, gdy pada pierwsze słowo następnej | |
 | Interpunkcja | bez przecinków i kropek, zostają `?` i `!` (generator sam usuwa `,.;:…`) | „BOXA?”, „DOWALONE!”, ale „TY STARY A JAKBYM” bez przecinka |
 
