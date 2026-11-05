@@ -199,6 +199,16 @@ def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara):
     D = cfg.get("srednica_px", 280)
     cy = cfg.get("srodek_y_px", 1470)
     odznaka = round(D * 0.36)
+    # 5.11 (UCL): na nagraniu napis zasłaniał dół kółka i odznakę „+”. Awatar na nagraniu (poniżej połowy kadru)
+    # kończy się razem z odznaką co najmniej 30 px nad górą napisu.
+    try:
+        n = styl["napis"]
+        gora_napisu = n["srodek_pierwszej_linii_px"] - styl["font"]["wysokosc_wersalika_px"] / styl["_wersalik_em"] \
+            * n["interlinia"] / 2
+        if cy > wy / 2:
+            cy = min(cy, round(gora_napisu - 30 - D / 2 - odznaka / 2))
+    except KeyError:
+        pass
     czerw = cfg.get("kolor", "#FE2C55")
     on = os_czasu(cfg["od"], luz=0.05)
     klik = os_czasu(cfg["klik"], luz=0.05)
