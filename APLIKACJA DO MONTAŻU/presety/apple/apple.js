@@ -21,6 +21,8 @@
      Apple.dryf(tl, el, od, do, opcje)        → powolny dryf/zbliżenie: w Apple nic nie stoi martwo
      Apple.wcisniecie(tl, el, t)              → „kliknięcie” przycisku: 0,94 i z powrotem na sprężynie
      Apple.zdjecie(src, opcje)                → <div class="a-karta a-zdjecie"> z kadrem na twarz/ognisko
+     Apple.aplikacja(src, bok, opcje)         → PRAWDZIWA ikona aplikacji (plik od producenta), z cieniem Apple
+     Apple.orbita(tl, els, od, do, opcje)     → elementy krążą po elipsie wokół środka (przód nad, tył pod nim)
    Klasy CSS: a-scena, a-karta, a-szklo, a-ciemna, a-pastylka, a-ikona, a-belka (szara belka zamiast
    linijki tekstu; .jasna, w a-ciemna jasna), a-tlo (pełne tło Apple, tylko gdy przebitka ma zasłonić kadr).
 
@@ -49,6 +51,12 @@
   .a-zdjecie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .a-ikona { display: inline-flex; align-items: center; justify-content: center; border-radius: 30%;
     corner-shape: superellipse(1.6); }
+  .a-app { position: absolute; filter: drop-shadow(0 14px 30px rgba(0,0,0,.18)) drop-shadow(0 2px 4px rgba(0,0,0,.08)); }
+  .a-app img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .a-app.na-karcie { background: #fff; border-radius: 30%; corner-shape: superellipse(1.6); filter: none;
+    box-shadow: var(--a-cien); display: flex; align-items: center; justify-content: center; }
+  .a-app.na-karcie img { width: 62%; height: 62%; }
+  .a-orbita { position: absolute; left: 0; top: 0; }
   .a-belka { display: block; height: 18px; border-radius: 999px; background: #e6e6eb; flex: none; }
   .a-belka.jasna { background: #f0f0f3; }
   .a-ciemna .a-belka { background: rgba(255,255,255,.28); }
@@ -235,6 +243,40 @@
     return d;
   }
 
+  // PRAWDZIWA ikona aplikacji (5.11, ARTCRAFT: „nie wziąłeś faktycznie ikon Artcrafta, tylko dałeś mi jakieś
+  // defaultowe”): plik ikony ze strony producenta/Wikimedia, nigdy rysowany zamiennik. bok = px.
+  // na_karcie: true dla logo bez własnego tła (np. Excel, GitHub) — biały kafel z jabłkowymi rogami.
+  function aplikacja(src, bok, o = {}) {
+    const d = document.createElement("div");
+    d.className = "a-app" + (o.na_karcie ? " na-karcie" : "");
+    d.style.width = d.style.height = bok + "px";
+    d.innerHTML = `<img src="${src}" alt="">`;
+    return d;
+  }
+
+  // ---------- orbita (5.11, ARTCRAFT: „żeby kręciły się wokół jego zdjęcia”) ----------
+  // els krążą po elipsie wokół srodek [x, y] (px kadru): z przodu (dół elipsy) większe i NAD środkiem,
+  // z tyłu mniejsze, lekko rozmyte i POD nim (z-index środka: 10). Każdy element dostaje opakowanie
+  // .a-orbita (to ono krąży), więc wejscie/wyjscie na samym elemencie dalej działają.
+  // okrazenia = ile pełnych obrotów od „od” do „do_” (spokojnie: 0,3–0,6). Setter: działa przy seek.
+  function orbita(tl, els, od, do_, o = {}) {
+    els = lista(els);
+    const [cx, cy] = o.srodek || [540, 300], rx = o.rx ?? 380, ry = o.ry ?? 110;
+    const opak = els.map((e) => { const w = document.createElement("div"); w.className = "a-orbita";
+      e.parentNode.insertBefore(w, e); w.appendChild(e); gsap.set(e, { left: 0, top: 0, xPercent: -50, yPercent: -50 }); return w; });
+    let k = 0;
+    const uloz = () => opak.forEach((w, i) => {
+      const a = (k + i / opak.length) * 2 * Math.PI + (o.faza ?? Math.PI / 2);
+      const przod = (Math.sin(a) + 1) / 2;   // 1 = najbliżej widza
+      gsap.set(w, { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a), scale: 0.7 + 0.3 * przod,
+        zIndex: przod > 0.5 ? 20 : 1, filter: `blur(${((1 - przod) * 2.5).toFixed(2)}px)` });
+    });
+    const p = { get k() { return k; }, set k(x) { k = x; uloz(); } };
+    uloz();
+    tl.to(p, { k: o.okrazenia ?? 0.45, duration: Math.max(do_ - od, 0.1), ease: o.ease || "sine.inOut" }, od);
+    return opak;
+  }
+
   window.Apple = { sprezyna, bezier, KRZYWE, wejscie, wyjscie, kolejno, linia, rosnij, kamera, glebia,
-    morf, wcisniecie, dryf, karuzela, zdjecie };
+    morf, wcisniecie, dryf, karuzela, zdjecie, aplikacja, orbita };
 })();

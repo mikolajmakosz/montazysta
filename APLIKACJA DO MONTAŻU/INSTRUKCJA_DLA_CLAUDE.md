@@ -195,15 +195,18 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
 (5.11.2026, wzór youtube.com/shorts/UEO8euMleTk; Mikołajowi „bardzo na tym zależy”). Każdy segment planu
 z takiego fragmentu dostaje `"uklad": "karta"`, niezależnie od typu fragmentu. Resztę robi `zbuduj_rolke.py`:
 - jasne tło;
-- nagranie w karcie z jabłkowymi rogami (superelipsa 70 px ≈ łuk 54 px ze wzoru) od y 1200 do dołu;
+- nagranie w karcie z jabłkowymi rogami (superelipsa 70 px ≈ łuk 54 px ze wzoru) od y 920 do dołu
+  (5.11 wieczór: Mikołaj wyżej, bo opis posta na TikToku/Instagramie zasłaniał twarz);
 - głowa wycięta z tła maską Apple Vision, wystająca nad kartę (czubek najwyżej 110 px);
-- twarz ~520 px;
-- napisy tych fraz na ~945 px, a dwulinijkowe o linię wyżej.
+- twarz ~520 px, jej środek na y 1250;
+- napisy tych fraz na ~680 px, a dwulinijkowe o pół linii wyżej, **czarne, bez cienia i obrysu** (generator
+  robi to sam; 5.11: „na tym tle napisy mogą być kompletnie czarne”).
 
 Nie ustawiaj tym frazom `srodek_y_px` i nie dawaj przybliżeń `kadry`, bo układ je pomija. Karta wchodzi
 i schodzi twardym cięciem. Grafika u góry to przebitka `"z": 2` z **przezroczystym** tłem i treścią tylko
-w pasie y 60–780 (niżej są napis i głowa): białe zaokrąglone kafle z cieniem, makiety telefonu, liczby,
-ikony, jak we wzorze. Po podglądzie obejrzyj klatkę z każdego takiego fragmentu. Sprawdź, że głowa jest
+w pasie y 40–560 (niżej są napis i głowa) i ma ten pas **wypełniać**: główne elementy 240–320 px
+(ikony, kafle), zdjęcia i zrzuty na 400–960 px szerokości, nic ważnego mniejszego niż 120 px. 5.11 Mikołaj:
+„ikony są za małe, zobacz, ile jest białej przestrzeni nad moją głową. Tak być nie może”. Po podglądzie obejrzyj klatkę z każdego takiego fragmentu. Sprawdź, że głowa jest
 cała i nie ma przy włosach resztek tła, a grafika nie zasłania głowy ani napisu. Gdy generator napisze
 „NIE ZNALAZŁEM TWARZY”, podaj w segmencie `"karta": {"skala": …, "lewo": …, "gora": …}` i napisz o tym
 w raporcie.
@@ -222,6 +225,14 @@ z jabłkowymi rogami i miękkimi cieniami (5.11.2026). Styl zawiera układ „ka
    gdy znajdzie tekst w przebitce Apple.
 6. Nie dorabiaj ruchu GSAP od zera ani ostrych rogów.
 7. Gdy Mikołaj prosi o zdjęcie/obrazek zamiast animacji, zbuduj tę samą scenę i zapisz klatkę snapshotem.
+8. **Prawdziwe ikony i logo.** Gdy w opisie pada aplikacja, program, firma albo system (Photoshop, Artcraft,
+   GitHub, Windows), pobierz jej PRAWDZIWĄ ikonę: strona producenta (np. getartcraft.com/images/apps/…),
+   Wikimedia Commons, simpleicons.org. Wstaw ją `Apple.aplikacja(src, bok)`. Nigdy nie rysuj zamiennika z
+   ogólnych ikon (5.11: „nie wziąłeś faktycznie ikon Artcrafta, tylko dałeś mi jakieś defaultowe zdjęcia”).
+   Osoba z nazwiska to jej prawdziwe zdjęcie z sieci (profil GitHub/X, prasa), nie sylwetka-zaślepka.
+9. **Dźwięki Apple.** Każde ważne wejście w grafice dostaje cichy efekt z `presety/apple/dzwieki/` (tabela
+   w STYL_APPLE.md §8) w `plan.dzwieki` (pełna ścieżka do pliku, `od` = czas słowa/wejścia).
+10. Napisy na B-rollu Apple (jasna plansza): fraza zaczyna się od `{"kolor": "#000000"}` (czarne, bez cienia).
 
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą

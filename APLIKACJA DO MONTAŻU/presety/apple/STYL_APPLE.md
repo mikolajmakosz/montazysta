@@ -105,10 +105,19 @@ Zakazane:
 
 - **Mikołaj mówi** (typ `ja` albo `division` ze stylem Apple): układ **„karta z głową”**
   (`"uklad": "karta"`). Mikołaj jest w karcie z jabłkowymi rogami, głowa wystaje nad kartę, a napisy
-  stoją nad głową. Grafika to przebitka `"z": 2` z **przezroczystym** tłem (bez `a-tlo`), a treść tylko
-  w pasie **y 60–780**, żeby nie weszła na napis ani głowę.
+  stoją nad głową (~680 px, **czarne, bez cienia**, generator robi to sam). Grafika to przebitka `"z": 2`
+  z **przezroczystym** tłem (bez `a-tlo`), a treść tylko w pasie **y 40–560**, żeby nie weszła na napis
+  ani głowę. (5.11 wieczór cały układ poszedł 280 px w górę: twarz na y 1250, bo opis posta na TikToku
+  i Instagramie zasłaniał Mikołajowi twarz.)
+- **Grafika WYPEŁNIA pas** (Mikołaj 5.11: „te ikony bardzo często są za małe. Zobacz, ile jest białej
+  przestrzeni nad moją głową. Tak być nie może”):
+  - 1–2 ikony: 300–320 px każda; 3 ikony: 240 px; siatka: 150 px (6 w rzędzie);
+  - zdjęcie lub zrzut: 400–960 px szerokości, 300–400 px wysokości;
+  - nic ważnego poniżej 120 px (wyjątek: plakietka na rogu innego elementu);
+  - pas nie stoi pusty dłużej niż ~1 s, gdy Mikołaj mówi o czymś, co da się pokazać.
 - **B-roll** (bez Mikołaja): pełny kadr z `a-tlo` i plamami (`plansza.html`). Treść kończy się nad
-  napisami (do ~1200 px).
+  napisami (do ~1200 px). Napisy na jasnej planszy też czarne: fraza w planie zaczyna się od
+  `{"kolor": "#000000"}`.
 
 ## 6. Z opisu Mikołaja na komponenty
 
@@ -126,6 +135,15 @@ Zakazane:
 
 - Elementy, które Mikołaj nazwał albo przypiął (zdjęcia, zrzuty), mają być **dokładnie te**; ich
   kolejność i treść są ważniejsze niż przykład.
+- **Prawdziwe ikony i logo** (5.11, ARTCRAFT: „nie wziąłeś faktycznie ikon Artcrafta, tylko dałeś mi jakieś
+  defaultowe”). Aplikacja, program, firma, system → jej PRAWDZIWA ikona, `Apple.aplikacja(src, bok)`:
+  - najpierw strona producenta (`curl` strony, szukaj `icon`, `logo`, `apps/…/icon.webp`), potem Wikimedia
+    Commons (`Special:FilePath/<plik>.svg`), potem simpleicons.org (logo jednokolorowe → `{na_karcie: true}`);
+  - nigdy kafel z ogólną ikonką (aparat, play, wykres) udający produkt;
+  - przykład: Artcraft → getartcraft.com/images/apps/<photocraft|filmcraft|lightcraft|…>/icon.webp;
+  - pliki zapisz też do `MATERIAŁY/` projektu z plikiem ZRODLA.txt.
+- **Osoba z nazwiska → jej prawdziwe zdjęcie** z sieci (profil GitHub/X przez `unavatar.io/x/<nick>`,
+  artykuły, strona firmy). Sylwetka-zaślepka jest zakazana; gdy naprawdę nic nie ma, napisz to w raporcie.
 - Zdjęcia osób: zasady z instrukcji §4 (prawdziwa osoba, kolorowe, bez znaków wodnych, twarz cała).
 - **Zdjęcie/obrazek zamiast animacji** (np. grafika na miniaturkę, post): zbuduj tę samą scenę z
   komponentów i zapisz klatkę (`npx hyperframes snapshot` w chwili, gdy wszystko jest już na miejscu).
@@ -135,7 +153,29 @@ Zakazane:
 Snapshot w 3 momentach każdej przebitki. Sprawdź, że:
 - **w grafice nie ma żadnego tekstu ani liczby**;
 - rogi są jabłkowe;
-- nic nie wchodzi na napis ani na głowę (pas y 60–780);
+- nic nie wchodzi na napis ani na głowę (pas y 40–560), a grafika ten pas wypełnia (bez wielkiej bieli);
+- ikony i logo są prawdziwe, osoby mają prawdziwe zdjęcia;
+- każde ważne wejście ma dźwięk z §8;
 - nic nie pojawia się skokiem;
 - jest najwyżej jeden akcent;
 - twarze na zdjęciach są całe.
+
+## 8. Dźwięki (5.11, Mikołaj: „efekty dźwiękowe, które będą pasowały i będą w stylu Apple”)
+
+Pliki w `presety/apple/dzwieki/` (syntezowane skryptem `zrob_dzwieki.py`, `probka.wav` = wszystkie po kolei).
+Krótkie, ciche, szklane, jak dźwięki iOS. W planie: `"dzwieki": [{"plik": "<pełna ścieżka>", "od": <czas
+nagrania>, "glosnosc": …}]`, `od` = chwila wejścia elementu (to samo co w `{{t:…}}` przebitki).
+
+| Moment w grafice | Plik | Głośność |
+| --- | --- | --- |
+| wejście karty, ikony, zdjęcia | `pop.wav` | 0,55 |
+| kilka rzeczy po kolei (ikony na słowach) | `ton_1` → `ton_4.wav` (coraz wyżej) | 0,45 |
+| „za darmo”, ptaszek, „udało się” | `sukces.wav` | 0,45 |
+| powiadomienie z góry / z wyspy | `dzwonek.wav` | 0,45 |
+| wyjazd, zmiana sceny, wjazd dużej karty | `szum.wav` | 0,5 |
+| przelot kamery | `przelot.wav` | 0,5 |
+| zmiana ostrości (głębia), wciśnięcie, rozmycie | `dotyk.wav` | 0,5 |
+| „nagle wszystko” (wiele ikon naraz) | `wysyp.wav` | 0,55 |
+
+Najwyżej jeden dźwięk na 0,1 s (dwa pop-y tuż po sobie zlewają się w trzask). Na wejściu elementu,
+nie na każdym słowie. Mowa zostaje najgłośniejsza.

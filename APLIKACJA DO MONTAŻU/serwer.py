@@ -1185,8 +1185,10 @@ def generuj(folder, tryb, uwagi):
                         for s in uklady)
             + "\nNie buduj tego układu w przebitce: kartę, wycięcie głowy z tła, kadr twarzy i pozycję napisów "
               "robi zbuduj_rolke.py. Nie dawaj tym frazom srodek_y_px. Grafika do fragmentu (wg notatki i typu) to "
-              "przebitka \"z\": 2 z PRZEZROCZYSTYM tłem i treścią tylko w pasie y 60–780, żeby nie zasłonić napisu "
-              "i głowy (instrukcja §3 „Karta z głową”). Po podglądzie obejrzyj klatkę z każdego takiego fragmentu.")
+              "przebitka \"z\": 2 z PRZEZROCZYSTYM tłem i treścią tylko w pasie y 40–560, żeby nie zasłonić napisu "
+              "i głowy (instrukcja §3 „Karta z głową”). Grafika ma WYPEŁNIAĆ ten pas: ikony i kafle 240–320 px, "
+              "zdjęcia i zrzuty 400–960 px szerokości (Mikołaj 5.11: „ikony za małe, za dużo bieli nad głową”). "
+              "Po podglądzie obejrzyj klatkę z każdego takiego fragmentu.")
         apple = next((s["preset"] for s in uklady if s["preset"].get("zasady")), None)
         if apple:
             nakaz_szablonow += (f"\n\nSTYL APPLE: najpierw przeczytaj w całości {apple['zasady']} i przykłady w "
@@ -1196,8 +1198,11 @@ def generuj(folder, tryb, uwagi):
                 "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
                 "zmień treść na to, co Mikołaj opisał albo przypiął. BEZ TEKSTU: jedyny tekst filmu to napisy Mikołaja, "
                 "w grafice żadnych słów, liczb ani etykiet (ikony, kształty, zdjęcia, wykresy, belki a-belka); "
-                "generator zatrzyma budowę, gdy znajdzie tekst. W raporcie wypisz, z którego przykładu "
-                "wyszła każda grafika.")
+                "generator zatrzyma budowę, gdy znajdzie tekst. PRAWDZIWE ikony i logo (strona producenta, Wikimedia, "
+                "simpleicons) przez Apple.aplikacja, nigdy rysowane zamienniki; osoba z nazwiska = jej prawdziwe zdjęcie "
+                "z sieci, nie zaślepka. Dźwięki: każde ważne wejście dostaje cichy efekt z "
+                f"{os.path.join(os.path.dirname(apple['zasady']), 'dzwieki')} w plan.dzwieki (STYL_APPLE.md §8). "
+                "W raporcie wypisz, z którego przykładu wyszła każda grafika i skąd jest każda ikona.")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
                    "opis_montazu": (p.get("opis_montazu") or "").strip()}
@@ -2672,10 +2677,13 @@ class Obsluga(BaseHTTPRequestHandler):
         """Plik w ciele żądania, strumieniowo (klipy mają po kilkaset MB)."""
         gdzie, nazwa, folder = q["gdzie"], bezpieczna_nazwa(q["nazwa"]), q.get("folder")
         katalogi = {"klip": folder, "media": os.path.join(folder or "", "MATERIAŁY"),
-                    "referencja": os.path.join(folder or "", ".montaz", "referencje")}
+                    "referencja": os.path.join(folder or "", ".montaz", "referencje"),
+                    # 5.11: zrzuty do planszy „Feedback do filmu” (Claude czyta je z tej ścieżki)
+                    "feedback": os.path.join(folder or "", ".montaz", "feedback")}
         katalog = os.path.dirname(plik_presetu(q["preset"])) if gdzie == "preset" else katalogi.get(gdzie)
         if not katalog:
             return self.blad("nieznany cel")
+        os.makedirs(katalog, exist_ok=True)
         n = int(self.headers["Content-Length"])
         istniejacy = os.path.join(katalog, nazwa)
         if os.path.exists(istniejacy) and os.path.getsize(istniejacy) == n:
@@ -2711,6 +2719,8 @@ class Obsluga(BaseHTTPRequestHandler):
             wzgl = os.path.relpath(cel, folder)
             wynik = zmien(folder, lambda p: next((m["id"] for m in p["media"] if m["plik"] == wzgl), None)
                           or dopisz(p["media"], "m", {"plik": wzgl}))
+        elif gdzie == "feedback":
+            wynik = None
         elif gdzie == "referencja":
             wynik = zmien(folder, lambda p: dopisz(p["referencje"], "r", obraz))
         else:

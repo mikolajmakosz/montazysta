@@ -260,6 +260,8 @@ async function otworzProjekt(folder) {
   $("#p-opis").value = st.p.opis_montazu || "";
   $("#m-opis").value = st.p.opis_miniaturki || "";
   st.szkicUwag = "";
+  st.feedbackZrzuty = [];
+  $("#p-feedback").value = "";
   st.materialy = null;
   renderWszystko();
   ustawWideo();
@@ -1188,6 +1190,7 @@ function renderGenerowanie() {
   const gotowe = st.p.klipy.length && st.p.klipy.every((k) => k.stan === "gotowe");
   const zajete = !!(zadanieTrwa("claude") || zadanieTrwa("render") || zadanieTrwa("podglad"));
   renderAktualizuj();
+  renderFeedback(zajete, gotowe);
   // na przyciskach widać, ile procent pracy już jest zrobione
   const trwajace = zajete && z && ["czeka", "trwa"].includes(z.status) ? z : null;
   const proc = trwajace && trwajace.postep != null ? " " + procentZadania(trwajace) : "";
@@ -1291,6 +1294,79 @@ $("#opis-montuj").addEventListener("click", proba(async () => {
   const jestMontaz = !!(st.p.claude_sesja && (st.p.podglad || st.p.montaz));
   await uruchomGenerowanie(jestMontaz ? "poprawki" : "podglad",
     "Zmontuj film według opisu montażu (cały film) z polecenia. Sam podziel go na fragmenty i dobierz typy, style i efekty.");
+}));
+
+// ---------------------------------------------------------------- plansza „Feedback do filmu” (5.11)
+// Mikołaj chciał dawać feedback do gotowego podglądu tak jak w czacie, obok „Opisu montażu”
+// (pole „Poprawki” w zakładce Generowanie było schowane). Tekst + wklejone zrzuty idą do Claude'a
+// w tej samej rozmowie co montaż (tryb poprawki).
+const ZNACZNIK_FB = "<<<FEEDBACK>>>";
+function tekstFeedbacku(uwagi) {
+  const i = (uwagi || "").indexOf(ZNACZNIK_FB);
+  if (i < 0) return null;
+  const reszta = uwagi.slice(i + ZNACZNIK_FB.length);
+  const k = reszta.indexOf("<<<KONIEC>>>");
+  return (k < 0 ? reszta : reszta.slice(0, k)).trim();
+}
+function renderFeedback(zajete, gotowe) {
+  const jest = !!(st.p.podglad || st.p.claude_sesja);
+  $("#feedback").hidden = !jest;
+  if (!jest) return;
+  const b = $("#feedback-wyslij");
+  b.disabled = zajete || !gotowe;
+  b.textContent = zajete && zadanieTrwa("claude") ? "Claude poprawia film…" : "Wyślij feedback";
+  b.title = zajete ? "Poczekaj, aż skończy się obecna praca" : "";
+  const lista = (st.p.generacje || []).map((g) => ({ g, t: tekstFeedbacku(g.uwagi) })).filter((x) => x.t).reverse();
+  const klucz = JSON.stringify(lista.map((x) => x.g.czas));
+  if ($("#feedback-historia").dataset.klucz === klucz) return;
+  $("#feedback-historia").dataset.klucz = klucz;
+  $("#feedback-historia").hidden = !lista.length;
+  $("#feedback-stan").textContent = lista.length ? `wysłany ${lista.length}×, ostatnio ${lista[0].g.czas}` : "";
+  $(".feedback-lista").replaceChildren(...lista.slice(0, 8).map(({ g, t }) =>
+    el("div", {}, el("div", { class: "kiedy" }, g.czas), el("div", { class: "cytat" }, t))));
+}
+function renderZrzutyFeedbacku() {
+  $("#feedback-zrzuty").replaceChildren(...st.feedbackZrzuty.map((plik, i) =>
+    el("div", { class: "zrzut", title: nazwaPliku(plik) }, el("img", { src: url(plik), alt: "Zrzut do feedbacku" }),
+      el("button", { "aria-label": "Usuń zrzut", onclick: () => { st.feedbackZrzuty.splice(i, 1); renderZrzutyFeedbacku(); } }, "×"))));
+}
+async function dodajZrzutyFeedbacku(pliki) {
+  const obrazy = pliki.filter((f) => f.type.startsWith("image/"));
+  if (!obrazy.length) return false;
+  for (const f of obrazy) {
+    const nazwa = f.name && f.name !== "image.png" ? f.name : `zrzut_${Date.now()}.png`;
+    const plik = new File([f], nazwa, { type: f.type });
+    const j = await wyslij(plik, { gdzie: "feedback", folder: st.folder });
+    st.feedbackZrzuty.push(j.plik);
+  }
+  renderZrzutyFeedbacku();
+  komunikat(obrazy.length > 1 ? `Dodano zrzuty: ${obrazy.length}` : "Dodano zrzut ekranu");
+  return true;
+}
+$("#p-feedback").addEventListener("paste", proba(async (e) => {
+  const pliki = [...(e.clipboardData?.files || [])];
+  if (pliki.some((f) => f.type.startsWith("image/"))) { e.preventDefault(); await dodajZrzutyFeedbacku(pliki); }
+}));
+$("#p-feedback").addEventListener("dragover", (e) => { e.preventDefault(); e.target.classList.add("nad"); });
+$("#p-feedback").addEventListener("dragleave", (e) => e.target.classList.remove("nad"));
+$("#p-feedback").addEventListener("drop", proba(async (e) => {
+  e.preventDefault(); e.target.classList.remove("nad");
+  await dodajZrzutyFeedbacku([...(e.dataTransfer?.files || [])]);
+}));
+$("#feedback-wyslij").addEventListener("click", proba(async () => {
+  const tekst = $("#p-feedback").value.trim();
+  if (!tekst && !st.feedbackZrzuty.length) throw new Error("Napisz feedback albo wklej zrzut ekranu");
+  const zrzuty = st.feedbackZrzuty.length ? "\n\nZrzuty ekranu od Mikołaja do tego feedbacku (obejrzyj każdy narzędziem Read):\n"
+    + st.feedbackZrzuty.map((p) => "- " + p).join("\n") : "";
+  const uwagi = "FEEDBACK MIKOŁAJA DO OBECNEGO PODGLĄDU (plansza „Feedback do filmu”). Traktuj go jak jego uwagi w czacie: "
+    + "wprowadź każdą rzecz w całym filmie, obejrzyj efekt na klatkach i w raporcie odpowiedz punkt po punkcie, co zrobiłeś "
+    + "(i czego nie dało się zrobić, z powodem). Gdy uwaga brzmi jak ogólna zasada na przyszłość, wpisz ją też do "
+    + "„Propozycje do LEKCJE.md” w raporcie.\n" + ZNACZNIK_FB + "\n" + (tekst || "(sam zrzut ekranu)") + "\n<<<KONIEC>>>" + zrzuty;
+  await uruchomGenerowanie(st.p.claude_sesja ? "poprawki" : "podglad", uwagi);
+  $("#p-feedback").value = "";
+  st.feedbackZrzuty = [];
+  renderZrzutyFeedbacku();
+  komunikat("Feedback wysłany. Claude poprawia film (postęp w zakładce Generowanie)");
 }));
 
 async function uruchomGenerowanie(tryb, uwagi = "") {

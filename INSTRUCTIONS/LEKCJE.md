@@ -915,3 +915,30 @@ kaflach były zbędne.
   - w `textContent`/`innerText`;
   - w `innerHTML` w skrypcie.
   Sprawdzone: 5 nowych wzorów przechodzi, 4 stare z tekstem są zatrzymane z wypisanymi słowami.
+
+## 87. Feedback do filmu ARTCRAFT (5.11.2026, wieczór)
+
+Pierwszy montaż w stylu Apple przez aplikację. Uwagi Mikołaja i co się zmieniło:
+- **„Nie wziąłeś faktycznie ikon Artcrafta, tylko dałeś mi jakieś defaultowe”.** Claude narysował kafle
+  z ogólnymi ikonkami (aparat, play), a Brandona zastąpił sylwetką.
+  - Teraz: prawdziwe ikony ze strony producenta (getartcraft.com/images/apps/<app>/icon.webp: lis, sowa,
+    ryś…), `Apple.aplikacja`;
+  - osoba z nazwiska = prawdziwe zdjęcie (GitHub, `unavatar.io/x/<nick>`).
+- **„Ikony bardzo często są za małe. Zobacz, ile jest białej przestrzeni nad moją głową”.** Ikony miały
+  ~110 px w pasie 720 px. Teraz grafika wypełnia pas: 1–2 ikony po 300–320 px, zdjęcia do 960 px.
+- **„Jestem za nisko. Napisy na TikToku czy Instagramie będą zasłaniały mi twarz”.** Układ karta poszedł
+  280 px w górę:
+  - twarz 1530 → 1250;
+  - karta 1200 → 920;
+  - napis 945 → 680 (dwie linie: o pół linii wyżej, nie o całą);
+  - pas grafiki y 60–780 → 40–560.
+- **„Napisy mogą być kompletnie czarne, bez cienia”.** W układzie karta generator daje frazom
+  `{"kolor": "#000000"}`: bez obrysu, poświaty i blasku.
+- **„Efekty dźwiękowe w stylu Apple”.** `presety/apple/dzwieki/` (syntezowane, bez licencji): pop, dotyk,
+  tony 1–4, sukces, dzwonek, szum, przelot, wysyp. Pierwsza wersja szumu syczała do 20 kHz, a dzwonki
+  urywały się klikiem: spektrogram to pokazał, więc dodany jest filtr 150 Hz–5 kHz i łagodne wygaszenie.
+- **„Brakuje mi planszy na feedback”.** Pole „Poprawki” było schowane w zakładce Generowanie. Teraz
+  pod „Opisem montażu” jest plansza „Feedback do filmu”:
+  - tekst i wklejone zrzuty (Cmd+V);
+  - wysyła do tej samej rozmowy Claude'a;
+  - historia poprzednich uwag.

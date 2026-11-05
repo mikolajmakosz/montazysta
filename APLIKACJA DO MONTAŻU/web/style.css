@@ -249,3 +249,16 @@ button:focus-visible { outline: 2px solid var(--akcent); outline-offset: 2px; }
 .okno-slowa-tresc label { display: grid; gap: 8px; }
 .w.przekreslone { text-decoration-line: line-through; text-decoration-color: #ff5d5d; text-decoration-thickness: 2px; opacity: .55; }
 .do-wyciecia-pasek { display: inline-flex; gap: 6px; align-items: center; }
+
+/* plansza „Feedback do filmu” (5.11) */
+.feedback textarea { min-height: 110px; }
+.feedback textarea.nad { outline: 2px dashed var(--akcent); }
+.feedback-zrzuty { display: flex; flex-wrap: wrap; gap: 6px; }
+.feedback-zrzuty:empty { display: none; }
+.feedback-zrzuty .zrzut { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; background: var(--tlo3); }
+.feedback-zrzuty .zrzut img { width: 100%; height: 100%; object-fit: cover; }
+.feedback-zrzuty .zrzut button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%;
+  font-size: 12px; line-height: 1; background: rgba(0,0,0,.7); color: #fff; border: 0; }
+.feedback-lista { display: grid; gap: 8px; margin-top: 8px; }
+.feedback-lista .cytat { white-space: pre-wrap; }
+.feedback-lista .kiedy { font-size: 11px; color: var(--tekst3); }

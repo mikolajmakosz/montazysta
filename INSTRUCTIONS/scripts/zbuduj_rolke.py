@@ -48,10 +48,14 @@ DIVISION = {"panel_y": 960, "panel_h": 960, "zrodlo_y0": 260}
 # jej środek (560, 1530) → czubek głowy ~110 px nad kartą; napis na ~945 px. Wejście i wyjście twardym cięciem.
 APPLE_JS = os.path.join(os.path.dirname(INSTR), "APLIKACJA DO MONTAŻU", "presety", "apple", "apple.js")
 # rogi „jak Apple” (5.11, styl Apple): superelipsa zamiast wycinka koła; 70 px superelipsy ≈ 54 px łuku ze wzoru
-KARTA = {"lewo": 119, "szer": 842, "gora": 1200, "promien": 70, "ksztalt_rogow": "superellipse(1.6)", "tlo": "#f8f8f6",
+# 5.11 wieczór (ARTCRAFT): Mikołaj: „jestem za nisko, napisy na TikToku czy Instagramie będą zasłaniały mi twarz”
+# → cały układ 280 px wyżej: twarz 1530→1250 (kończy się ~1490, nad opisem posta w aplikacjach), karta 1200→920,
+# napis 945→680 (zmierzone: TFF 584–695 px, dwie linie do ~771, włosy od ~830); grafika w pasie y 40–560 i ma go WYPEŁNIAĆ. Napisy w karcie czarne, bez cienia („na tym tle
+# napisy mogą być kompletnie czarne”).
+KARTA = {"lewo": 119, "szer": 842, "gora": 920, "promien": 70, "ksztalt_rogow": "superellipse(1.6)", "tlo": "#f8f8f6",
          "cien": "0 0 38px 2px rgba(0, 0, 0, .16)",
-         "twarz_px": 520, "twarz_x": 540, "twarz_y": 1530, "skala_max": 2.4, "napis_y": 945,
-         "czubek_nad_karta": 110, "twarz_y_max": 1610}
+         "twarz_px": 520, "twarz_x": 540, "twarz_y": 1250, "skala_max": 2.4, "napis_y": 680,
+         "czubek_nad_karta": 110, "twarz_y_max": 1330, "napis_kolor": "#000000"}
 
 
 # --------------------------------------------------------------------------
@@ -602,6 +606,15 @@ def css_blasku(n):
     .slowo::after {{ color: inherit; text-shadow: {b['cienie']}; opacity: var(--blask); }}"""
 
 
+def css_kolorow_fraz(html):
+    """Frazy z data-kolor: cały tekst w tym kolorze, bez cienia, obrysu i blasku (także słowa z akcentem)."""
+    kolory = sorted({k for h in html for k in re.findall(r'data-kolor="([^"]+)"', h)})
+    return "".join(f"""
+    .fraza[data-kolor="{k}"] .linia, .fraza[data-kolor="{k}"] .slowo {{ color: {k} !important; text-shadow: none !important; }}
+    .fraza[data-kolor="{k}"] .slowo::before, .fraza[data-kolor="{k}"] .slowo::after {{ content: none !important; display: none !important; }}"""
+                   for k in kolory)
+
+
 def scena_napisow(frazy, os_czasu, styl, font_sciezka):
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     n, kol, f = styl["napis"], styl["kolory"], styl["font"]
@@ -655,6 +668,9 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
             continue
         poz = (f' style="top:{opcje["srodek_y_px"] - font_px * n["interlinia"] / 2:.0f}px"'
                if "srodek_y_px" in opcje else "")
+        # {"kolor": …}: jednolity kolor frazy bez obrysu, poświaty i blasku (układ „karta”: czarne na jasnym tle)
+        if opcje.get("kolor"):
+            poz += f' data-kolor="{esc(opcje["kolor"])}"'
         html.append(f'    <div id="f{i + 1}" class="fraza"{poz}>\n      ' + "\n      ".join(linie_html) + "\n    </div>")
         dane.append([f"f{i + 1}", slowa_js[0][1], slowa_js, os_czasu.koniec_segmentu(ostatnie_zrodlo)])
 
@@ -700,7 +716,7 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
              letter-spacing: {ls}em; word-spacing: {n.get('odstep_slow_em', 0)}em; white-space: nowrap; color: {kol['bialy']}; }}
     .slowo {{ display: inline-block; opacity: 0; text-shadow: {cien_napisu(n)}; }}{css_blasku(n)}
     .slowo.lawenda {{ color: {kol['lawenda']}; }}
-    .slowo.zielony {{ color: {kol['zielony']}; }}
+    .slowo.zielony {{ color: {kol['zielony']}; }}{css_kolorow_fraz(html)}
   </style>
   <div id="root" data-composition-id="napisy" data-width="{sz}" data-height="{wy}"{' data-layout-allow-overlap' if n.get('obrys') else ''}>
 {chr(10).join(html)}
@@ -993,8 +1009,10 @@ def main():
                         and any(s["od"] - 0.05 <= pierwsze[1] <= s["do"] + 0.05 for s in karty)):
                     y = {**KARTA, **styl.get("karta", {})}["napis_y"]
                     if "/" in fr:   # dwie linie: druga nie może wejść na włosy nad kartą (test 5.11)
-                        y -= styl["font"]["wysokosc_wersalika_px"] / styl["_wersalik_em"] * styl["napis"]["interlinia"]
-                    fr = [{"srodek_y_px": round(y)}, *fr]
+                        # 5.11 wieczór: o pół linii, nie całą — przy całej pierwsza linia wchodziła na grafikę
+                        # (pas y 40–560); po podniesieniu układu włosy zaczynają się dopiero ~790 px
+                        y -= styl["font"]["wysokosc_wersalika_px"] / styl["_wersalik_em"] * styl["napis"]["interlinia"] / 2
+                    fr = [{"srodek_y_px": round(y), "kolor": {**KARTA, **styl.get("karta", {})}["napis_kolor"]}, *fr]
                 frazy.append(fr)
             f.write(scena_napisow(frazy, os_czasu, styl, font_zr))
     obserwuj = plan.get("obserwuj")

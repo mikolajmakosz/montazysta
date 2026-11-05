@@ -2,11 +2,11 @@
      Trzy kafle wskakują po kolei; numer kroku pokazują kropki (•, ••, •••), treść kolorowa ikona. Potem
      przelot kamery na kafel 1 (rozmycie ruchu, długie hamowanie, reszta rozmyta jak w aparacie), a w nim
      pojawiają się wiersze: belki-szkielety i zielony ptaszek. Ruch zmierzony we wzorze
-     youtube.com/shorts/UEO8euMleTk (8,4–9,0 s). Treść w pasie y 60–780. -->
+     youtube.com/shorts/UEO8euMleTk (8,4–9,0 s). Treść w pasie y 40–560. -->
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-    .kafel { top: 250px; width: 280px; height: 330px; }
+    .kafel { top: 130px; width: 280px; height: 330px; }
     .kafel .ik { position: absolute; left: 30px; top: 30px; width: 104px; height: 104px; }
     .kafel .ik svg { width: 58px; height: 58px; }
     .kafel .kropki { position: absolute; right: 30px; top: 40px; display: flex; gap: 8px; }
@@ -55,14 +55,14 @@
       const tl = gsap.timeline({ paused: true });
       Apple.kolejno(tl, kafle, 0.05, { od: "dol", dystans: 80, co: 0.09 });
       gsap.set(root.querySelectorAll(".wiersz"), { opacity: 0 });
-      // kafel 1 (środek x 240, y 415) na środek pasa grafiki (540, 470), powiększony 1,75×
-      const s = 1.75;
-      gsap.set(scena, { transformOrigin: "240px 415px" });
-      Apple.kamera(tl, scena, PRZELOT, { x: 540 - 240, y: 470 - 415, skala: s }, { czas: 0.8, rozmycie: 12 });
+      // kafel 1 (środek x 240, y 295) na środek pasa grafiki (540, 300), powiększony 1,5× (pas y 40–560)
+      const s = 1.5;
+      gsap.set(scena, { transformOrigin: "240px 295px" });
+      Apple.kamera(tl, scena, PRZELOT, { x: 540 - 240, y: 300 - 295, skala: s }, { czas: 0.8, rozmycie: 12 });
       Apple.glebia(tl, kafle, kafle[0], PRZELOT + 0.35, { rozmycie: 6, krycie: 0.7 });
       Apple.kolejno(tl, root.querySelectorAll(".wiersz"), PRZELOT + 0.75, { od: "dol", dystans: 14, rozmycie: 8, co: 0.3 });
       const D = KONIEC;
-      if (D > 1) Apple.wyjscie(tl, scena, D - 0.3, { skala: s * 0.96, y: 470 - 415 });
+      if (D > 1) Apple.wyjscie(tl, scena, D - 0.3, { skala: s * 0.96, y: 300 - 295 });
       tl.set({}, {}, D);
       window.__timelines["{{id}}"] = tl;
     })();
