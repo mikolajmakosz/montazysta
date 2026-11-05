@@ -62,11 +62,11 @@
         rzad.appendChild(k);
       });
 
+      // stan początkowy przez gsap.set, nie tl.set(…, 0): set w chwili 0 nie działa w kompozycji, która
+      // startuje od 0:00 filmu (5.11, UCL: pierwsza karta nie pojawiła się w MP4, choć snapshot ją miał)
       const tl = gsap.timeline({ paused: true });
-      tl.set(rzad, { opacity: 0 }, 0);
       if (karty.length === 1) {
         // wskoczenie (wzór: flaga Anglii, logo LM): 31% rozmyte → 113% w 0,15 s → 99% w 0,18 s → 100%
-        tl.set(rzad, { opacity: 1 }, 0);   // od pierwszej klatki widoczna, tylko mała i rozmyta
         tl.fromTo(rzad, { scale: 0.31 }, { scale: 1.128, duration: 0.15, ease: "power2.out" }, 0);
         tl.to(rzad, { scale: 0.99, duration: 0.183, ease: "sine.inOut" }, 0.15);
         tl.to(rzad, { scale: 1, duration: 0.2, ease: "sine.out" }, 0.333);
@@ -74,10 +74,9 @@
         tl.fromTo(rzad, { filter: "blur(12px)" }, { filter: "blur(0px)", duration: 0.13, ease: "sine.in" }, 0);
       } else {
         // kilka kart (wzór: trzy koszulki): po kolei od lewej co 0,035 s, każda pojawia się w 0,3 s
-        tl.set(rzad, { opacity: 1 }, 0);
         rzad.querySelectorAll(".karta").forEach((k, i) =>
           tl.fromTo(k, { opacity: 0.25, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "power1.out" }, i * 0.035));
-        rzad.querySelectorAll(".karta").forEach((k, i) => i && tl.set(k, { opacity: 0 }, 0));
+        rzad.querySelectorAll(".karta").forEach((k, i) => i && gsap.set(k, { opacity: 0 }));
       }
       if (wyjscie && D > 0.7) {
         // wyjście (wzór: koszulki 8,38–8,56 s): zmniejszenie do środka z rozmyciem i zanikiem
