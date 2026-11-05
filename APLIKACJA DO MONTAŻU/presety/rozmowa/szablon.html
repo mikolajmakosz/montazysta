@@ -8,16 +8,18 @@
        broda_y         gdzie jest broda mówiącego w kadrze 1080×1920: NIE na oko, tylko z
                          python3 "<APLIKACJA>/presety/rozmowa/pod_twarza.py" <klip> <START klipu> <KONIEC klipu>
        wyjscie         true = karta znika z animacją w KONIEC; false = karta trwa do cięcia i znika razem z nim
-     Wymiary i ruch zmierzone klatka po klatce we wzorze (60 kl/s) — nie przerabiaj ich:
-       karta: góra 93 px pod brodą, dół najniżej 1225 px (nad napisami), najwyżej 380 px wys. i 560 px szer.,
-       rogi 7 px, miękki ciemny cień; jedna karta wskakuje (31% → 113% → 99% → 100%, z rozmyciem ruchu),
-       kilka kart pojawia się po kolei od lewej (co 0,035 s, każda 0,3 s); wyjście: zmniejszenie do 40% z rozmyciem w 0,18 s. -->
+       proporcje, ogniska  z pod_twarza.py --obrazy (szerokość/wysokość obrazu; gdzie na nim jest twarz)
+     Ruch zmierzony klatka po klatce we wzorze (60 kl/s): jedna karta wskakuje (31% → 113% → 99% → 100%,
+     z rozmyciem ruchu), kilka kart pojawia się po kolei od lewej (co 0,035 s, każda 0,3 s); wyjście:
+     zmniejszenie z rozmyciem w 0,18 s. Miejsce i kształt wg Mikołaja (5.11, film UCL): dół karty tuż nad
+     napisem (napis TFF zaczyna się ~1285 px), rogi 24 px, kilka kart = pionowe 3:4 i duże (wypełniają
+     miejsce między brodą a napisem), kadrowane na twarz, żeby nikogo nie ucięło. -->
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
     #rzad { position: absolute; left: 0; width: 1080px; display: flex; justify-content: center; align-items: flex-start;
-      gap: 59px; transform-origin: 50% 50%; will-change: transform, filter, opacity; }
-    .karta { position: relative; flex: none; border-radius: 7px; overflow: hidden; background: #fff;
+      transform-origin: 50% 50%; will-change: transform, filter, opacity; }
+    .karta { position: relative; flex: none; border-radius: 24px; overflow: hidden; background: #fff;
       box-shadow: 0 0 22px 3px rgba(0, 0, 0, .32), 0 6px 14px rgba(0, 0, 0, .18); }
     .karta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .karta.biale img { inset: 5%; width: 90%; height: 90%; object-fit: contain; }
@@ -37,28 +39,47 @@
       const broda_y = 830;
       const wyjscie = true;
       const proporcje = [1.6];   // szerokość / wysokość każdego obrazu (pod_twarza.py --obrazy wypisze)
+      const ogniska = [[0.5, 0.35]];   // gdzie na obrazie jest twarz (0–1), żeby kadr jej nie uciął (też z pod_twarza.py)
       // ===========================================
 
       const D = Math.max(KONIEC - START, 0.4);
       const root = document.querySelector('[data-composition-id="{{id}}"]');
       const rzad = root.querySelector("#rzad");
 
-      // miejsce: od 93 px pod brodą do 1225 px (nad napisami TFF), karty obok siebie z odstępem 59 px
-      // (flaga Anglii we wzorze: góra 977, dół 1223, szer. 398 px)
-      const gora = Math.min(broda_y + 93, 1225 - 160);
-      const maxWys = Math.min(1225 - gora, 380);
-      const odstep = 59;
-      const maxSzer = karty.length === 1 ? 560 : (1000 - odstep * (karty.length - 1)) / karty.length;
-      let wys = maxWys;
-      for (const p of proporcje) wys = Math.min(wys, maxSzer / p);
-      rzad.style.top = gora + "px";
-      rzad.style.height = wys + "px";
+      // miejsce: dół karty DOL tuż nad napisem, góra najwyżej 40 px pod brodą (5.11 Mikołaj: „bliżej napisu,
+      // trochę w dół”; wcześniej dół 1225 i 93 px pod brodą jak we wzorze, karta wisiała 60 px nad napisem)
+      const DOL = 1262;
+      const miejsce = DOL - Math.min(broda_y + 40, DOL - 160);
+      const kilka = karty.length > 1;
+      const odstep = kilka ? 28 : 0;
+      let szer, wys;
+      if (kilka) {
+        // kilka kart: pionowe 3:4, jak największe (5.11: trzy poziome zdjęcia były „za małe”)
+        szer = Math.min((1000 - odstep * (karty.length - 1)) / karty.length, 400);
+        wys = Math.min(szer * 4 / 3, miejsce);
+        szer = wys * 3 / 4;
+      } else {
+        // szeroki obraz (zrzut terminarza, wynik) może mieć do 900 px, inaczej tekst byłby nieczytelny (5.11, UCL)
+        const p = proporcje[0];
+        wys = Math.min(420, miejsce, (p > 2 ? 900 : 620) / p);
+        szer = wys * p;
+      }
+      rzad.style.gap = odstep + "px";
+      rzad.style.top = Math.round(DOL - wys) + "px";
+      rzad.style.height = Math.round(wys) + "px";
       karty.forEach((src, i) => {
         const k = document.createElement("div");
         k.className = "karta" + (tlo === "biale" ? " biale" : "");
-        k.style.width = Math.round(wys * (proporcje[i] || proporcje[0])) + "px";
+        k.style.width = Math.round(szer) + "px";
         k.style.height = Math.round(wys) + "px";
-        k.innerHTML = `<img src="${src}" alt="" />`;
+        // object-fit: cover przycina obraz do karty; okno kadru ustawiamy tak, żeby twarz była na środku
+        // (o ile się da), a nie przy krawędzi albo poza kartą
+        const [fx, fy] = ogniska[i] || ogniska[0] || [0.5, 0.35];
+        const r = proporcje[i] || proporcje[0];
+        const W = Math.max(szer, wys * r), H = Math.max(wys, szer / r);
+        const okno = (f, pelne, widac) => pelne - widac < 1 ? 50
+          : Math.min(Math.max(f * pelne - widac / 2, 0), pelne - widac) / (pelne - widac) * 100;
+        k.innerHTML = `<img src="${src}" alt="" style="object-position: ${okno(fx, W, szer).toFixed(1)}% ${okno(fy, H, wys).toFixed(1)}%" />`;
         rzad.appendChild(k);
       });
 

@@ -72,7 +72,17 @@ def to_samo(c1, c2, bf):
         return False
     _, inl = cv2.findHomography(np.float32([k1[m.queryIdx].pt for m in dobre]),
                                 np.float32([k2[m.trainIdx].pt for m in dobre]), cv2.RANSAC, 4.0)
-    return inl is not None and int(inl.sum()) >= 20
+    if inl is None or int(inl.sum()) < 20:
+        return False
+    # 5.11 (UCL): dwa terminarze (Rumunia–Polska, Polska–Szwecja) i dwie tablice wyników wychodziły jako
+    # „to samo zdjęcie”: wspólna flaga, napis „Polska” i układ dawały ≥ 20 dopasowań. To samo zdjęcie (też
+    # przycięte albo wycięte) ma dopasowania rozsiane po całym obrazie; wspólny element skupia je w kawałku.
+    w = [m for m, ok in zip(dobre, inl.ravel()) if ok]
+
+    def pokrycie(kp, idx):
+        pts, wsz = np.float32([kp[i].pt for i in idx]), np.float32([k.pt for k in kp])
+        return cv2.contourArea(cv2.convexHull(pts)) / max(cv2.contourArea(cv2.convexHull(wsz)), 1.0)
+    return max(pokrycie(k1, [m.queryIdx for m in w]), pokrycie(k2, [m.trainIdx for m in w])) >= 0.25
 
 
 def uciete(alfa):

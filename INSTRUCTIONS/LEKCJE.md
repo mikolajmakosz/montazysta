@@ -812,3 +812,25 @@ każdym renderem), `wytnij_pauzy` zostawia teraz 0,10 s po dźwięku i ≥ 0,08 
   słowa (nadruk na pudełku) zawyżają „tło” i udają szeroki cień — sprawdzaj profil na dwóch tłach.
 - **Styl „Rozmowa”** (`presety/rozmowa`): karta ze zdjęciem pod brodą mówiącego, zmierzona klatka po klatce
   (flaga Anglii, logo LM, trzy koszulki). Szerokość karty w teście różni się od wzoru o ≤ 2 px od 0,17 s.
+
+## 81. UCL 5.11: brakujące kwestie, „grafiki z meczami”, tempo rozmowy i karty „Rozmowa”
+
+- **Kwestia z opisu podmieniona inną.** Mikołaj rozpisał dialog: po „Jakiś dowód?” ma paść argument o golu
+  Zielińskiego. Transkrypcja przekręciła go („gońskiego? Parcyzać”), więc Claude wziął podobną kwestię
+  drugiego gościa. Teraz: każda kwestia z opisu pada, przekręcone miejsca przepisuje się lokalnie
+  (Whisper medium), a czego nie nagrano, idzie na początek raportu (INSTRUKCJA, „Scenka-rozmowa”).
+- **Pytanie bez odpowiedzi.** Animacja obserwowania weszła na „skąd ty o tym wiesz?”, bo odpowiedzi
+  „obserwuję tego gościa” nie było w żadnym nagraniu. Trzeba to było zgłosić od razu, nie po fakcie.
+- **„Grafiki z meczami” to mecze, nie symbol.** Stara piłka LM na podłodze nie pokazuje meczu. Mikołaj
+  chciał kadrów z meczów (Polska–Rumunia, Polska–Szwecja).
+- **Za wolno.** Zapasy z FOCUS (≥ 0,15 s po słowie) dawały 0,25–0,31 s ciszy na każdej zmianie mówiącego.
+  W rozmowie (`"tempo": "rozmowa"` albo karty „Rozmowa”) `dopelnij_konce` tnie 0,05 s po dźwięku i 0,03 s
+  przed słowem, także SKRACA za długie końce: ~0,10–0,13 s na zmianie.
+- **Karty „Rozmowa”.** Za małe (trzy poziome zdjęcia), za kwadratowe rogi (7 px), za wysoko (60 px nad
+  napisem). Teraz: dół karty 1262 px (napis od ~1285), rogi 24 px, kilka kart = pionowe 3:4 kadrowane na
+  twarz (`ogniska` z `pod_twarza.py`).
+- **Pierwsza karta niewidoczna w MP4.** `tl.set(…, 0)` w kompozycji startującej od 0:00 nie działał w
+  renderze (snapshot ją pokazywał). Stan początkowy przez `gsap.set` albo bez ukrywania.
+- **Zdjęcia z artykułów.** Skóraś miał w kadrze ramki z tekstem artykułu, Zieliński bandę „…ONS LEAGUE”,
+  Nowak schodził z boiska zamiast się cieszyć. Oglądaj każdy obraz w pełnej wielkości przed użyciem.
+

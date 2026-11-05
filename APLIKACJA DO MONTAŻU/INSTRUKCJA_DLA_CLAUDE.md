@@ -139,6 +139,21 @@ których opis milczy, nie ruszaj: zostają jak w zaznaczeniach albo w obecnym mo
 zrób listę „Opis montażu → co zrobiłem”: każde życzenie z opisu po kolei, z czasem w filmie i
 użytym stylem, a czego nie dało się zrobić i dlaczego.
 
+**Scenka-rozmowa: każda kwestia z opisu pada, w jego kolejności (5.11, UCL).** Gdy Mikołaj rozpisuje
+dialog („on mówi…, ten odpowiada…”), każda przytoczona kwestia jest w filmie, w tej kolejności i u tej
+osoby. Nie podmieniaj jej podobną kwestią z innego klipu (UCL: zamiast argumentu „A widziałeś gola
+Zielińskiego? Palce lizać!” poszło „No dobra, to jest nasz wielki Zielu” drugiego gościa). Kwestii nie
+ma w transkrypcji? Najpewniej jest przekręcona (UCL: „gońskiego? Parcyzać”): szukaj podobnych dźwięków
+we wszystkich klipach, a podejrzany kawałek przepisz jeszcze raz lokalnie (`ffmpeg -ss … -to … -vn
+-ac 1 -ar 16000 kawałek.wav`, potem `python3 ~/.claude/skills/transkrypcja/scripts/transkrybuj.py
+kawałek.wav --lokalnie --model-lokalny medium`). Dopiero gdy naprawdę jej nie nagrano, napisz to
+**na samym początku** podsumowania i raportu (np. „brak nagrania «obserwuję tego gościa»”). Animacja
+obserwowania wchodzi na odpowiedź „obserwuję…”, nie na samo pytanie. W planie rozmowy wpisz
+`"tempo": "rozmowa"`: aplikacja skraca wtedy ciszę na zmianie mówiącego do ~0,1 s (zwykle ~0,25 s).
+**„Grafiki z meczami” to prawdziwe obrazy meczów** (kadr z transmisji z wynikiem, tablica wyniku tych
+meczów), nigdy symbol (piłka, logo). Gdy Mikołaj nazywa mecze (Polska–Rumunia), pokaż dokładnie te,
+a jego własne screeny z folderu projektu i biblioteki mediów idą przed wszystkim z internetu.
+
 **Sceny: kilka części = jedna animacja.** Gdy segmenty mają to samo pole `scena` (lista w
 `sceny[]`), Mikołaj zaznaczył je naraz jako jedną scenę: zwykle dwie linie z wyciętą powtórką
 pomiędzy albo koniec jednego klipu i początek następnego. Zbuduj dla sceny **jedną przebitkę**
@@ -179,13 +194,18 @@ i sprawdzona klatka po klatce ze wzorem. Wtedy:
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą
 (wzór: filmy Kuby Batora, flaga Anglii / logo LM / Haaland / trzy koszulki). Karta pojawia się od START
-fragmentu, bez opóźnienia. `broda_y` i `proporcje` wpisujesz tylko z
+fragmentu, bez opóźnienia. `broda_y`, `proporcje` i `ogniska` wpisujesz tylko z
 `python3 "<APLIKACJA>/presety/rozmowa/pod_twarza.py" <klip> <od> <do> --obrazy <obrazy>` (czasy KLIPU);
 gdy skrypt mówi, że nie widać twarzy, napisz o tym w raporcie zamiast stawiać kartę na oko. `tlo: "biale"`
 dla produktu na białym tle (koszulka, PNG), `"zdjecie"` dla zdjęcia, flagi, herbu, zrzutu ekranu.
 `wyjscie: false`, gdy karta trwa do cięcia (we wzorze znika razem z nim), inaczej `true`. Obraz musi być
-wyraźny i bez znaków wodnych; flaga czy herb najlepiej z Wikimedia (SVG → PNG). Ruchu, rozmiaru, rogów
-i cienia nie zmieniaj: są zmierzone klatka po klatce. Napisy zostają jak zawsze (pod kartą).
+wyraźny i bez znaków wodnych, bez tekstu artykułu i bandy reklamowej przy krawędzi (przytnij albo
+zamaluj); flaga czy herb najlepiej z Wikimedia (SVG → PNG). Kilka kart obok siebie = pionowe 3:4,
+przycięte tak, żeby twarz była na środku: `ogniska` to środek twarzy bohatera na każdym obrazie. Gdy
+skrypt ostrzega, że na obrazie jest kilka twarzy, obejrzyj obraz i wpisz środek bohatera ręcznie
+(5.11: na radości Nowaka największa była twarz obrońcy Arsenalu). Ruchu, rozmiaru, rogów (24 px) i
+miejsca (dół karty tuż nad napisem) nie zmieniaj: ruch zmierzony we wzorze, miejsce i rogi ustawione
+z Mikołajem 5.11. Napisy zostają jak zawsze (pod kartą).
 
 **Wyjątek: styl „Migawki” (`presety/migawki`) nie kopiujesz ręcznie.** Przebitkę pisze skrypt,
 który też kadruje zdjęcia pod twarz (Apple Vision) i ustawia nametag nad głową:

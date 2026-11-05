@@ -545,6 +545,9 @@ def pliki_klipow(folder):
 
 
 def dodaj_klip(folder, sciezka_wzgl):
+    if os.path.splitext(sciezka_wzgl)[1].lower() in OBRAZY:
+        return None   # obraz nie jest nagraniem (patrz upload: idzie do materiałów)
+
     def f(p):
         if any(k["plik"] == sciezka_wzgl for k in p["klipy"]):
             return None
@@ -2015,6 +2018,24 @@ PO_SLOWIE = 0.08
 KONIEC_ZAPAS = 0.15   # tyle po ostatnim słowie ujęcia, zanim przyjdzie cięcie (dopelnij_konce)
 POCZATEK_ZAPAS = 0.07 # tyle przed pierwszym słowem: dźwięk rusza 0,02–0,04 s przed czasem z transkrypcji
                       # (4.11 PZPN: „I powiem”, „Ale jedno” zaczynały się od uciętego pierwszego dźwięku)
+# Rozmowa dwóch osób (scenka, styl „Rozmowa”): 5.11 UCL, „przerwy pomiędzy klipami są za długie, to ma być
+# bardziej dynamicznie montowane”. Przy zapasach jak wyżej na każdej zmianie mówiącego było 0,25–0,31 s ciszy.
+# Tu: 0,05 s po końcu dźwięku i 0,03 s przed pierwszym słowem (~0,1 s), i końce są też SKRACANE do dźwięku.
+ROZMOWA_PO, ROZMOWA_PRZED = 0.05, 0.03
+
+
+def tempo_rozmowy(plan, hf):
+    """Film-rozmowa: plan ma "tempo": "rozmowa" albo którakolwiek przebitka jest w stylu „Rozmowa”."""
+    if plan.get("tempo") == "rozmowa":
+        return True
+    for pb in plan.get("przebitki", []):
+        try:
+            with open(os.path.join(hf, pb["html"]), encoding="utf-8") as f:
+                if "STYL „ROZMOWA”" in f.read(400):
+                    return True
+        except OSError:
+            pass
+    return False
 
 
 def cisza_miedzy(plik, a, b):
@@ -2087,7 +2108,7 @@ def wytnij_pauzy(z, folder):
     return len(ciecia)
 
 
-def koniec_mowy(plik, t, do_max=0.8):
+def koniec_mowy(plik, t, do_max=0.8, zapas=0.12):
     """Gdzie naprawdę cichnie mowa po czasie t (czas pliku). 4.11 (FOCUS, „what a fantastic student”):
     transkrypcja przesunęła słowa, „student” brzmiał w 3,6–4,1 s, a wg czasów słów zdanie kończyło się
     na 3,6 s, więc cięcie wypadło w środku słowa. Jeśli w t jest jeszcze mowa, zwraca chwilę, w której
@@ -2110,7 +2131,7 @@ def koniec_mowy(plik, t, do_max=0.8):
     i0 = int((t - t0) / 0.01)
     for i in range(max(i0 - 15, 0), len(db) - 20):
         if (db[i:i + 20] < prog).all():
-            return round(t + 0.08, 3) if i <= i0 + 1 else round(t0 + i * 0.01 + 0.12, 3)
+            return round(t + min(0.08, zapas), 3) if i <= i0 + 1 else round(t0 + i * 0.01 + zapas, 3)
     return round(t + do_max, 3)
 
 
@@ -2134,6 +2155,8 @@ def dopelnij_konce(z, folder):
             ostatnie[w["n"]] = w
             pierwsze.setdefault(w["n"], w)
         n_zmian, dodane = 0, 0.0
+        rozmowa = tempo_rozmowy(plan, os.path.dirname(sciezka))
+        zapas_przed = ROZMOWA_PRZED if rozmowa else POCZATEK_ZAPAS
         # początki: ujęcie startuje POCZATEK_ZAPAS przed pierwszym słowem, nigdy na poprzednim słowie
         # tego klipu ani na poprzednim ujęciu planu; przebitka, która startowała z ujęciem, startuje razem z nim
         for n, s in enumerate(seg):
@@ -2142,7 +2165,7 @@ def dopelnij_konce(z, folder):
             if not w or not k:
                 continue
             prz = s.get("przesuniecie", 0)
-            cel = w["s"] - POCZATEK_ZAPAS
+            cel = w["s"] - zapas_przed
             wczesniej = [x["e"] + prz for x in k["slowa"] if x["e"] + prz < w["s"] - 0.01]
             if wczesniej:
                 cel = max(cel, max(wczesniej) + 0.06)
@@ -2157,6 +2180,15 @@ def dopelnij_konce(z, folder):
                 dodane += stare - cel
                 s["od"] = round(cel, 3)
                 n_zmian += 1
+            elif rozmowa and cel > s["od"] + 0.01:
+                # rozmowa: za długi wstęp przed pierwszym słowem też skracamy; przebitka startuje z ujęciem
+                stare = s["od"]
+                for pb in plan.get("przebitki", []):
+                    if stare - 0.01 <= pb["od"] < cel:
+                        pb["od"] = round(cel, 3)
+                dodane -= cel - stare
+                s["od"] = round(cel, 3)
+                n_zmian += 1
         for n, s in enumerate(seg):
             w = ostatnie.get(n)
             k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
@@ -2168,7 +2200,7 @@ def dopelnij_konce(z, folder):
             if os.path.exists(plik):
                 # koniec z dźwięku, liczony od końca ostatniego słowa: zdanie wybrzmiewa do pierwszej ciszy
                 # (też gdy transkrypcja przesunęła słowa), ale nic po niej nie wchodzi
-                cel = max(w["e"] + 0.04, koniec_mowy(plik, w["e"] - prz) + prz)
+                cel = max(w["e"] + 0.04, koniec_mowy(plik, w["e"] - prz, zapas=ROZMOWA_PO if rozmowa else 0.12) + prz)
             nast = [x["s"] + prz for x in k["slowa"] if x["s"] + prz > w["e"] + 0.01]
             if nast:
                 cel = min(cel, min(nast) - 0.06)
@@ -2178,6 +2210,14 @@ def dopelnij_konce(z, folder):
                 cel = min(cel, seg[n + 1]["od"] - 0.01)
             if cel > s["do"] + 0.01:
                 dodane += cel - s["do"]
+                s["do"] = round(cel, 3)
+                n_zmian += 1
+            elif rozmowa and cel < s["do"] - 0.01:
+                # rozmowa: cisza po ostatnim słowie skrócona do ROZMOWA_PO; przebitka kończy się z ujęciem
+                for pb in plan.get("przebitki", []):
+                    if pb["od"] < cel < pb["do"] <= s["do"] + 0.01:
+                        pb["do"] = round(cel, 3)
+                dodane -= s["do"] - cel
                 s["do"] = round(cel, 3)
                 n_zmian += 1
         # 4.11 (PZPN): animacja kończyła się w starym końcu ujęcia, więc przez 0,15 s migała twarz,
@@ -2192,7 +2232,8 @@ def dopelnij_konce(z, folder):
         if n_zmian or n_przeb:
             zapisz_json(sciezka, plan)
     if n_zmian:
-        z.pisz(f"  ⇥ zapas przed pierwszym i po ostatnim słowie: {n_zmian} zmian (razem +{dodane:.2f} s)")
+        z.pisz(f"  ⇥ zapas przed pierwszym i po ostatnim słowie{' (tempo rozmowy)' if rozmowa else ''}: "
+               f"{n_zmian} zmian (razem {dodane:+.2f} s)")
     if n_przeb:
         z.pisz(f"  ⇥ animacje do końca ujęcia: {n_przeb} (bez błysku twarzy po animacji)")
     return n_zmian + n_przeb
@@ -2528,6 +2569,14 @@ class Obsluga(BaseHTTPRequestHandler):
                 os.remove(cel + ".czesc")
                 return self.blad("przesyłanie przerwane")
             os.replace(cel + ".czesc", cel)
+        if gdzie == "klip" and os.path.splitext(cel)[1].lower() in OBRAZY:
+            # 5.11 (Ronaldo): screenshot wrzucony do klipów stał się „klipem” bez dźwięku, transkrypcja padła,
+            # a „Montuj według opisu” czekało na nią bez końca. Obraz to materiał, nie nagranie.
+            mat = os.path.join(folder, "MATERIAŁY")
+            os.makedirs(mat, exist_ok=True)
+            nowy = wolna_sciezka(mat, os.path.basename(cel))
+            shutil.move(cel, nowy)
+            cel, gdzie = nowy, "media"
         obraz = {"rodzaj": "obraz", "plik": cel, "podglad": cel, "stan": "gotowe"}
         if gdzie == "klip":
             wynik = dodaj_klip(folder, os.path.relpath(cel, folder))
