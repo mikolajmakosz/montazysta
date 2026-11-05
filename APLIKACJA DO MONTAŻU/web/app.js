@@ -258,6 +258,7 @@ async function otworzProjekt(folder) {
   $("#p-folder").textContent = folder;
   $("#p-notatka").value = st.p.notatka || "";
   $("#p-opis").value = st.p.opis_montazu || "";
+  $("#m-opis").value = st.p.opis_miniaturki || "";
   st.szkicUwag = "";
   st.materialy = null;
   renderWszystko();
@@ -276,14 +277,19 @@ function renderWszystko() {
   renderMiniaturka();
 }
 
+// pola projektu, które zmienia przeglądarka (POLA_UI w serwer.py)
+const polaUI = () => {
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki } = st.p;
+  return { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki };
+};
+
 let zapisTimer;
 function zapisz() {
   zgrajScene();
   renderAktualizuj();
   clearTimeout(zapisTimer);
   zapisTimer = setTimeout(proba(async () => {
-    const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
-    await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: polaUI(), wersja: wersjaStrony });
   }), 500);
 }
 
@@ -314,6 +320,8 @@ $("#p-opis").addEventListener("input", (e) => {
   st.p.opis_czasy = trybMontazu() ? "film" : "nagranie";
   zapisz(); renderOpisStan();
 });
+// opis miniaturki: Claude traktuje go jako najważniejszą wskazówkę (bohater, zdjęcie, mina, kolor, układ)
+$("#m-opis").addEventListener("input", (e) => { st.p.opis_miniaturki = e.target.value; zapisz(); });
 $("#p-folder").addEventListener("click", () => api("/api/pokaz-w-finderze", { sciezka: st.folder }));
 $("#do-startu").addEventListener("click", proba(ekranStartowy));
 
@@ -369,7 +377,7 @@ function renderMiniaturka() {
 $("#m-generuj").addEventListener("click", proba(async () => {
   const tytul = $("#m-tytul").value.trim();
   if (!tytul) throw new Error("Wpisz tytuł miniaturki");
-  await api("/api/miniaturka", { folder: st.folder, tytul, ja: $("#m-ja").checked });
+  await api("/api/miniaturka", { folder: st.folder, tytul, ja: $("#m-ja").checked, opis: $("#m-opis").value });
   ostatniaMin = null;
   odpytuj();
 }));
@@ -804,8 +812,7 @@ async function wytnijPrzekreslone(render = true) {
 async function wyczyscPrzekreslone() {
   st.p.do_wyciecia = [];
   clearTimeout(zapisTimer);
-  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: polaUI(), wersja: wersjaStrony });
 }
 // przed Claude'em: cięcia, których aplikacja nie zrobi sama (pod animacją), idą do niego słowami
 async function przekreslonePrzedClaudem(uwagi) {
@@ -1267,8 +1274,7 @@ async function uruchomGenerowanie(tryb, uwagi = "") {
   clearTimeout(zapisTimer);
   st.szkicUwag = "";
   uwagi = await przekreslonePrzedClaudem(uwagi);
-  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia } = st.p;
-  await api("/api/projekt/zapisz", { folder: st.folder, projekt: { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia }, wersja: wersjaStrony });
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: polaUI(), wersja: wersjaStrony });
   await api("/api/generuj", { folder: st.folder, tryb, uwagi });
   przelaczPanel("generowanie");
   odpytuj();

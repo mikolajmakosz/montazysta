@@ -150,7 +150,7 @@ def ffprobe_dlugosc(sciezka):
 # Pola, które zmienia przeglądarka (reszta należy do serwera i zadań w tle,
 # więc zapis z przeglądarki ich nie nadpisze).
 POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy",
-           "do_wyciecia")
+           "do_wyciecia", "opis_miniaturki")
 
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {
@@ -1235,7 +1235,7 @@ def wynik_miniaturki(folder):
     return czytaj_json(os.path.join(folder, ".montaz", "miniaturka", "wynik.json"))
 
 
-def miniaturka(folder, tytul, ja):
+def miniaturka(folder, tytul, ja, opis=""):
     tytul = " ".join((tytul or "").split())
     if not tytul:
         raise RuntimeError("Wpisz tytuł miniaturki")
@@ -1255,6 +1255,17 @@ def miniaturka(folder, tytul, ja):
                and not os.path.basename(m["plik"]).startswith("miniaturka_")]
     poprzedni = (wynik_miniaturki(folder) or {}).get("czas")
     tytul_cli = tytul.replace('"', "")
+    opis = (opis or "").strip()
+    # opis od Mikołaja wygrywa z domyślnymi krokami (jak notatka fragmentu w montażu)
+    blok_opisu = (
+        "OPIS MINIATURKI OD MIKOŁAJA (najważniejsze: to, co tu jest, ma pierwszeństwo przed krokami 1–5 i przed "
+        "Twoim wyborem bohatera, zdjęcia, klatki, koloru i układu):\n"
+        f"<<<OPIS>>>\n{opis}\n<<<KONIEC>>>\n"
+        "Jak go użyć: bohater i zdjęcie dokładnie takie, jak opisał (konkretny mecz, koszulka, gest, plik z folderu); "
+        "Twoja klatka z miną, którą opisał; kolor drugiej linii przez --kolor (zolty, czerwony, niebieski, zielony, "
+        "cyjan, bialy). Układ jest stały: bohater po lewej, Mikołaj po prawej (zamiana stron psuje kadr, 5.11). Wymagań jakości z kroku 2 (nic uciętego, gładkie tło, bez "
+        "znaków wodnych) to nie zmienia. Czego nie da się zrobić tym skryptem albo nie udało się znaleźć, NIE "
+        "zastępuj po cichu czymś innym: napisz to na samym początku podsumowania.\n\n") if opis else ""
     krok_ja = (f'3. python3 "{MINIATURKA}" kandydaci --projekt "{folder}", potem Read {rob}/kandydaci.jpg i wybierz numer '
                "klatki: Mikołaj patrzy w kamerę, oczy otwarte, ostro, wyrazista mina pasująca do tytułu, usta nie w pół słowa.\n"
                if ja else "3. (Mikołaja nie ma na miniaturce, pomiń.)\n")
@@ -1264,6 +1275,7 @@ def miniaturka(folder, tytul, ja):
         f"Transkrypcja nagrań: {rob}/transkrypcja.txt\n"
         f"Tytuł (wpisał Mikołaj, nie zmieniaj): {tytul}\n"
         f"Mikołaj na miniaturce: {'TAK' if ja else 'NIE, tylko bohater'}\n\n"
+        + blok_opisu +
         "1. Z notatki i transkrypcji ustal bohatera filmu: osobę (zwykle piłkarza), o której jest film. Nie Mikołaja.\n"
         "2. Zdjęcie bohatera. Najpierw obejrzyj (Read) zdjęcia z folderu projektu"
         + (": " + "; ".join(zdjecia[:30]) if zdjecia else " (nie ma żadnych)") + ". "
@@ -1278,6 +1290,7 @@ def miniaturka(folder, tytul, ja):
         + krok_ja +
         f'4. python3 "{MINIATURKA}" zloz --projekt "{folder}" --tytul "{tytul_cli}" --bohater <plik> '
         + ("--klatka <nr>" if ja else "--bez-mnie") +
+        " [--kolor <nazwa>] (tylko, gdy kolor jest w opisie; bez --kolor idzie z rotacji)"
         ". Gdy skrypt zgłosi ucięcie, weź inne zdjęcie (albo inną klatkę) i powtórz.\n"
         "5. Read gotowej miniaturki (ścieżka z wyjścia skryptu) i sprawdź: właściwa osoba, nikt nie jest ucięty u góry "
         "ani z boku, brak odprysków tła przy sylwetce, za postaciami nie ma żadnego logo, herbu ani napisu. Jeśli coś jest źle, popraw i złóż ponownie (najwyżej 3 próby).\n"
@@ -2698,7 +2711,7 @@ class Obsluga(BaseHTTPRequestHandler):
         return render_finalny(d["folder"]).jako_dict()
 
     def api_miniaturka(self, d):
-        return miniaturka(d["folder"], d.get("tytul", ""), bool(d.get("ja", True))).jako_dict()
+        return miniaturka(d["folder"], d.get("tytul", ""), bool(d.get("ja", True)), d.get("opis", "")).jako_dict()
 
     def api_wytnij(self, d):
         return {"montaz": wytnij_recznie(d["folder"], d["zakresy"], d.get("render", True))}

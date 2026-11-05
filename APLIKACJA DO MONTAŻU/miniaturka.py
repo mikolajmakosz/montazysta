@@ -7,13 +7,14 @@ Dwa kroki, między którymi Claude wybiera klatkę i zdjęcie bohatera:
       <projekt>/.montaz/miniaturka/kandydaci.jpg, klatki kandydaci/NN.png.
 
   python3 miniaturka.py zloz --projekt <folder> --tytul "STRACILIŚMY GWIAZDĘ" \
-      --bohater zdjecie.jpg [--klatka 3 | --bez-mnie]
+      --bohater zdjecie.jpg [--klatka 3 | --bez-mnie] [--kolor zolty]
       Wycina tło (hyperframes remove-background), sprawdza, czy postać nie jest ucięta,
       składa miniaturkę (buduj_miniaturke_wiele.py) i zapisuje ją w trzech miejscach:
       folder projektu, THUMBNAIL DESIGN/<nazwa filmu>/ i Short format thumbnails/EXAMPLES.
 
 Tytuł: dwie linie, druga w kolorze akcentu. Podział wymusza „/” („STRACILIŚMY / GWIAZDĘ”),
 inaczej skrypt dzieli po słowach tak, żeby linie były jak najrówniejsze.
+Kolor drugiej linii: --kolor (gdy Mikołaj go opisał), inaczej następny z rotacji.
 """
 import argparse
 import datetime
@@ -239,7 +240,7 @@ def slug(t):
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:40] or "miniaturka"
 
 
-def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False):
+def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False, kolor="nastepny"):
     p = projekt(folder)
     gora, akcent = podziel(tytul)
     for linia in (gora, akcent):
@@ -303,7 +304,7 @@ def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False):
     zrodla = os.path.join(robocze(folder), "zrodla.txt")
     if os.path.exists(zrodla):
         shutil.copy(zrodla, os.path.join(ws, "ŹRÓDŁA.md"))
-    uklad = {"gora": gora, "akcent": akcent, "kolor": "nastepny", "postacie": postacie}
+    uklad = {"gora": gora, "akcent": akcent, "kolor": kolor, "postacie": postacie}
     json.dump(uklad, open(os.path.join(ws, "uklad.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     # nigdy nie nadpisuj istniejącej miniaturki (31.10 nadpisała dobrą w archiwum EXAMPLES): kolejny numer
     rdzen = f"miniaturka_{datetime.date.today():%Y-%m-%d}_{slug(gora + ' ' + akcent)}"
@@ -338,6 +339,8 @@ def main():
     z.add_argument("--bohater", required=True)
     z.add_argument("--klatka", type=int)
     z.add_argument("--bez-mnie", action="store_true")
+    z.add_argument("--kolor", default="nastepny",
+                   choices=["zolty", "czerwony", "niebieski", "zielony", "cyjan", "bialy", "nastepny"])
     z.add_argument("--test", action="store_true", help=argparse.SUPPRESS)   # bez kopii do archiwum EXAMPLES
     x = a.parse_args()
     if x.krok == "kandydaci":
@@ -345,7 +348,7 @@ def main():
     else:
         if not x.bez_mnie and not x.klatka:
             sys.exit("✗ podaj --klatka N (z arkusza kandydatów) albo --bez-mnie")
-        zloz(os.path.abspath(x.projekt), x.tytul, x.bohater, x.klatka, x.bez_mnie, x.test)
+        zloz(os.path.abspath(x.projekt), x.tytul, x.bohater, x.klatka, x.bez_mnie, x.test, x.kolor)
 
 
 if __name__ == "__main__":

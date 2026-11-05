@@ -113,6 +113,13 @@
         </label>
         <p class="przyp maly-opis">Dwie linie, druga w kolorze. Podział możesz wymusić ukośnikiem:
           „STRACILIŚMY / GWIAZDĘ”. Najlepiej do 8 znaków w linii.</p>
+        <label>Opis miniaturki <span class="przyp">(nieobowiązkowy)</span>
+          <textarea id="m-opis" rows="6" aria-label="Opis miniaturki" autocomplete="off"
+            placeholder="Opisz dokładnie, jak ma wyglądać, np.: „Bohater: Lewandowski w koszulce Barcelony, cieszy się po golu. Ja zdziwiony, z otwartymi ustami. Druga linia na żółto.”"></textarea>
+        </label>
+        <p class="przyp maly-opis">Kto ma być na miniaturce, jakie zdjęcie, Twoja mina, kolor drugiej linii
+          (żółty, czerwony, niebieski, zielony, cyjan, biały). Opis ma pierwszeństwo
+          przed tym, co Claude wybrałby sam.</p>
         <label class="przelacznik"><input type="checkbox" id="m-ja" checked> Ja na miniaturce</label>
         <button id="m-generuj" class="glowny">Generuj</button>
         <div id="m-stan" class="m-stan"></div>

@@ -216,6 +216,7 @@ button:focus-visible { outline: 2px solid var(--akcent); outline-offset: 2px; }
 /* miniaturka (lewy panel) */
 #sekcja-miniaturka .przelacznik { margin: 4px 0 10px; }
 #sekcja-miniaturka button.glowny { width: 100%; }
+#sekcja-miniaturka textarea { min-height: 110px; line-height: 1.45; cursor: text; }
 .m-stan { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; font-size: 12px; }
 .m-stan .status { color: var(--tekst2); line-height: 1.4; }
 .m-obraz img { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--linia); }
