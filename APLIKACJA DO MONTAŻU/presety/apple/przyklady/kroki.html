@@ -1,54 +1,68 @@
-<!-- STYL APPLE, przykład „kroki”: trzy kafle 1-2-3 wskakują po kolei, potem przelot kamery na kafel 1 (rozmycie
-     ruchu, długie hamowanie, reszta rozmyta jak w aparacie), a w nim pojawiają się wiersze z ptaszkiem.
-     Ruch zmierzony we wzorze youtube.com/shorts/UEO8euMleTk (8,4–9,0 s). Treść w pasie y 60–780. -->
+<!-- STYL APPLE, przykład „kroki”: BEZ TEKSTU (jedyny tekst filmu to napisy Mikołaja, 5.11.2026).
+     Trzy kafle wskakują po kolei; numer kroku pokazują kropki (•, ••, •••), treść kolorowa ikona. Potem
+     przelot kamery na kafel 1 (rozmycie ruchu, długie hamowanie, reszta rozmyta jak w aparacie), a w nim
+     pojawiają się wiersze: belki-szkielety i zielony ptaszek. Ruch zmierzony we wzorze
+     youtube.com/shorts/UEO8euMleTk (8,4–9,0 s). Treść w pasie y 60–780. -->
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
     .kafel { top: 250px; width: 280px; height: 330px; }
-    .kafel .nr { position: absolute; left: 34px; top: 22px; font: 700 150px/1 var(--a-font); letter-spacing: -0.04em; color: var(--a-tekst); }
-    .kafel.pierwszy .nr { color: #e0603f; }
-    .kafel .ik { position: absolute; right: 26px; top: 26px; width: 58px; height: 58px; background: #f2f2f4; }
-    .kafel .wiersze { position: absolute; left: 34px; top: 196px; right: 20px; font: 600 21px var(--a-font); }
-    .wiersz { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; color: var(--a-tekst); white-space: nowrap; }
-    .wiersz .krok { font: 600 15px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: #e0603f; }
-    .wiersz .ok { width: 22px; height: 22px; border-radius: 50%; background: var(--a-zielony); display: inline-flex;
+    .kafel .ik { position: absolute; left: 30px; top: 30px; width: 104px; height: 104px; }
+    .kafel .ik svg { width: 58px; height: 58px; }
+    .kafel .kropki { position: absolute; right: 30px; top: 40px; display: flex; gap: 8px; }
+    .kafel .kropki i { width: 14px; height: 14px; border-radius: 50%; background: #d2d2d7; }
+    .kafel .wiersze { position: absolute; left: 30px; right: 30px; top: 168px; display: flex; flex-direction: column; gap: 18px; }
+    .wiersz { display: flex; align-items: center; gap: 12px; }
+    .ok { width: 30px; height: 30px; border-radius: 50%; background: var(--a-zielony); display: inline-flex; flex: none;
       align-items: center; justify-content: center; }
   </style>
   <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
-    <div class="a-scena">
-      <div class="a-karta kafel pierwszy" style="left: 100px"><div class="nr">1</div><div class="a-ikona ik"></div>
-        <div class="wiersze">
-          <div class="wiersz w1"><span class="krok">KROK 1</span></div>
-          <div class="wiersz w2"><span class="czas">⏱ 0:00</span></div>
-          <div class="wiersz w3"><span class="ok"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t3">Konto utworzone</span></div>
-        </div></div>
-      <div class="a-karta kafel" style="left: 400px"><div class="nr">2</div><div class="a-ikona ik"></div></div>
-      <div class="a-karta kafel" style="left: 700px"><div class="nr">3</div><div class="a-ikona ik"></div></div>
-    </div>
+    <div class="a-scena"></div>
   </div>
   <script>{{apple}}</script>
   <script>
     (() => {
-      // ===== USTAWIENIA =====
+      // ===== USTAWIENIA (bez tekstu) =====
       const KONIEC = {{t:KONIEC}};
       const PRZELOT = 1.3;                 // kiedy kamera leci do kafla 1 (s od startu przebitki)
-      const WIERSZ3 = "Konto utworzone";
+      // ikony kafli (SVG path w viewBox 24×24, biała kreska) i kolory tła ikony
+      const KAFLE = [
+        { kolor: "linear-gradient(160deg,#ff8a5c,#ff3b30)", ikona: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.9-6 7.5-6s6.7 2.4 7.5 6" },
+        { kolor: "linear-gradient(160deg,#5ac8fa,#0071e3)", ikona: "M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z" },
+        { kolor: "linear-gradient(160deg,#ffd60a,#ff9500)", ikona: "M13 3L5 13.5h6L10 21l8-10.5h-6z" },
+      ];
       // ======================
       const root = document.querySelector('[data-composition-id="{{id}}"]');
-      const $ = (s) => root.querySelector(s), $$ = (s) => root.querySelectorAll(s);
-      $(".t3").textContent = WIERSZ3;
+      const scena = root.querySelector(".a-scena");
+      const kafle = KAFLE.map((k, i) => {
+        const d = document.createElement("div");
+        d.className = "a-karta kafel";
+        d.style.left = 100 + i * 300 + "px";
+        d.innerHTML = `<div class="a-ikona ik" style="background:${k.kolor}"><svg viewBox="0 0 24 24"><path d="${k.ikona}"
+          fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="kropki">${"<i></i>".repeat(i + 1)}</div>`;
+        scena.appendChild(d);
+        return d;
+      });
+      // wiersze w kaflu 1: belki-szkielety, na końcu ptaszek
+      const w = document.createElement("div");
+      w.className = "wiersze";
+      w.innerHTML = `<div class="wiersz"><span class="a-belka" style="width:150px"></span></div>
+        <div class="wiersz"><span class="a-belka jasna" style="width:190px"></span></div>
+        <div class="wiersz"><span class="ok"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M5 12.5l4.2 4.2L19 7" fill="none"
+          stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="a-belka" style="width:130px"></span></div>`;
+      kafle[0].appendChild(w);
       const tl = gsap.timeline({ paused: true });
-      const kafle = $$(".kafel");
       Apple.kolejno(tl, kafle, 0.05, { od: "dol", dystans: 80, co: 0.09 });
-      gsap.set($$(".wiersz"), { opacity: 0 });
+      gsap.set(root.querySelectorAll(".wiersz"), { opacity: 0 });
       // kafel 1 (środek x 240, y 415) na środek pasa grafiki (540, 470), powiększony 1,75×
       const s = 1.75;
-      gsap.set($(".a-scena"), { transformOrigin: "240px 415px" });
-      Apple.kamera(tl, $(".a-scena"), PRZELOT, { x: 540 - 240, y: 470 - 415, skala: s }, { czas: 0.8, rozmycie: 12 });
-      Apple.glebia(tl, [...kafle], kafle[0], PRZELOT + 0.35, { rozmycie: 6, krycie: 0.7 });
-      Apple.kolejno(tl, $$(".wiersz"), PRZELOT + 0.75, { od: "dol", dystans: 14, rozmycie: 8, co: 0.32 });
+      gsap.set(scena, { transformOrigin: "240px 415px" });
+      Apple.kamera(tl, scena, PRZELOT, { x: 540 - 240, y: 470 - 415, skala: s }, { czas: 0.8, rozmycie: 12 });
+      Apple.glebia(tl, kafle, kafle[0], PRZELOT + 0.35, { rozmycie: 6, krycie: 0.7 });
+      Apple.kolejno(tl, root.querySelectorAll(".wiersz"), PRZELOT + 0.75, { od: "dol", dystans: 14, rozmycie: 8, co: 0.3 });
       const D = KONIEC;
-      if (D > 1) Apple.wyjscie(tl, $(".a-scena"), D - 0.3, { skala: s * 0.96, y: 470 - 415 });
+      if (D > 1) Apple.wyjscie(tl, scena, D - 0.3, { skala: s * 0.96, y: 470 - 415 });
       tl.set({}, {}, D);
       window.__timelines["{{id}}"] = tl;
     })();

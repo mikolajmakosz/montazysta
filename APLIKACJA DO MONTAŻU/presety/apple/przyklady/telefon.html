@@ -1,6 +1,9 @@
-<!-- STYL APPLE, przykład „telefon”: telefon wjeżdża od dołu na sprężynie (dół zanika, jak we wzorze, żeby nie
+<!-- STYL APPLE, przykład „telefon”: BEZ TEKSTU (jedyny tekst filmu to napisy Mikołaja, 5.11.2026).
+     Telefon wjeżdża od dołu na sprężynie (dół zanika, jak we wzorze, żeby nie
      wchodził na napis i głowę), na ekranie zrzut ekranu albo zdjęcie; potem „wyspa” u góry ekranu płynnie
-     rozrasta się w powiadomienie (Dynamic Island). Treść w pasie y 60–780 (układ „karta”). -->
+     rozrasta się w powiadomienie (Dynamic Island) z ikoną i belkami zamiast słów.
+     Zrzut ekranu na telefonie: najlepiej bez napisów; jeśli jakiś ma tekst, to tylko jako tło-ekran, nigdy
+     jako podpis dodany przez nas. Treść w pasie y 60–780 (układ „karta”). -->
 <template>
   <style>
     #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -14,9 +17,9 @@
       overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 0 22px; color: #fff; font-family: var(--a-font); }
     .wyspa .ik { width: 64px; height: 64px; flex: none; background: var(--a-zielony); border-radius: 30%; corner-shape: superellipse(1.6);
       opacity: 0; display: flex; align-items: center; justify-content: center; }
-    .wyspa .tx { opacity: 0; line-height: 1.15; }
-    .wyspa .tx b { display: block; font: 600 25px var(--a-font); letter-spacing: -0.01em; }
-    .wyspa .tx span { font: 400 21px var(--a-font); color: #b4b4ba; }
+    .wyspa .tx { opacity: 0; display: flex; flex-direction: column; gap: 12px; }
+    .wyspa .tx .a-belka { background: rgba(255,255,255,.55); height: 16px; }
+    .wyspa .tx .a-belka.jasna { background: rgba(255,255,255,.25); }
   </style>
   <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
     <div class="a-scena">
@@ -25,7 +28,7 @@
         <div class="ekran"><img alt="" /></div>
         <div class="wyspa">
           <div class="ik"><svg viewBox="0 0 24 24" width="34" height="34"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-          <div class="tx"><b></b><span></span></div>
+          <div class="tx"><span class="a-belka" style="width: 190px"></span><span class="a-belka jasna" style="width: 270px"></span></div>
         </div>
       </div>
     </div>
@@ -33,16 +36,14 @@
   <script>{{apple}}</script>
   <script>
     (() => {
-      // ===== USTAWIENIA =====
+      // ===== USTAWIENIA (bez tekstu) =====
       const KONIEC = {{t:KONIEC}};
       const EKRAN = "assets/materialy/ekran.png";   // zrzut ekranu / zdjęcie na ekranie telefonu (pion)
-      const TYTUL = "Kod wysłany", OPIS = "Twój kod: 482 915";
       const WYSPA = 1.2;                              // kiedy wyspa rośnie w powiadomienie (s; null = bez)
       // ======================
       const root = document.querySelector('[data-composition-id="{{id}}"]');
       const $ = (s) => root.querySelector(s);
       $(".ekran img").src = EKRAN;
-      $(".tx b").textContent = TYTUL; $(".tx span").textContent = OPIS;
       const tl = gsap.timeline({ paused: true });
       Apple.wejscie(tl, $(".tel"), 0, { od: "dol", dystans: 260, rozmycie: 10, sprezyna: "gladka" });
       Apple.dryf(tl, $(".a-scena"), 0, KONIEC, { do: 1.03, y: -8 });

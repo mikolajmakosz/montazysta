@@ -12,9 +12,8 @@
      Apple.wejscie(tl, el, t, opcje)          → wejście z rozmycia, z dołu albo ze skali, na sprężynie
      Apple.wyjscie(tl, el, t, opcje)          → wyjście: rozmycie + lekkie zmniejszenie, 0,3 s
      Apple.kolejno(tl, els, t, opcje)         → kilka elementów po kolei (co 0,07 s)
-     Apple.slowa(tl, el, t, opcje)            → tekst słowo po słowie z rozmycia
-     Apple.licznik(tl, el, t, od, do, opcje)  → liczba dolicza się (format 12 480)
      Apple.linia(tl, path, t, opcje)          → linia wykresu się rysuje
+     Apple.rosnij(tl, els, t, opcje)          → słupki rosną od dołu po kolei
      Apple.kamera(tl, scena, t, cel, opcje)   → przelot kamery z rozmyciem ruchu i miękkim hamowaniem
      Apple.glebia(tl, els, ostry, t, opcje)   → głębia ostrości: wszystko poza `ostry` rozmyte i przygaszone
      Apple.morf(tl, el, t, ksztalt, opcje)    → płynna zmiana kształtu (pastylka → kwadrat → karta), jak Dynamic Island
@@ -22,9 +21,11 @@
      Apple.dryf(tl, el, od, do, opcje)        → powolny dryf/zbliżenie: w Apple nic nie stoi martwo
      Apple.wcisniecie(tl, el, t)              → „kliknięcie” przycisku: 0,94 i z powrotem na sprężynie
      Apple.zdjecie(src, opcje)                → <div class="a-karta a-zdjecie"> z kadrem na twarz/ognisko
-   Klasy CSS: a-scena, a-karta, a-szklo, a-ciemna, a-pastylka, a-ikona, a-tytul, a-podtytul, a-maly,
-   a-liczba, a-plakietka (zielona/czerwona/niebieska), a-tlo (pełne tło Apple, tylko gdy przebitka ma
-   zasłonić kadr). */
+   Klasy CSS: a-scena, a-karta, a-szklo, a-ciemna, a-pastylka, a-ikona, a-belka (szara belka zamiast
+   linijki tekstu; .jasna, w a-ciemna jasna), a-tlo (pełne tło Apple, tylko gdy przebitka ma zasłonić kadr).
+
+   BEZ TEKSTU (Mikołaj 5.11.2026): jedyny tekst w filmie to jego napisy. W grafice żadnych słów, liczb,
+   etykiet ani podpisów — znaczenie niosą kształty, ikony (SVG), zdjęcia, wykresy i belki-szkielety. */
 (function () {
   if (window.Apple) return;
 
@@ -48,17 +49,10 @@
   .a-zdjecie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .a-ikona { display: inline-flex; align-items: center; justify-content: center; border-radius: 30%;
     corner-shape: superellipse(1.6); }
-  .a-tytul { font-family: var(--a-font); font-weight: 700; letter-spacing: -0.025em; line-height: 1.05; color: var(--a-tekst); }
-  .a-podtytul { font-family: var(--a-font); font-weight: 500; letter-spacing: -0.01em; color: var(--a-tekst2); }
-  .a-maly { font-family: var(--a-font); font-weight: 600; font-size: 26px; letter-spacing: .01em; color: var(--a-tekst2); }
-  .a-liczba { font-family: var(--a-font); font-weight: 700; letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums; color: var(--a-tekst); }
-  .a-plakietka { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px;
-    font: 600 26px var(--a-font); letter-spacing: -0.005em; }
-  .a-plakietka.zielona { background: #e8f8ec; color: #1f9d48; }
-  .a-plakietka.czerwona { background: #ffecea; color: #d9342b; }
-  .a-plakietka.niebieska { background: #e6f1fd; color: #0062c4; }
-  .a-slowo { display: inline-block; white-space: pre; will-change: transform, filter, opacity; }
+  .a-belka { display: block; height: 18px; border-radius: 999px; background: #e6e6eb; flex: none; }
+  .a-belka.jasna { background: #f0f0f3; }
+  .a-ciemna .a-belka { background: rgba(255,255,255,.28); }
+  .a-ciemna .a-belka.jasna { background: rgba(255,255,255,.14); }
   `;
   const styl = document.createElement("style");
   styl.textContent = CSS;
@@ -138,36 +132,15 @@
     lista(els).forEach((e, i) => { k = wejscie(tl, e, t + i * (o.co ?? 0.07), o); });
     return k;
   }
-  function slowa(tl, el, t, o = {}) {
-    el = el$(el);
-    const tekst = el.textContent;
-    el.textContent = "";
-    const czesci = tekst.split(/(\s+)/);
-    const spany = [];
-    czesci.forEach((c) => {
-      if (/^\s+$/.test(c)) { el.appendChild(document.createTextNode(c)); return; }
-      const s = document.createElement("span"); s.className = "a-slowo"; s.textContent = c;
-      el.appendChild(s); spany.push(s);
-    });
-    spany.forEach((s, i) => wejscie(tl, s, t + i * (o.co ?? 0.06),
-      { od: "dol", dystans: o.dystans ?? 24, rozmycie: o.rozmycie ?? 12, sprezyna: o.sprezyna || "gladka", skala: 1 }));
-    return t + spany.length * (o.co ?? 0.06) + 0.5;
-  }
 
-  // ---------- liczby i wykresy ----------
-  function format(n, o) {
-    const s = (o.miejsca ? n.toFixed(o.miejsca) : String(Math.round(n))).replace(".", ",");
-    const [c, u] = s.split(",");
-    return (o.przed || "") + c.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + (u ? "," + u : "") + (o.po || "");
-  }
-  function licznik(tl, el, t, od, do_, o = {}) {
-    el = el$(el);
-    // setter zamiast onUpdate: render przewija oś czasu (seek), a wtedy GSAP nie woła callbacków
-    let v = od;
-    const p = { get v() { return v; }, set v(x) { v = x; el.textContent = format(x, o); } };
-    p.v = od;
-    tl.to(p, { v: do_, duration: o.czas ?? 1.4, ease: KRZYWE.arkusz }, t);
-    return t + (o.czas ?? 1.4);
+  // ---------- wykresy ----------
+  function rosnij(tl, els, t, o = {}) {
+    const sp = sprezyna(o.sprezyna || "zwinna");
+    lista(els).forEach((e, i) => {
+      gsap.set(e, { scaleY: 0, transformOrigin: "50% 100%" });
+      tl.to(e, { scaleY: 1, duration: sp.czas, ease: sp.ease }, t + i * (o.co ?? 0.06));
+    });
+    return t + lista(els).length * (o.co ?? 0.06) + sp.czas;
   }
   function linia(tl, path, t, o = {}) {
     path = el$(path);
@@ -262,6 +235,6 @@
     return d;
   }
 
-  window.Apple = { sprezyna, bezier, KRZYWE, wejscie, wyjscie, kolejno, slowa, licznik, linia, kamera, glebia,
-    morf, wcisniecie, dryf, karuzela, zdjecie, format };
+  window.Apple = { sprezyna, bezier, KRZYWE, wejscie, wyjscie, kolejno, linia, rosnij, kamera, glebia,
+    morf, wcisniecie, dryf, karuzela, zdjecie };
 })();

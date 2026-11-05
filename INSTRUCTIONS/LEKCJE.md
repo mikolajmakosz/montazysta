@@ -898,3 +898,20 @@ nie czcionką Apple. Styl Apple ma włączać od razu kartę z głową.
   - `onUpdate` nie działa przy przewijaniu osi czasu w renderze, więc licznik i karuzela używają setterów;
   - w liczbach odstęp tysięcy U+2009 był niewidoczny w Helvetica Neue, więc jest twarda spacja;
   - karta statystyki 560 px wchodziła pod dwulinijkowy napis, więc treść ma być w pasie y 60–780.
+
+## 86. Apple bez tekstu (5.11.2026)
+
+Mikołaj o pierwszej wersji stylu Apple: „żeby tutaj nie było tekstu. Jedynym tekstem, jaki ma być, jest
+to, co jest w moich captions”. Tytuły, etykiety, licznik „12 480”, treść powiadomień i cyfry 1-2-3 na
+kaflach były zbędne.
+- **Wzory przerobione na grafiki bez słów:**
+  - zamiast linijek tekstu są szare belki `a-belka`, jak w iOS przed wczytaniem treści;
+  - numer kroku pokazują kropki;
+  - znaczenie niosą ikony, wykres, słupki (`Apple.rosnij`), strzałka i ptaszek;
+  - „tytuł” zastąpiła „plansza” (poświata + wachlarz zdjęć + szklana pastylka z ikonami).
+- Z biblioteki usunięte są `Apple.slowa`, `Apple.licznik` i klasy pisma.
+- **Blokada.** `zbuduj_rolke.py` (`tekst_w_grafice`) zatrzymuje budowę, gdy przebitka Apple ma tekst:
+  - w znacznikach;
+  - w `textContent`/`innerText`;
+  - w `innerHTML` w skrypcie.
+  Sprawdzone: 5 nowych wzorów przechodzi, 4 stare z tekstem są zatrzymane z wypisanymi słowami.

@@ -214,11 +214,14 @@ z jabłkowymi rogami i miękkimi cieniami (5.11.2026). Styl zawiera układ „ka
 1. Przeczytaj w całości `presety/apple/STYL_APPLE.md` i przykłady `presety/apple/przyklady/*.html`.
 2. Każdą przebitkę buduj z biblioteki `apple.js`: `<script>{{apple}}</script>` przed skryptem przebitki,
    generator wstawia bibliotekę sam.
-3. Ruch rób tylko funkcjami `Apple.*`. Wygląd: klasy `a-karta`, `a-szklo`, `a-pastylka`, `a-liczba` itd.
+3. Ruch rób tylko funkcjami `Apple.*`. Wygląd: klasy `a-karta`, `a-szklo`, `a-pastylka`, `a-ikona`, `a-belka`.
 4. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i wstaw to, co Mikołaj
    opisał albo przypiął.
-5. Nie dorabiaj ruchu GSAP od zera ani ostrych rogów.
-6. Gdy Mikołaj prosi o zdjęcie/obrazek zamiast animacji, zbuduj tę samą scenę i zapisz klatkę snapshotem.
+5. **Bez tekstu w grafice.** Jedyny tekst filmu to napisy Mikołaja (5.11.2026). Słowa, liczby i etykiety
+   zastępujesz ikonami, kształtami, zdjęciami, wykresami i belkami `a-belka`. Generator zatrzyma budowę,
+   gdy znajdzie tekst w przebitce Apple.
+6. Nie dorabiaj ruchu GSAP od zera ani ostrych rogów.
+7. Gdy Mikołaj prosi o zdjęcie/obrazek zamiast animacji, zbuduj tę samą scenę i zapisz klatkę snapshotem.
 
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą

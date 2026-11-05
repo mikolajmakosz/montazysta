@@ -1,0 +1,61 @@
+<!-- STYL APPLE, przykład „plansza”: PEŁNY KADR (B-roll, bez Mikołaja), BEZ TEKSTU (jedyny tekst filmu to
+     napisy Mikołaja, 5.11.2026). Jasne tło z miękką, dryfującą kolorową poświatą (jak intro produktów Apple),
+     wachlarz 3 zdjęć na kartach z jabłkowymi rogami (środkowe na wierzchu) i szklana pastylka z ikonami.
+     W układzie „karta” tego nie używaj (zasłoniłby głowę). Napisy filmu leżą na wierzchu na ~1329 px,
+     więc treść planszy kończy się nad nimi (do ~1200 px). -->
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .plama { position: absolute; border-radius: 50%; filter: blur(120px); opacity: .55; }
+    .p1 { width: 760px; height: 760px; left: -160px; top: 380px; background: #7aa7ff; }
+    .p2 { width: 700px; height: 700px; left: 520px; top: 980px; background: #ffb36b; }
+    .p3 { width: 520px; height: 520px; left: 600px; top: 260px; background: #ff8fb1; opacity: .35; }
+    .wachlarz .a-karta { width: 420px; height: 560px; top: 330px; left: 330px; border-radius: 60px; }
+    .szk { left: 330px; top: 1000px; width: 420px; height: 120px; display: flex; align-items: center; justify-content: space-evenly; }
+    .szk svg { width: 50px; height: 50px; }
+  </style>
+  <div id="root" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div class="a-tlo"></div>
+    <div class="plama p1"></div><div class="plama p2"></div><div class="plama p3"></div>
+    <div class="a-scena">
+      <div class="wachlarz"></div>
+      <div class="a-szklo a-pastylka szk">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="#ff3b30"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3.5z" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+  </div>
+  <script>{{apple}}</script>
+  <script>
+    (() => {
+      // ===== USTAWIENIA (bez tekstu) =====
+      const KONIEC = {{t:KONIEC}};
+      const zdjecia = [            // [plik od MONTAZ_HF, ognisko twarzy [x, y]]; środkowe (2.) na wierzchu
+        ["assets/materialy/zdjecie1.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie2.jpg", [0.5, 0.35]],
+        ["assets/materialy/zdjecie3.jpg", [0.5, 0.35]],
+      ];
+      // ======================
+      const root = document.querySelector('[data-composition-id="{{id}}"]');
+      const $ = (s) => root.querySelector(s);
+      const ulozenie = [{ x: -250, r: -9, z: 1 }, { x: 0, r: 0, z: 3 }, { x: 250, r: 9, z: 2 }];
+      const karty = zdjecia.map(([src, og], i) => { const k = Apple.zdjecie(src, { ognisko: og });
+        k.style.zIndex = ulozenie[i].z; $(".wachlarz").appendChild(k); return k; });
+      const tl = gsap.timeline({ paused: true });
+      // poświata żyje przez cały czas: wolny dryf plam
+      tl.fromTo($(".p1"), { x: 0, y: 0 }, { x: 180, y: -120, duration: KONIEC, ease: "sine.inOut" }, 0);
+      tl.fromTo($(".p2"), { x: 0, y: 0 }, { x: -200, y: -160, duration: KONIEC, ease: "sine.inOut" }, 0);
+      tl.fromTo($(".p3"), { x: 0, y: 0, scale: 1 }, { x: -120, y: 140, scale: 1.25, duration: KONIEC, ease: "sine.inOut" }, 0);
+      // karty wchodzą jedna po drugiej, środkowa pierwsza, potem rozkładają się w wachlarz na gładkiej sprężynie
+      [1, 0, 2].forEach((i, n) => Apple.wejscie(tl, karty[i], 0.05 + n * 0.12, { od: "dol", dystans: 120, sprezyna: "gladka" }));
+      const sp = Apple.sprezyna("gladka");
+      karty.forEach((k, i) => tl.to(k, { x: ulozenie[i].x, rotation: ulozenie[i].r, scale: i === 1 ? 1 : 0.9,
+        duration: sp.czas, ease: sp.ease }, 0.55));
+      Apple.wejscie(tl, $(".szk"), 0.9, { od: "skala", skala: 0.85, sprezyna: "zwinna" });
+      Apple.dryf(tl, $(".a-scena"), 0, KONIEC, { do: 1.03, y: -10 });
+      tl.set({}, {}, KONIEC);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

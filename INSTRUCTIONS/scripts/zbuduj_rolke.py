@@ -722,6 +722,28 @@ PRZERWA_SKLEJ = 0.5
 ZAKLADKA = 0.4
 
 
+def tekst_w_grafice(html):
+    """Widoczny tekst w przebitce (styl Apple ma być bez tekstu): napisy w znacznikach poza skryptami i stylami,
+    tekst przypisany w skrypcie (textContent, innerText) i tekst między znacznikami w napisach JS (innerHTML).
+    Encje i same znaki interpunkcji/kropki się nie liczą."""
+    znaki = re.compile(r"[0-9A-Za-zÀ-žĄąĆćĘęŁłŃńÓóŚśŹźŻż]")
+    bez = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    skrypty = re.findall(r"<script[^>]*>(.*?)</script>", bez, flags=re.S)
+    znacznik = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", bez, flags=re.S)
+    znaleziony = [t.strip() for t in re.findall(r">([^<]+)<", znacznik) if znaki.search(re.sub(r"&\w+;|\{\{[^}]*\}\}", "", t))]
+    for sk in skrypty:
+        if sk.strip() == "{{apple}}":
+            continue
+        sk = re.sub(r"//[^\n]*", "", sk)
+        znaleziony += [m for m in re.findall(r"\.(?:textContent|innerText)\s*=\s*([^;\n]+)", sk)]
+        for lit in re.findall(r"`[^`]*`|\"[^\"\n]*\"|'[^'\n]*'", sk):
+            lit = re.sub(r"\$\{[^}]*\}", "", lit)      # wstawki ${…} to kod, nie tekst
+            for t in re.findall(r">([^<>]*)<", lit):
+                if znaki.search(t):
+                    znaleziony.append(t.strip())
+    return znaleziony
+
+
 def przebitki(lista, os_czasu, proj, styl, segmenty=()):
     """Pełnoekranowe animacje (B-roll) nad wszystkim. Plik HTML przebitki pisze się
     w czasie NAGRANIA: {{t:30.29}} zamienia się na czas względem startu przebitki,
@@ -761,6 +783,11 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
         html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
         # styl Apple (presety/apple): <script>{{apple}}</script> = biblioteka ruchu i wyglądu Apple
         if "{{apple}}" in html:
+            tekst = tekst_w_grafice(html)
+            if tekst:
+                sys.exit(f"✗ przebitka {i} ({p['html']}): w stylu Apple grafika jest BEZ TEKSTU (jedyny tekst filmu "
+                         f"to napisy Mikołaja, 5.11.2026), a znalazłem: {', '.join(repr(t) for t in tekst[:6])}. "
+                         "Zamień słowa i liczby na ikony, kształty, belki a-belka albo usuń je.")
             with open(APPLE_JS, encoding="utf-8") as f:
                 html = html.replace("{{apple}}", f.read())
         with open(os.path.join(proj, f"compositions/{cid}.html"), "w", encoding="utf-8") as f:

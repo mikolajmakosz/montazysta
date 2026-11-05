@@ -1192,9 +1192,11 @@ def generuj(folder, tryb, uwagi):
             nakaz_szablonow += (f"\n\nSTYL APPLE: najpierw przeczytaj w całości {apple['zasady']} i przykłady w "
                 f"{apple['przyklady']} (Read każdego). Każdą grafikę tych fragmentów buduj z biblioteki "
                 f"{apple['biblioteka']}: w przebitce <script>{{{{apple}}}}</script> przed jej skryptem, ruch tylko "
-                "funkcjami Apple.* (sprężyny, wejście z rozmycia, kamera, morf, licznik, karuzela, dryf), rogi "
+                "funkcjami Apple.* (sprężyny, wejście z rozmycia, kamera, morf, słupki, wykres, karuzela, dryf), rogi "
                 "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
-                "zmień treść na to, co Mikołaj opisał albo przypiął. W raporcie wypisz, z którego przykładu "
+                "zmień treść na to, co Mikołaj opisał albo przypiął. BEZ TEKSTU: jedyny tekst filmu to napisy Mikołaja, "
+                "w grafice żadnych słów, liczb ani etykiet (ikony, kształty, zdjęcia, wykresy, belki a-belka); "
+                "generator zatrzyma budowę, gdy znajdzie tekst. W raporcie wypisz, z którego przykładu "
                 "wyszła każda grafika.")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
