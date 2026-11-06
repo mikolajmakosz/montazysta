@@ -803,7 +803,12 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
             if tekst:
                 sys.exit(f"✗ przebitka {i} ({p['html']}): w stylu Apple grafika jest BEZ TEKSTU (jedyny tekst filmu "
                          f"to napisy Mikołaja, 5.11.2026), a znalazłem: {', '.join(repr(t) for t in tekst[:6])}. "
-                         "Zamień słowa i liczby na ikony, kształty, belki a-belka albo usuń je.")
+                         "Zamień słowa i liczby na ikony, kształty, belki a-belka albo usuń je. Napis, o który Mikołaj "
+                         "WPROST prosi w opisie (np. nazwa modelu nad wideo), wstaw przez Apple.napis(\"…\", x, y).")
+            # 6.11: wyjątek — napisy, o które Mikołaj prosi wprost (Apple.napis), widać w logu do sprawdzenia
+            prosby = re.findall(r"Apple\.napis\(\s*([\"'`])(.*?)\1", html)
+            if prosby:
+                print(f"  przebitka {i}: napisy z prośby Mikołaja: {', '.join(repr(t) for _, t in prosby)}")
             with open(APPLE_JS, encoding="utf-8") as f:
                 html = html.replace("{{apple}}", f.read())
         with open(os.path.join(proj, f"compositions/{cid}.html"), "w", encoding="utf-8") as f:

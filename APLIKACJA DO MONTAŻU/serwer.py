@@ -690,8 +690,12 @@ def pobierz_link(z, url, katalog, rdzen):
     plik = None
     if shutil.which("yt-dlp"):
         try:
+            # ciasteczka z przeglądarki Mikołaja tylko, gdy sam je włączył (ustawienia.json: "ciasteczka_ytdlp":
+            # "chrome"); Reddit, Instagram i X bez zalogowania odmawiają pobrania (6.11)
+            ciastka = ustawienia().get("ciasteczka_ytdlp")
             proces(z, ["yt-dlp", "--no-playlist", "--max-filesize", "300M",
-                       "-f", "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b",
+                       *(["--cookies-from-browser", ciastka] if ciastka else []),
+                       "-f", "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b",
                        "-o", os.path.join(katalog, rdzen + ".%(ext)s"), url])
             pliki = [f for f in os.listdir(katalog) if f.startswith(rdzen + ".") and not f.endswith(".part")]
             plik = os.path.join(katalog, pliki[0]) if pliki else None
@@ -703,7 +707,66 @@ def pobierz_link(z, url, katalog, rdzen):
         klatki = os.path.join(katalog, rdzen + "_klatki.jpg")
         arkusz_klatek(z, plik, klatki)
         return plik, klatki
+    if serwis_wideo(url):
+        raise RuntimeError("serwis nie dał pobrać wideo (często wymaga zalogowania)")
     return pobierz_og_image(z, url, katalog, rdzen), None
+
+
+SERWISY_WIDEO = ("reddit.com", "redd.it", "youtube.com", "youtu.be", "tiktok.com", "instagram.com", "x.com",
+                 "twitter.com", "vimeo.com", "facebook.com", "fb.watch", "streamable.com", "twitch.tv")
+
+
+def serwis_wideo(url):
+    host = urllib.parse.urlparse(url).netloc.lower()
+    return any(host == d or host.endswith("." + d) for d in SERWISY_WIDEO)
+
+
+def linki_z_opisu(z, folder, p, uwagi=""):
+    """6.11 (HAIKU/OPUS/FABLE): Mikołaj dał w opisie link do filmu z Reddita, Claude w tle nie umiał go pobrać
+    (403) i po 20 minutach oddał montaż z pustymi kartami zamiast gry. Linki z opisu, notatki i uwag pobieram
+    PRZED Claude'em do MATERIAŁY/z_linku (z arkuszem klatek). Gdy wideo z serwisu się nie pobierze, a Mikołaj
+    nie wrzucił pliku sam, montaż w ogóle nie startuje i mówi, co zrobić. Zwraca tekst do polecenia."""
+    tekst = " ".join([p.get("opis_montazu") or "", p.get("notatka") or "", uwagi or ""])
+    adresy = list(dict.fromkeys(re.findall(r"https?://[^\s<>\"')\]]+", tekst)))
+    if not adresy:
+        return ""
+    katalog = os.path.join(folder, "MATERIAŁY", "z_linku")
+    pamiec_sc = os.path.join(folder, ".montaz", "linki.json")
+    pamiec = czytaj_json(pamiec_sc, {})
+    linie, braki = [], []
+    for url in adresy:
+        stare = pamiec.get(url) or {}
+        if stare.get("plik") and os.path.exists(stare["plik"]):
+            wynik = stare
+        else:
+            z.pisz(f"— pobieram link z opisu: {url}")
+            try:
+                plik, klatki = pobierz_link(z, url, katalog, "link_" + hashlib.md5(url.encode()).hexdigest()[:8])
+                wynik = {"plik": plik, "klatki": klatki}
+            except Exception as e:
+                wynik = {"blad": str(e)[:300]}
+            pamiec[url] = wynik
+            zapisz_json(pamiec_sc, pamiec)
+        if wynik.get("plik"):
+            dl = ffprobe_dlugosc(wynik["plik"]) if rodzaj_pliku(wynik["plik"]) == "wideo" else None
+            linie.append(f"- {url} → {wynik['plik']}" + (f" (wideo {dl:.1f} s, klatki: {wynik['klatki']})" if dl else ""))
+        elif serwis_wideo(url):
+            braki.append(url)
+    if braki:
+        # plik wrzucony ręcznie do folderu projektu (nie klip z mową) = zastępstwo za link
+        klipy = {os.path.realpath(os.path.join(folder, k["plik"])) for k in p["klipy"]}
+        reczne = [os.path.join(k, n) for k, d, pl in os.walk(folder) for n in pl
+                  if rodzaj_pliku(n) == "wideo" and os.path.realpath(os.path.join(k, n)) not in klipy
+                  and not any(x in k for x in (".montaz", "MONTAZ_HF", "z_linku"))]
+        if not reczne:
+            raise RuntimeError(
+                "Nie mogę pobrać wideo z linku w opisie: " + ", ".join(braki) + ". Serwis nie wpuszcza programu bez "
+                "zalogowania. Pobierz ten film sam (np. w przeglądarce) i wrzuć plik do folderu projektu, potem kliknij "
+                "Montuj jeszcze raz. Bez tego Claude wstawiłby puste karty zamiast filmu.")
+        linie += [f"- {u} → nie dało się pobrać; Mikołaj wrzucił sam: {', '.join(reczne)}" for u in braki]
+    return ("\n\nWIDEO I STRONY Z LINKÓW W OPISIE (pobrane przez aplikację, obowiązkowo użyj, gdy opis o nie prosi; "
+            "wideo tnij ffmpegiem na kawałki we właściwych momentach, obejrzyj arkusz klatek, żeby wiedzieć, co jest "
+            "kiedy):\n" + "\n".join(linie))
 
 
 # ---- materiały z folderu ---------------------------------------------------
@@ -1094,6 +1157,11 @@ def render_podgladu(z, folder):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
     glosnosc_do_planu(folder, plan)
+    # polskie znaki w napisach z transkrypcji (6.11): także przy podglądzie bez Claude'a
+    n = subprocess.run([sys.executable, os.path.join(APP, "kontrola_napisow.py"), folder, "--napraw"],
+                       capture_output=True, text=True)
+    if n.stdout.strip():
+        z.pisz("— Kontrola napisów: " + n.stdout.strip().splitlines()[0])
     dopelnij_konce(z, folder)
     wytnij_pauzy(z, folder)
     przebitki = os.path.join(hf, "przebitki")
@@ -1198,11 +1266,23 @@ def generuj(folder, tryb, uwagi):
                 "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
                 "zmień treść na to, co Mikołaj opisał albo przypiął. BEZ TEKSTU: jedyny tekst filmu to napisy Mikołaja, "
                 "w grafice żadnych słów, liczb ani etykiet (ikony, kształty, zdjęcia, wykresy, belki a-belka); "
-                "generator zatrzyma budowę, gdy znajdzie tekst. PRAWDZIWE ikony i logo (strona producenta, Wikimedia, "
-                "simpleicons) przez Apple.aplikacja, nigdy rysowane zamienniki; osoba z nazwiska = jej prawdziwe zdjęcie "
+                "generator zatrzyma budowę, gdy znajdzie tekst. WYJĄTEK WAŻNIEJSZY NIŻ TA ZASADA: napis, o który Mikołaj "
+                "wprost prosi w opisie/notatce/uwagach (np. „nad wideo napis Sonnet 4.5”, „nazwy wjeżdżają jedna po drugiej”), "
+                "MA być — wstaw go przez Apple.napis(\"…\", x, y) (6.11: Claude pominął o to prośby przez zasadę „bez "
+                "tekstu” i Mikołaj był zły). PRAWDZIWE ikony i logo: najpierw python3 "
+                f"\"{os.path.join(APP, 'pobierz_logo.py')}\" \"<nazwa>\" <folder projektu>/MATERIAŁY/logo (simpleicons, "
+                "Wikimedia) albo strona producenta, potem Apple.aplikacja; NIGDY rysowany zamiennik (6.11: narysowana "
+                "„iskra” zamiast logo Claude'a); osoba z nazwiska = jej prawdziwe zdjęcie "
                 "z sieci, nie zaślepka. Dźwięki: każde ważne wejście dostaje cichy efekt z "
                 f"{os.path.join(os.path.dirname(apple['zasady']), 'dzwieki')} w plan.dzwieki (STYL_APPLE.md §8). "
                 "W raporcie wypisz, z którego przykładu wyszła każda grafika i skąd jest każda ikona.")
+    # 6.11 (HAIKU/OPUS/FABLE): napisy bez polskich znaków (Claude pisał pliki przez powłokę), pominięte prośby z opisu
+    nakaz_szablonow += ("\n\nZAWSZE: (1) każda konkretna prośba z opisu montażu, notatek i uwag Mikołaja jest ważniejsza "
+        "niż ogólne zasady stylu; jeśli jakiejś naprawdę nie da się zrobić, napisz to NA POCZĄTKU raportu. (2) plan.json "
+        "i przebitki zapisuj narzędziami Write/Edit, nie przez powłokę (python -c, echo, heredoc): w powłoce giną polskie "
+        "znaki. (3) Napisy = dokładnie słowa Mikołaja z transkrypcji (.montaz/mapy), z polskimi znakami i czasami z "
+        "transkrypcji; poprawiasz tylko pisownię nazw (Opust 48 → Opus 4.8). Aplikacja sprawdza to po montażu "
+        "(kontrola_napisow.py). (4) Z powtórzonych kwestii zostaje OSTATNIE podejście.")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
                    "opis_montazu": (p.get("opis_montazu") or "").strip()}
@@ -1246,6 +1326,8 @@ def generuj(folder, tryb, uwagi):
 
     def praca(z):
         sesja = {"id": None, "blad": None}
+        # linki z opisu/uwag pobrane przed Claude'em; brak wideo = stop z instrukcją dla Mikołaja (6.11)
+        polecenie[2] += linki_z_opisu(z, folder, p, uwagi)
         wyczysc_historie_ciec(folder)
         przygotuj_hyperframes(z, folder)
         skopiuj_materialy(z, materialy_projektu(folder))   # te same ścieżki `kopia` co w zleceniu
@@ -1318,6 +1400,27 @@ def generuj(folder, tryb, uwagi):
             z.podsumowanie = (podsumowanie or "") + "\n\n⚠ Kontrola zdjęć nadal ma błędy:\n" + wynik_k
         else:
             z.podsumowanie = podsumowanie
+
+        # napisy kontra transkrypcja (6.11, HAIKU/OPUS/FABLE: cały plan bez polskich znaków, napisy „w złych
+        # momentach”): polskie znaki poprawia skrypt sam, reszta wraca do Claude'a (ta sama rozmowa), max 2 razy
+        for runda in (1, 2, 3):
+            n = subprocess.run([sys.executable, os.path.join(APP, "kontrola_napisow.py"), folder, "--napraw"],
+                               capture_output=True, text=True)
+            wynik_n = (n.stdout.strip() or n.stderr.strip()[-800:])
+            z.pisz("— Kontrola napisów: " + wynik_n.splitlines()[0] if wynik_n else "— Kontrola napisów: brak wyniku")
+            for l in wynik_n.splitlines()[1:]:
+                z.pisz("  " + l)
+            if n.returncode == 0 or runda == 3 or not sesja["id"]:
+                break
+            claude_w_tle(z, "Automatyczna kontrola napisów (porównanie planu z transkrypcją nagrania) znalazła błędy:\n"
+                            f"{wynik_n}\n\nNapisy mają pokazywać DOKŁADNIE słowa, które Mikołaj mówi w tym miejscu, po polsku, "
+                            "z polskimi znakami, z czasami z transkrypcji (mapy w .montaz/mapy). Popraw plan.json narzędziem "
+                            "Edit (nie przez powłokę), potem sam uruchom: python3 "
+                            f"\"{os.path.join(APP, 'kontrola_napisow.py')}\" \"{folder}\" --napraw i powtarzaj, aż wypisze OK. "
+                            "Na koniec 1–2 zdania, co poprawiłeś.",
+                         cwd=folder, katalogi=(INSTR, APP), wznow=sesja["id"])
+        if n.returncode:
+            z.podsumowanie = (z.podsumowanie or "") + "\n\n⚠ Kontrola napisów nadal ma błędy:\n" + wynik_n
 
         # tura Claude'a zapisana przed renderem: 3.11 render podglądu padł po skończonej pracy Claude'a
         # i aplikacja dalej pokazywała jego zmiany jako niezastosowane

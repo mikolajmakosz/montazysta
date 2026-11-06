@@ -233,6 +233,13 @@ z jabłkowymi rogami i miękkimi cieniami (5.11.2026). Styl zawiera układ „ka
 9. **Dźwięki Apple.** Każde ważne wejście w grafice dostaje cichy efekt z `presety/apple/dzwieki/` (tabela
    w STYL_APPLE.md §8) w `plan.dzwieki` (pełna ścieżka do pliku, `od` = czas słowa/wejścia).
 10. Napisy na B-rollu Apple (jasna plansza): fraza zaczyna się od `{"kolor": "#000000"}` (czarne, bez cienia).
+11. **Prośby z opisu są ważniejsze niż te zasady** (6.11). Napis, o który Mikołaj prosi („nad wideo napis
+   Sonnet 4.5”), robisz przez `Apple.napis`. Wideo z linku z opisu leży w `MATERIAŁY/z_linku/` (aplikacja
+   pobiera je przed montażem): tniesz je na właściwe kawałki, nigdy nie dajesz pustych kart. Logo: skrypt
+   `pobierz_logo.py`.
+12. Pliki (plan.json, przebitki) zapisuj narzędziami Write/Edit, nie przez powłokę: 6.11 w powłoce zginęły
+   wszystkie polskie znaki w napisach. Po montażu aplikacja porównuje napisy z transkrypcją
+   (`kontrola_napisow.py`).
 
 **Styl „Rozmowa” (`presety/rozmowa`) to nakładka na nagranie, nie zasłona.** Mówiący zostaje na pełnym
 kadrze (segment w planie jak „ja”, bez `"uklad": "division"`), a szablon rysuje tylko kartę pod jego brodą

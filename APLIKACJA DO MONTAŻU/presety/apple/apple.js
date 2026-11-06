@@ -23,11 +23,13 @@
      Apple.zdjecie(src, opcje)                → <div class="a-karta a-zdjecie"> z kadrem na twarz/ognisko
      Apple.aplikacja(src, bok, opcje)         → PRAWDZIWA ikona aplikacji (plik od producenta), z cieniem Apple
      Apple.orbita(tl, els, od, do, opcje)     → elementy krążą po elipsie wokół środka (przód nad, tył pod nim)
+     Apple.napis(tekst, x, y, opcje)          → napis, o który Mikołaj WPROST prosi (np. nazwa modelu nad wideo)
    Klasy CSS: a-scena, a-karta, a-szklo, a-ciemna, a-pastylka, a-ikona, a-belka (szara belka zamiast
    linijki tekstu; .jasna, w a-ciemna jasna), a-tlo (pełne tło Apple, tylko gdy przebitka ma zasłonić kadr).
 
    BEZ TEKSTU (Mikołaj 5.11.2026): jedyny tekst w filmie to jego napisy. W grafice żadnych słów, liczb,
-   etykiet ani podpisów — znaczenie niosą kształty, ikony (SVG), zdjęcia, wykresy i belki-szkielety. */
+   etykiet ani podpisów — znaczenie niosą kształty, ikony (SVG), zdjęcia, wykresy i belki-szkielety.
+   WYJĄTEK (6.11): napis, o który Mikołaj wprost prosi w opisie/notatce/feedbacku → tylko Apple.napis(). */
 (function () {
   if (window.Apple) return;
 
@@ -57,6 +59,8 @@
     box-shadow: var(--a-cien); display: flex; align-items: center; justify-content: center; }
   .a-app.na-karcie img { width: 62%; height: 62%; }
   .a-orbita { position: absolute; left: 0; top: 0; }
+  .a-napis { position: absolute; font-family: var(--a-font); font-weight: 600; font-size: 64px; line-height: 1.05;
+    letter-spacing: -0.015em; color: var(--a-tekst); white-space: nowrap; }
   .a-belka { display: block; height: 18px; border-radius: 999px; background: #e6e6eb; flex: none; }
   .a-belka.jasna { background: #f0f0f3; }
   .a-ciemna .a-belka { background: rgba(255,255,255,.28); }
@@ -277,6 +281,18 @@
     return opak;
   }
 
+  // NAPIS, O KTÓRY MIKOŁAJ WPROST PROSI w opisie/notatce/feedbacku (6.11: „nad tym wideo był napis Sonet 4.5”).
+  // Jedyny wyjątek od zasady „bez tekstu”; generator wypisuje każdy taki napis w logu. Środek w x, y = góra.
+  function napis(tekst, x, y, o = {}) {
+    const d = document.createElement("div");
+    d.className = "a-napis";
+    d.dataset.napisMikolaja = "";
+    d.textContent = tekst;
+    if (o.rozmiar) d.style.fontSize = o.rozmiar + "px";
+    gsap.set(d, { left: x, top: y, xPercent: -50 });
+    return d;
+  }
+
   window.Apple = { sprezyna, bezier, KRZYWE, wejscie, wyjscie, kolejno, linia, rosnij, kamera, glebia,
-    morf, wcisniecie, dryf, karuzela, zdjecie, aplikacja, orbita };
+    morf, wcisniecie, dryf, karuzela, zdjecie, aplikacja, orbita, napis };
 })();

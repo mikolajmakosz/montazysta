@@ -36,8 +36,10 @@ Generator sprawdza każdą przebitkę Apple i **zatrzymuje budowę**, gdy znajdz
 
 Wyjątki:
 - napis na zdjęciu lub zrzucie ekranu, który Mikołaj sam przypiął: to jego obraz, nie dokładamy nic;
-- rzecz, o którą Mikołaj wyraźnie prosi w notatce (wtedy w raporcie napisz, że to wyjątek z jego
-  notatki).
+- **napis, o który Mikołaj wprost prosi** w opisie, notatce albo feedbacku (6.11: „nad tym wideo był napis
+  Sonet 4.5”, „żeby wjeżdżały te nazwy jedna po drugiej”). Taki napis MA być, prośba jest ważniejsza niż
+  ta zasada. Wstaw go `Apple.napis("Sonnet 4.5", x, y)` (Helvetica Neue 600, 64 px, ciemny; generator
+  wypisuje go w logu) i napisz w raporcie, z której prośby jest.
 
 ## 1. Klimat w jednym zdaniu
 
@@ -141,7 +143,13 @@ Zakazane:
     Commons (`Special:FilePath/<plik>.svg`), potem simpleicons.org (logo jednokolorowe → `{na_karcie: true}`);
   - nigdy kafel z ogólną ikonką (aparat, play, wykres) udający produkt;
   - przykład: Artcraft → getartcraft.com/images/apps/<photocraft|filmcraft|lightcraft|…>/icon.webp;
-  - pliki zapisz też do `MATERIAŁY/` projektu z plikiem ZRODLA.txt.
+  - pliki zapisz też do `MATERIAŁY/` projektu z plikiem ZRODLA.txt;
+  - narzędzie: `python3 "APLIKACJA DO MONTAŻU/pobierz_logo.py" "Claude" <projekt>/MATERIAŁY/logo` (simpleicons +
+    Wikimedia, z ZRODLA.txt). 6.11: Claude narysował „iskrę” zamiast logo Claude'a — nie wolno.
+- **Wideo z linku** z opisu (Reddit, YouTube, X…) aplikacja pobiera przed montażem do `MATERIAŁY/z_linku/`
+  (z arkuszem klatek). Tnij je ffmpegiem na kawałki we właściwych momentach i wstaw w kartę z jabłkowymi
+  rogami (`<video id="{{id}}-gra1" class="clip" src=… data-start="{{t:…}}" data-duration=… data-track-index=… muted>`
+  w `a-karta`; bez `id` wideo stoi zamrożone). Pusta karta-zaślepka zamiast wideo jest zakazana.
 - **Osoba z nazwiska → jej prawdziwe zdjęcie** z sieci (profil GitHub/X przez `unavatar.io/x/<nick>`,
   artykuły, strona firmy). Sylwetka-zaślepka jest zakazana; gdy naprawdę nic nie ma, napisz to w raporcie.
 - Zdjęcia osób: zasady z instrukcji §4 (prawdziwa osoba, kolorowe, bez znaków wodnych, twarz cała).

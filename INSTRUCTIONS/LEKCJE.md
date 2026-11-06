@@ -942,3 +942,28 @@ Pierwszy montaż w stylu Apple przez aplikację. Uwagi Mikołaja i co się zmien
   - tekst i wklejone zrzuty (Cmd+V);
   - wysyła do tej samej rozmowy Claude'a;
   - historia poprzednich uwag.
+
+## 88. Film o modelach Claude'a: prośby z opisu ważniejsze niż zasady stylu (6.11.2026)
+
+Mikołaj po montażu „HAIKU, OPUS FABLE” przez aplikację: „znowu nie dałeś prawdziwych ikon, extra napisów
+tam, gdzie prosiłem, filmów z gry (dałem ci przecież link)… napisy pojawiają się w złych momentach i mają złą
+transkrypcję moich faktycznych słów”.
+
+Przyczyny i zmiany:
+- **Wideo z linku.** Reddit odmawia pobrania bez zalogowania (yt-dlp: „Account authentication is required”),
+  a Claude w tle po 20 minutach oddał puste karty.
+  - Teraz aplikacja pobiera linki z opisu PRZED Claude'em (`linki_z_opisu` → `MATERIAŁY/z_linku`).
+  - Gdy wideo z serwisu się nie pobierze, montaż nie startuje i mówi Mikołajowi, co zrobić.
+  - Mikołaj zgodził się, żeby yt-dlp brał jego logowanie z Chrome (`dane/ustawienia.json`:
+    `"ciasteczka_ytdlp": "chrome"`).
+- **Napisy w grafice, o które prosił** („nad wideo napis Sonnet 4.5”). Zasada „bez tekstu” z §86 je
+  zablokowała. Teraz prośba z opisu wygrywa: `Apple.napis(…)`, a generator wypisuje takie napisy w logu.
+- **Logo.** Claude narysował „iskrę” zamiast logo Claude'a. Teraz jest `pobierz_logo.py` (simpleicons +
+  Wikimedia), a rysowane zamienniki są zakazane.
+- **Napisy bez polskich znaków.** Claude pisał plan przez powłokę i zgubił ogonki („sie”, „gre”,
+  „przelomowy”).
+  - `kontrola_napisow.py` po każdym montażu i przed renderem porównuje każde słowo z transkrypcją
+    (czas ± 0,3 s).
+  - Ogonki poprawia sama; słowa w złym miejscu i niedające się dopasować wracają do Claude'a.
+  - Pliki tylko przez Write/Edit.
+- **Podejścia.** Przy Haiku Claude wziął pierwsze podejście (z „Brawissimo”). Zasada mówi: ostatnie.
