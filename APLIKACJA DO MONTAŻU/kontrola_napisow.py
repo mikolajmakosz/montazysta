@@ -106,6 +106,20 @@ def main():
             poprawki.append(f"„{tekst}” → „{nowy}” @ {t:.2f} s")
             el[0] = nowy
             pl_w_planie += 1
+    # 5. Napisy PEŁNE (6.11 wieczór, Mikołaj: „captions mają być pełne, a ty mi uciąłeś, jak mówię modele”):
+    #    każde słowo, które słychać w filmie (w segmentach planu), musi mieć napis — także nazwy modeli,
+    #    marek i liczby. Prośba „usuń napisy podpisujące X” dotyczy tekstu w GRAFICE, nigdy jego napisów.
+    czasy = [el[1] for fr in plan["frazy"] for el in fr if isinstance(el, list) and len(el) >= 2]
+    for s in segmenty:
+        zr = os.path.basename(s.get("zrodlo", domyslne) or "").lower()
+        prz = s.get("przesuniecie", 0)
+        for st, tx in slowa.get(zr, []):
+            t = st + prz
+            if not (s["od"] - 0.03 <= t <= s["do"] - 0.08) or tx.rstrip().endswith("..."):
+                continue
+            if not any(abs(c - t) < 0.15 for c in czasy):
+                bledy.append(f"brak napisu dla słowa „{tx}” @ {t:.2f} s — napisy mają być pełne (każde słowo, "
+                             f"które słychać, także nazwy modeli/marek i liczby)")
     if pl_w_mowie >= 5 and pl_w_planie == 0:
         bledy.insert(0, "cały plan napisów jest bez polskich znaków, a w nagraniu są — napisz frazy po polsku "
                         "(narzędziem Write/Edit, nie przez powłokę)")

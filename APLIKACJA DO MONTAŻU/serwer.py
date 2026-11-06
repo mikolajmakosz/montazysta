@@ -1282,7 +1282,18 @@ def generuj(folder, tryb, uwagi):
         "i przebitki zapisuj narzędziami Write/Edit, nie przez powłokę (python -c, echo, heredoc): w powłoce giną polskie "
         "znaki. (3) Napisy = dokładnie słowa Mikołaja z transkrypcji (.montaz/mapy), z polskimi znakami i czasami z "
         "transkrypcji; poprawiasz tylko pisownię nazw (Opust 48 → Opus 4.8). Aplikacja sprawdza to po montażu "
-        "(kontrola_napisow.py). (4) Z powtórzonych kwestii zostaje OSTATNIE podejście.")
+        "(kontrola_napisow.py). (4) Z powtórzonych kwestii zostaje OSTATNIE podejście. (5) Napisy są PEŁNE: każde "
+        "słowo, które słychać, ma napis, także nazwy modeli, marek i liczby. Uwaga typu „usuń napisy podpisujące "
+        "model/markę” dotyczy tekstu w GRAFICE (Apple.napis, etykiety), NIGDY napisów jego mowy (6.11: Claude "
+        "wyciął z napisów „Opus 4”, „Sonnet 4.5”… i Mikołaj: „captions mają być pełne”). (6) Logo i nazwa, o które "
+        "prosi (np. przedstawienie modeli), to prawdziwe logo + podpis (Apple.napis), nie kolorowe kafle z gwiazdką.")
+    if tryb == "poprawki":
+        # 6.11: Claude w czacie poprawił film ręcznie, a wznowiona sesja aplikacji tego nie wiedziała i przy
+        # następnym feedbacku wróciła do swoich starych przebitek (kafle z „iskrą”, pierwsze podejście Haiku).
+        nakaz_szablonow += ("\n\nPLIKI MOGŁY ZMIENIĆ SIĘ OD TWOJEJ POPRZEDNIEJ TURY (poprawki ręczne poza tą sesją). "
+            "Zanim cokolwiek zmienisz, Read aktualnego MONTAZ_HF/plan.json i KAŻDEJ przebitki z planu. Zmieniaj tylko "
+            "to, czego dotyczy feedback; resztę zostaw dokładnie tak, jak jest teraz w plikach (nie wracaj do swoich "
+            "wcześniejszych wersji).")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
                    "opis_montazu": (p.get("opis_montazu") or "").strip()}

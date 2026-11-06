@@ -967,3 +967,15 @@ Przyczyny i zmiany:
   - Ogonki poprawia sama; słowa w złym miejscu i niedające się dopasować wracają do Claude'a.
   - Pliki tylko przez Write/Edit.
 - **Podejścia.** Przy Haiku Claude wziął pierwsze podejście (z „Brawissimo”). Zasada mówi: ostatnie.
+
+## 89. Pełne napisy i podpisane loga modeli (6.11.2026, wieczór)
+- Mikołaj w aplikacji: „usuń napisy podpisujące model”. Chodziło o tekst NAD wideo z gry (nazwa jest już
+  w nagraniu gry). Claude w aplikacji wyciął też nazwy modeli z napisów jego mowy. Mikołaj: „captions mają
+  być pełne… chodziło mi tylko o te teksty na górze”.
+  - `kontrola_napisow.py` sprawdza teraz, czy każde słowo, które słychać w segmentach, ma napis.
+- Przy tej samej turze w intro wróciły kolorowe kafle z gwiazdką zamiast podpisanych modeli. Mikołaj: „żeby
+  było widać te modele podpisane, tak jakbyś tworzył ich faktyczne loga”. Teraz: karta = prawdziwe logo
+  Claude + „Claude” + nazwa modelu (`Apple.napis`).
+- Przyczyna cofnięć: aplikacja wznawia starą sesję Claude'a, która nie wiedziała o ręcznych poprawkach z czatu
+  i wróciła do swoich przebitek (i do pierwszego podejścia Haiku). W poprawkach polecenie każe teraz najpierw
+  przeczytać aktualny plan i przebitki i zmieniać tylko to, czego dotyczy feedback.
