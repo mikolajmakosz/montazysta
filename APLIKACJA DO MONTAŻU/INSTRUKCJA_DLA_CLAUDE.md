@@ -318,6 +318,26 @@ Gdy preset i notatka segmentu się różnią, notatka mówi, **co** pokazać, a 
 
 ## 4. Grafiki i materiały
 
+**Prawdziwe media z sieci, nie atrapy (twarda zasada od 8.11.2026).** Gdy opis prosi o
+screen, artykuł, tytuł, wykres, wyniki, sprawozdanie (Financial Statement), zdjęcie albo film
+„z internetu”, w grafice jest PRAWDZIWY plik z sieci. W filmie BAŃKA AI zamiast nich były
+schematy Apple („karta artykułu” z samym logo, narysowane słupki wyborów, animowana
+serwerownia, makieta cennika ChatGPT), a Mikołaj: „nie użyłeś prawdziwych zdjęć z artykułów,
+tylko animacji”.
+
+- Zrzut strony / artykułu / wykresu: WebSearch → adres → `python3 zrzut_artykulu.py "<adres>"
+  --cel MONTAZ_HF/assets/zrzuty/<nazwa>.png --zaznacz "<zdanie w języku strony>"`. Skrypt
+  otwiera stronę w Chrome, zamyka okna cookies i zwraca prostokąty zdania (piksele zrzutu):
+  żółty zakreślacz / podkreślenie rysuj dokładnie na nich. Read zrzutu: widać artykuł? Gdy
+  paywall albo blokada, weź inny artykuł o tym samym.
+- Zdjęcia z artykułów: `zbierz_zdjecia.py`. Nagrania: Wikimedia Commons (API; webm →
+  ffmpeg do mp4). YouTube blokuje pobieranie: nie obchodź tego. Gdy nagrania wydarzenia nie
+  ma, prawdziwe zdjęcie prasowe tego wydarzenia z artykułu (powolny ruch kamery).
+- W stylu Apple prawdziwy plik wchodzi w `a-karta` (jabłkowe rogi, cień); animacja i
+  zaznaczenia idą NA niego. Logo marki nad zrzutem może zostać.
+- Każdy plik wpisz do `MONTAZ_HF/zrodla.json` (`prosba`, `plik`, `zrodlo` = adres strony,
+  `przebitka`). Aplikacja sprawdza to po montażu (`kontrola_zrodel.py`) i odsyła do poprawki.
+
 **Materiały Mikołaja to `segment.media` i `materialy_folderu`.** Mikołaj zwykle nie
 przypina plików do fragmentów, tylko wrzuca je do folderu i opisuje w notatce, co z nimi
 zrobić („klip z golem z folderu”, „te trzy zdjęcia”). Dlatego na początku pracy:

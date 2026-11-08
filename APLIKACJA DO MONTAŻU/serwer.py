@@ -62,7 +62,7 @@ DOMYSLNE = {"model": "opus", "ostatnie": []}
 # Claude w tle czyta globalny CLAUDE.md Mikołaja (powiadomienia na telefon) i 3.11 po scenariuszu wysłał push:
 # jego ostatnia wiadomość zastąpiła wynik z blokami. Powiadomienia wysyła aplikacja, nie Claude w tle.
 ZAKAZANE = ["--disallowedTools", "PushNotification"]
-UPRAWNIENIA = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "Skill", "TodoWrite",
+UPRAWNIENIA = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch", "Skill", "TodoWrite",
                "Bash(python3:*)", "Bash(ffmpeg:*)", "Bash(ffprobe:*)", "Bash(curl:*)",
                "Bash(npx hyperframes:*)", "Bash(npx --yes hyperframes:*)",
                "Bash(npx hyperframes@0.8.193:*)", "Bash(npx --yes hyperframes@0.8.193:*)",
@@ -1305,7 +1305,22 @@ def generuj(folder, tryb, uwagi):
         "słowo, które słychać, ma napis, także nazwy modeli, marek i liczby. Uwaga typu „usuń napisy podpisujące "
         "model/markę” dotyczy tekstu w GRAFICE (Apple.napis, etykiety), NIGDY napisów jego mowy (6.11: Claude "
         "wyciął z napisów „Opus 4”, „Sonnet 4.5”… i Mikołaj: „captions mają być pełne”). (6) Logo i nazwa, o które "
-        "prosi (np. przedstawienie modeli), to prawdziwe logo + podpis (Apple.napis), nie kolorowe kafle z gwiazdką.")
+        "prosi (np. przedstawienie modeli), to prawdziwe logo + podpis (Apple.napis), nie kolorowe kafle z gwiazdką. "
+        "(7) PRAWDZIWE MEDIA Z SIECI (8.11, BAŃKA AI: zamiast artykułów, screena NASDAQ, wyników wyborów i Financial "
+        "Statements były schematy Apple, a Mikołaj: „nie użyłeś prawdziwych zdjęć z artykułów, tylko animacji”): gdy "
+        "opis prosi o screen, artykuł, tytuł, wykres, wyniki, sprawozdanie, zdjęcie albo film z internetu, w grafice "
+        "MA być prawdziwy plik z sieci. Zrzut strony: WebSearch → adres artykułu → python3 "
+        f"\"{os.path.join(APP, 'zrzut_artykulu.py')}\" \"<adres>\" --cel MONTAZ_HF/assets/zrzuty/<nazwa>.png "
+        "--zaznacz \"<zdanie do podkreślenia, w języku strony>\" (zwraca prostokąty zdania w pikselach zrzutu: na nich "
+        "rysuj żółty zakreślacz/podkreślenie; Read zrzutu, czy widać artykuł, a nie paywall albo okno cookies — wtedy "
+        "inny artykuł). Zdjęcia z artykułów: zbierz_zdjecia.py. Nagrania: Wikimedia Commons (API, plik webm → ffmpeg "
+        "do mp4 i przytnij); YouTube blokuje pobieranie — nie obchodź tego. Gdy nagrania wydarzenia nie ma, daj "
+        "PRAWDZIWE zdjęcie prasowe tego wydarzenia z artykułu (powolny ruch kamery), nie rysunek. Do grafiki "
+        "Apple prawdziwy plik wchodzi w a-karta (jabłkowe rogi, cień), animacje i zaznaczenia nakładasz NA niego. "
+        "Schemat, makieta, „karta artykułu” z samym logo albo narysowana serwerownia zamiast prawdziwego pliku = "
+        "błąd. Każdy taki plik wpisz do MONTAZ_HF/zrodla.json: [{\"prosba\": zdanie z opisu, \"plik\": ścieżka "
+        "względem MONTAZ_HF, \"zrodlo\": adres strony, \"przebitka\": \"przebitki/….html\"}]; aplikacja sprawdza to "
+        "po montażu (kontrola_zrodel.py).")
     if tryb == "poprawki":
         # 6.11: Claude w czacie poprawił film ręcznie, a wznowiona sesja aplikacji tego nie wiedziała i przy
         # następnym feedbacku wróciła do swoich starych przebitek (kafle z „iskrą”, pierwsze podejście Haiku).
@@ -1433,6 +1448,33 @@ def generuj(folder, tryb, uwagi):
             z.podsumowanie = (podsumowanie or "") + "\n\n⚠ Kontrola zdjęć nadal ma błędy:\n" + wynik_k
         else:
             z.podsumowanie = podsumowanie
+
+        # prawdziwe media z sieci (8.11, BAŃKA AI: schematy zamiast artykułów, screenów i nagrań, o które prosił)
+        for runda in (1, 2, 3):
+            kz = subprocess.run([sys.executable, os.path.join(APP, "kontrola_zrodel.py"), folder],
+                               capture_output=True, text=True)
+            wynik_r = (kz.stdout.strip() or kz.stderr.strip()[-800:])
+            z.pisz("— Kontrola prawdziwych mediów: " + (wynik_r.splitlines()[0] if wynik_r else "brak wyniku"))
+            for l in wynik_r.splitlines()[1:]:
+                z.pisz("  " + l)
+            if kz.returncode == 0 or runda == 3 or not sesja["id"]:
+                break
+            if not os.path.exists(os.path.join(folder, "MONTAZ_HF", "plan.json")):
+                break
+            claude_w_tle(z, "Automatyczna kontrola prawdziwych mediów znalazła błędy:\n"
+                            f"{wynik_r}\n\nMikołaj prosił o PRAWDZIWE screeny, artykuły, zdjęcia i nagrania z internetu, "
+                            "a schemat albo makieta w stylu Apple się nie liczy (8.11: „nie użyłeś prawdziwych zdjęć z "
+                            "artykułów, tylko animacji”). Dla każdej prośby z listy: znajdź stronę (WebSearch), zrób zrzut "
+                            f"python3 \"{os.path.join(APP, 'zrzut_artykulu.py')}\" \"<adres>\" --cel MONTAZ_HF/assets/zrzuty/"
+                            "<nazwa>.png --zaznacz \"<zdanie>\" albo weź zdjęcie (zbierz_zdjecia.py) / nagranie (Wikimedia "
+                            "Commons), Read wyniku, czy to naprawdę ten artykuł, i wstaw plik do przebitki zamiast atrapy "
+                            "(zaznaczenia na prostokątach ze zrzutu). Wpisz każdy do MONTAZ_HF/zrodla.json, przebuduj, sam "
+                            f"uruchom python3 \"{os.path.join(APP, 'kontrola_zrodel.py')}\" \"{folder}\" i powtarzaj do OK. "
+                            "Zaktualizuj raport (źródła z adresami). Na koniec 1–2 zdania, co wstawiłeś.",
+                         cwd=folder, katalogi=(INSTR, APP, *[f for f in foldery_materialow(folder, p) if f != folder]),
+                         wznow=sesja["id"])
+        if kz.returncode:
+            z.podsumowanie = (z.podsumowanie or "") + "\n\n⚠ Kontrola prawdziwych mediów nadal ma błędy:\n" + wynik_r
 
         # napisy kontra transkrypcja (6.11, HAIKU/OPUS/FABLE: cały plan bez polskich znaków, napisy „w złych
         # momentach”): polskie znaki poprawia skrypt sam, reszta wraca do Claude'a (ta sama rozmowa), max 2 razy
