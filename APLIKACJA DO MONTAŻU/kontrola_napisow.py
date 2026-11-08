@@ -110,6 +110,13 @@ def main():
     #    każde słowo, które słychać w filmie (w segmentach planu), musi mieć napis — także nazwy modeli,
     #    marek i liczby. Prośba „usuń napisy podpisujące X” dotyczy tekstu w GRAFICE, nigdy jego napisów.
     czasy = [el[1] for fr in plan["frazy"] for el in fr if isinstance(el, list) and len(el) >= 2]
+    # 8.11 (KORZYSTANIE Z AI): Mikołaj może WPROST poprosić, żeby czegoś nie było w napisach („procenty tylko
+    # na kafelku u góry, nie w captions”, „zwrot z inwestycji jako hasło, nie captions”). Takie miejsca plan
+    # wpisuje w "bez_napisow": [[od, do, "cytat jego prośby"], …] (czas filmu, jak frazy) i tu są pomijane.
+    wyjatki = [w for w in plan.get("bez_napisow", []) if isinstance(w, list) and len(w) >= 3 and str(w[2]).strip()]
+    for w in plan.get("bez_napisow", []):
+        if not (isinstance(w, list) and len(w) >= 3 and str(w[2]).strip()):
+            bledy.append(f"bez_napisow {w}: każdy wpis to [od, do, \"cytat prośby Mikołaja\"] — bez cytatu się nie liczy")
     for s in segmenty:
         zr = os.path.basename(s.get("zrodlo", domyslne) or "").lower()
         prz = s.get("przesuniecie", 0)
@@ -117,9 +124,13 @@ def main():
             t = st + prz
             if not (s["od"] - 0.03 <= t <= s["do"] - 0.08) or tx.rstrip().endswith("..."):
                 continue
+            if any(w[0] - 0.05 <= t <= w[1] + 0.05 for w in wyjatki):
+                continue
             if not any(abs(c - t) < 0.15 for c in czasy):
                 bledy.append(f"brak napisu dla słowa „{tx}” @ {t:.2f} s — napisy mają być pełne (każde słowo, "
-                             f"które słychać, także nazwy modeli/marek i liczby)")
+                             f"które słychać, także nazwy modeli/marek i liczby). Jeśli Mikołaj WPROST prosił, żeby "
+                             f"tego nie było w napisach, dodaj do plan.json \"bez_napisow\": [[od, do, \"cytat jego "
+                             f"prośby\"]] (czas filmu)")
     if pl_w_mowie >= 5 and pl_w_planie == 0:
         bledy.insert(0, "cały plan napisów jest bez polskich znaków, a w nagraniu są — napisz frazy po polsku "
                         "(narzędziem Write/Edit, nie przez powłokę)")
