@@ -27,7 +27,10 @@ import sys
 import cv2
 import numpy as np
 
-POMIN = ("assets/style/", "assets/gora/", "assets/test/")
+# assets/zrzuty/ (8.11, BAŃKA AI): zrzuty artykułów i tabel z zrzut_artykulu.py to nie zdjęcia. Dwie tabele wyników
+# (Google, Amazon) i jasny artykuł mają podobne punkty SIFT, a ten sam zrzut ma prawo wrócić (Mikołaj: „przekreślenie
+# na tych dwóch Financial Statements”). Claude przez godzinę przerabiał zrzuty pod fałszywy alarm zasady 1.
+POMIN = ("assets/style/", "assets/gora/", "assets/test/", "assets/zrzuty/")
 MINIMUM = {"instax": 6, "tablica": 2, "migawki": 7}   # migawki 5.11 (Ronaldo): 4 zdjęcia + posąg na 13 s w kółko   # tablica: szablon bierze 2–5 zdjęć, resztę kartek wypełnia sam   # różnych zdjęć w jednej przebitce
 
 
