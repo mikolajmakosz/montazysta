@@ -81,8 +81,11 @@ tablicy” napisy są jak na każdym B-rollu** (na środku); bez tekstu jest tyl
 
 Generator obsługuje Division per segment: `"uklad": "division"` w segmencie planu (domyślne
 wartości panelu są w `zbuduj_rolke.py → DIVISION`, plan może je nadpisać w `styl.division`).
-**Styl domyślny to Paper PNG.** Division i B-roll bez wybranego stylu mają w zleceniu
-`preset` „Paper PNG” z szablonem (`presety/paper-png/szablon.html`): wycięty z tła zawodnik
+**Styl domyślny to Apple (od 8.11.2026).** Mikołaj 5.11: „od tej pory wszystko w stylu Apple”. Cały
+film bez wybranego stylu robisz w stylu Apple (`presety/apple`, STYL_APPLE.md): gdy mówi, segment
+ma `"uklad": "karta"`; grafiki z `apple.js`. Styl wybrany przy fragmencie wygrywa tylko w nim.
+Paper PNG tylko wtedy, gdy fragment ma go wybranego: `preset` „Paper PNG” z szablonem
+(`presety/paper-png/szablon.html`): wycięty z tła zawodnik
 w papierowej obwódce, wjeżdża od dołu, **bez czerwonego lassa i markera**. Wycinki przytnij do
 samej postaci: `python3 "<APLIKACJA>/presety/paper-png/przytnij.py" we.png wy.png`. Szablon
 sam wyśrodkuje postać i wypełni nią wolne miejsce.

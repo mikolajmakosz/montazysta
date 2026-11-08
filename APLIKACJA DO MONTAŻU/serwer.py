@@ -964,7 +964,7 @@ def dodaj_link(folder, url, preset=None):
 
 # ---- Claude ---------------------------------------------------------------
 
-DOMYSLNY_STYL = "paper-png"   # presety/paper-png: w menu stylu to pozycja „Paper PNG (domyślny)”
+DOMYSLNY_STYL = "apple"   # 8.11: Mikołaj 5.11 „od tej pory wszystko w stylu Apple” (było paper-png); w menu „Apple (domyślny)”
 
 
 def lista_presetow():
@@ -1019,7 +1019,7 @@ def zlecenie(folder, tryb, uwagi):
 
     segmenty = []
     for s in sorted(p["segmenty"], key=lambda s: (kolejnosc.index(s["klip"]) if s["klip"] in kolejnosc else 99, s["od"])):
-        # Division i B-roll bez wybranego stylu dostają Paper PNG (wycinka na papierze, bez lassa)
+        # Division i B-roll bez wybranego stylu dostają styl domyślny (od 8.11 Apple, wcześniej Paper PNG)
         pr = presety.get(s.get("preset") or (DOMYSLNY_STYL if s["typ"] in ("division", "broll") else ""))
         segmenty.append({
             "id": s["id"], "klip": s["klip"], "od": s["od"], "do": s["do"], "typ": s["typ"],
@@ -1257,25 +1257,38 @@ def generuj(folder, tryb, uwagi):
               "i głowy (instrukcja §3 „Karta z głową”). Grafika ma WYPEŁNIAĆ ten pas: ikony i kafle 240–320 px, "
               "zdjęcia i zrzuty 400–960 px szerokości (Mikołaj 5.11: „ikony za małe, za dużo bieli nad głową”). "
               "Po podglądzie obejrzyj klatkę z każdego takiego fragmentu.")
-        apple = next((s["preset"] for s in uklady if s["preset"].get("zasady")), None)
+    apple = next((s["preset"] for s in uklady if s["preset"].get("zasady")), None)
+    # 8.11 (BAŃKA AI): Mikołaj 5.11 „od tej pory wszystko w stylu Apple”, a montaż bez zaznaczonych fragmentów
+    # („sam podziel”) nie dostawał ani słowa o Apple i szedł po staremu. Apple = styl bazowy CAŁEGO filmu;
+    # styl wybrany przy fragmencie wygrywa tylko w tym fragmencie.
+    if not apple:
+        apple = next((pr for pr in lista_presetow() if pr["slug"] == DOMYSLNY_STYL and pr.get("zasady")), None)
         if apple:
-            nakaz_szablonow += (f"\n\nSTYL APPLE: najpierw przeczytaj w całości {apple['zasady']} i przykłady w "
-                f"{apple['przyklady']} (Read każdego). Każdą grafikę tych fragmentów buduj z biblioteki "
-                f"{apple['biblioteka']}: w przebitce <script>{{{{apple}}}}</script> przed jej skryptem, ruch tylko "
-                "funkcjami Apple.* (sprężyny, wejście z rozmycia, kamera, morf, słupki, wykres, karuzela, dryf), rogi "
-                "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
-                "zmień treść na to, co Mikołaj opisał albo przypiął. BEZ TEKSTU: jedyny tekst filmu to napisy Mikołaja, "
-                "w grafice żadnych słów, liczb ani etykiet (ikony, kształty, zdjęcia, wykresy, belki a-belka); "
-                "generator zatrzyma budowę, gdy znajdzie tekst. WYJĄTEK WAŻNIEJSZY NIŻ TA ZASADA: napis, o który Mikołaj "
-                "wprost prosi w opisie/notatce/uwagach (np. „nad wideo napis Sonnet 4.5”, „nazwy wjeżdżają jedna po drugiej”), "
-                "MA być — wstaw go przez Apple.napis(\"…\", x, y) (6.11: Claude pominął o to prośby przez zasadę „bez "
-                "tekstu” i Mikołaj był zły). PRAWDZIWE ikony i logo: najpierw python3 "
-                f"\"{os.path.join(APP, 'pobierz_logo.py')}\" \"<nazwa>\" <folder projektu>/MATERIAŁY/logo (simpleicons, "
-                "Wikimedia) albo strona producenta, potem Apple.aplikacja; NIGDY rysowany zamiennik (6.11: narysowana "
-                "„iskra” zamiast logo Claude'a); osoba z nazwiska = jej prawdziwe zdjęcie "
-                "z sieci, nie zaślepka. Dźwięki: każde ważne wejście dostaje cichy efekt z "
-                f"{os.path.join(os.path.dirname(apple['zasady']), 'dzwieki')} w plan.dzwieki (STYL_APPLE.md §8). "
-                "W raporcie wypisz, z którego przykładu wyszła każda grafika i skąd jest każda ikona.")
+            nakaz_szablonow += ("\n\nSTYL CAŁEGO FILMU: APPLE (obowiązkowe, Mikołaj 5.11: „od tej pory wszystko w stylu "
+                "Apple”). Fragmenty bez innego wybranego stylu robisz w stylu Apple: gdy Mikołaj mówi do kamery, "
+                "KAŻDY taki segment planu ma \"uklad\": \"karta\" (karta z głową; generator robi kartę, wycięcie głowy i "
+                "pozycję napisów, frazy bez srodek_y_px), a grafika to przebitka \"z\": 2 z przezroczystym tłem w pasie "
+                "y 40–560, który ma WYPEŁNIAĆ (ikony i loga 240–320 px, zdjęcia i zrzuty 400–960 px). B-roll: pełny "
+                "kadr bez karty, grafika Apple na całym ekranie (tło a-tlo), napisy czarne (fraza {\"kolor\": "
+                "\"#000000\"}). Nie używaj Paper PNG, wycinek ani lassa, chyba że fragment ma ten styl wybrany.")
+    if apple:
+        nakaz_szablonow += (f"\n\nSTYL APPLE: najpierw przeczytaj w całości {apple['zasady']} i przykłady w "
+            f"{apple['przyklady']} (Read każdego). Każdą grafikę tych fragmentów buduj z biblioteki "
+            f"{apple['biblioteka']}: w przebitce <script>{{{{apple}}}}</script> przed jej skryptem, ruch tylko "
+            "funkcjami Apple.* (sprężyny, wejście z rozmycia, kamera, morf, słupki, wykres, karuzela, dryf), rogi "
+            "a-karta/a-szklo. Zacznij od najbliższego przykładu (tabela „Z opisu Mikołaja na komponenty”) i "
+            "zmień treść na to, co Mikołaj opisał albo przypiął. BEZ TEKSTU: jedyny tekst filmu to napisy Mikołaja, "
+            "w grafice żadnych słów, liczb ani etykiet (ikony, kształty, zdjęcia, wykresy, belki a-belka); "
+            "generator zatrzyma budowę, gdy znajdzie tekst. WYJĄTEK WAŻNIEJSZY NIŻ TA ZASADA: napis, o który Mikołaj "
+            "wprost prosi w opisie/notatce/uwagach (np. „nad wideo napis Sonnet 4.5”, „nazwy wjeżdżają jedna po drugiej”), "
+            "MA być — wstaw go przez Apple.napis(\"…\", x, y) (6.11: Claude pominął o to prośby przez zasadę „bez "
+            "tekstu” i Mikołaj był zły). PRAWDZIWE ikony i logo: najpierw python3 "
+            f"\"{os.path.join(APP, 'pobierz_logo.py')}\" \"<nazwa>\" <folder projektu>/MATERIAŁY/logo (simpleicons, "
+            "Wikimedia) albo strona producenta, potem Apple.aplikacja; NIGDY rysowany zamiennik (6.11: narysowana "
+            "„iskra” zamiast logo Claude'a); osoba z nazwiska = jej prawdziwe zdjęcie "
+            "z sieci, nie zaślepka. Dźwięki: każde ważne wejście dostaje cichy efekt z "
+            f"{os.path.join(os.path.dirname(apple['zasady']), 'dzwieki')} w plan.dzwieki (STYL_APPLE.md §8). "
+            "W raporcie wypisz, z którego przykładu wyszła każda grafika i skąd jest każda ikona.")
     # 6.11 (HAIKU/OPUS/FABLE): napisy bez polskich znaków (Claude pisał pliki przez powłokę), pominięte prośby z opisu
     nakaz_szablonow += ("\n\nZAWSZE: (1) każda konkretna prośba z opisu montażu, notatek i uwag Mikołaja jest ważniejsza "
         "niż ogólne zasady stylu; jeśli jakiejś naprawdę nie da się zrobić, napisz to NA POCZĄTKU raportu. (2) plan.json "

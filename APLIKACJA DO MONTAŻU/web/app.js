@@ -329,10 +329,10 @@ $("#do-startu").addEventListener("click", proba(ekranStartowy));
 
 // ---------------------------------------------------------------- domyślne
 
-// pusta wartość = domyślny styl Paper PNG (serwer: DOMYSLNY_STYL), więc nie ma go drugi raz na liście
-function opcjePresetow(select, wartosc, pusta = "Paper PNG (domyślny)") {
+// pusta wartość = domyślny styl Apple (serwer: DOMYSLNY_STYL, od 8.11; wcześniej Paper PNG), więc nie ma go drugi raz na liście
+function opcjePresetow(select, wartosc, pusta = "Apple (domyślny)") {
   select.replaceChildren(el("option", { value: "" }, pusta),
-    ...st.stan.presety.filter((p) => p.slug !== "paper-png")
+    ...st.stan.presety.filter((p) => p.slug !== "apple")
       .map((p) => el("option", { value: p.slug, selected: p.slug === wartosc }, p.nazwa)));
 }
 function renderDomyslne() {
