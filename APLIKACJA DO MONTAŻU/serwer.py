@@ -1208,6 +1208,12 @@ def generuj(folder, tryb, uwagi):
     p = wczytaj(folder)
     if not p["klipy"] or any(k.get("stan") != "gotowe" for k in p["klipy"]):
         raise RuntimeError("Poczekaj, aż wszystkie klipy będą przygotowane (transkrypcja)")
+    # 8.11 (BAŃKA AI): 8 nagrań bez głosu (sam szum, −61 dB), a Claude i tak ruszył, nic nie zbudował,
+    # a kontrola zdjęć wołała go w kółko. Bez mowy w żadnym klipie montaż nie startuje.
+    if not any(slowa_klipu(folder, k) for k in p["klipy"]):
+        raise RuntimeError("W nagraniach nie słychać głosu (transkrypcja jest pusta, w ścieżce dźwięku jest sam szum). "
+                           "Sprawdź, czy mikrofon był podłączony do aparatu. Jeśli mikrofon nagrywał sam, wrzuć jego "
+                           "pliki dźwiękowe do folderu projektu, a potem zacznij montaż jeszcze raz.")
     if tryb == "poprawki" and not p.get("claude_sesja"):
         tryb = "podglad"
     sciezka_zl = os.path.join(folder, ".montaz", "zlecenie.json")
@@ -1411,6 +1417,9 @@ def generuj(folder, tryb, uwagi):
             for l in wynik_k.splitlines()[1:]:
                 z.pisz("  " + l)
             if k.returncode == 0 or runda == 3 or not sesja["id"]:
+                break
+            if not os.path.exists(os.path.join(folder, "MONTAZ_HF", "plan.json")):
+                z.pisz("  (brak planu montażu: nie ma czego poprawiać, kontrola pominięta)")
                 break
             claude_w_tle(z, "Automatyczna kontrola zdjęć w przebitkach znalazła błędy (twarde zasady Mikołaja, "
                             f"INSTRUKCJA §„Zdjęcia w przebitkach”):\n{wynik_k}\n\nPopraw WSZYSTKIE: znajdź nowe, prawdziwe "
