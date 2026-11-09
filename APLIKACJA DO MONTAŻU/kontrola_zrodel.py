@@ -70,6 +70,18 @@ def main():
     plan_txt = open(plan_sc, encoding="utf-8").read() if os.path.exists(plan_sc) else ""
     for w in wpisy if isinstance(wpisy, list) else []:
         plik, zr, prz = w.get("plik", ""), w.get("zrodlo", ""), w.get("przebitka", "")
+        # 9.11 (BAŃKA AI): Mikołaj chce przy Financial Statements SAME LICZBY („nie chcę zdjęć z financial
+        # statements, tylko same liczby”). Wtedy wpis bez pliku: "liczby": ["…"], "zrodlo": strona z liczbami.
+        if not plik and w.get("liczby"):
+            nazwa = f"liczby {w['liczby']}"
+            if not re.match(r"https?://", zr or ""):
+                bledy.append(f"{nazwa}: brak adresu strony, z której są liczby (zrodlo)")
+            prz_sc = os.path.join(hf, prz) if prz else ""
+            if not prz or not os.path.exists(prz_sc):
+                bledy.append(f"{nazwa}: przebitka „{prz}” nie istnieje")
+            elif os.path.basename(prz) not in plan_txt:
+                bledy.append(f"{nazwa}: przebitki {prz} nie ma w plan.json")
+            continue
         nazwa = f"„{plik}”"
         pelna = os.path.join(hf, plik)
         if not plik or not os.path.exists(pelna):
@@ -95,7 +107,9 @@ def main():
     if isinstance(wpisy, list) and len(wpisy) < len(prosby):
         bledy.append(f"opis prosi o prawdziwe media {len(prosby)}×, a zrodla.json ma {len(wpisy)} wpisów; każda "
                      "prośba z listy niżej potrzebuje prawdziwego pliku z sieci (zrzut_artykulu.py, "
-                     "zbierz_zdjecia.py, wideo z Wikimedia Commons) — schemat/makieta w stylu Apple się NIE liczy")
+                     "zbierz_zdjecia.py, wideo z Wikimedia Commons) — schemat/makieta w stylu Apple się NIE liczy; gdy Mikołaj "
+                     "chce same liczby z prawdziwego źródła (bez zrzutu), wpis bez \"plik\": \"liczby\": [...], "
+                     "\"zrodlo\": strona z liczbami, \"przebitka\"")
     print("OK" if not bledy else f"BŁĘDY: {len(bledy)}")
     for b in bledy:
         print("  ✗ " + b)
