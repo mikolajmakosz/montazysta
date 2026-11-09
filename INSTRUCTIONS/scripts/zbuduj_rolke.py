@@ -355,8 +355,11 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         cel = os.path.join(katalog, f"seg_{i + 1}.mp4")
         hdr = hdr_cache[s["_zrodlo"]]
         wzm = wzm_zrodla[i]
+        # 9.11 (KRAKÓW): dwa klipy dialogu o różnej jasności („na jednym jestem przyciemniony”). Segment może
+        # mieć własne "korekta_obrazu" (filtr ffmpeg, np. curves), dokładane po korekcie stylu.
+        korekta = ",".join(k for k in (styl.get("korekta_obrazu"), s.get("korekta_obrazu")) if k)
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
-                            wzm, sz, wy, styl.get("korekta_obrazu"), styl["kadr"]["fps"], hdr])
+                            wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr])
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
         uzyte.add(z_bufora)
         # cel bywa twardym linkiem do pliku w buforze, więc usuwamy go, zamiast nadpisywać w miejscu
@@ -383,7 +386,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
             sdr_apple(s["_zrodlo"], wejscie, max(s["_od"] - zapas, 0), dl + zapas, styl["kadr"]["fps"])
             ss = min(zapas, s["_od"])
         ffmpeg("-ss", ss, "-i", wejscie, "-t", dl,
-               "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{styl['korekta_obrazu']}" if styl.get("korekta_obrazu") else ""),
+               "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{korekta}" if korekta else ""),
                "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
                "-g", 30, "-keyint_min", 30,
                "-af", f"volume={wzm}dB,alimiter=limit=0.841:level=0,"

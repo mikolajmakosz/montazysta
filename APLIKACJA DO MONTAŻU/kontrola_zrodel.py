@@ -11,6 +11,8 @@ dokładnie wszystko opisałem w instrukcjach”.
 Claude zapisuje MONTAZ_HF/zrodla.json:
   [{"prosba": "<zdanie z opisu Mikołaja>", "plik": "assets/zrzuty/google_50mld.png",
     "zrodlo": "https://… (strona, z której jest plik)", "przebitka": "przebitki/google.html"}, …]
+  Plik, który Mikołaj sam wrzucił do folderu / biblioteki (ma PIERWSZEŃSTWO przed siecią): "plik":
+    "assets/materialy/…", "zrodlo": "materiały Mikołaja". Same liczby bez zrzutu: "liczby": [...] zamiast "plik".
 Sprawdzam: każda prośba o prawdziwe media z opisu ma wpis; plik istnieje, jest zdjęciem/wideo
 (nie SVG/HTML), ma sensowny rozmiar; źródło to adres http(s); przebitka istnieje, jest w planie
 i naprawdę używa tego pliku.
@@ -84,6 +86,11 @@ def main():
             continue
         nazwa = f"„{plik}”"
         pelna = os.path.join(hf, plik)
+        # 9.11 (KRAKÓW): Mikołaj wrzucił screen Legii i zdjęcie szalików do folderu („wrzucę ci po lewej stronie”),
+        # a ta kontrola zmusiła Claude'a do podmiany ich na pliki z sieci. Jego materiały mają PIERWSZEŃSTWO:
+        # wpis z "zrodlo": "materiały Mikołaja" i plikiem z assets/materialy/ się liczy.
+        jego = str(zr).lower().startswith(("materiały mikołaja", "materialy mikolaja")) and \
+            plik.replace("\\", "/").startswith("assets/materialy/")
         if not plik or not os.path.exists(pelna):
             bledy.append(f"{nazwa}: plik nie istnieje w MONTAZ_HF")
             continue
@@ -92,10 +99,11 @@ def main():
             bledy.append(f"{nazwa}: to nie zdjęcie/zrzut/wideo (SVG, HTML i rysunki to atrapy, nie prawdziwe media)")
         else:
             szer, wys = wymiary(pelna)
-            if max(szer, wys) < 500:
+            if max(szer, wys) < 500 and not jego:
                 bledy.append(f"{nazwa}: za mały ({szer}×{wys}) — weź większy zrzut/zdjęcie")
-        if not re.match(r"https?://", zr or ""):
-            bledy.append(f"{nazwa}: brak adresu strony źródłowej (zrodlo)")
+        if not jego and not re.match(r"https?://", zr or ""):
+            bledy.append(f"{nazwa}: brak adresu strony źródłowej (zrodlo; plik Mikołaja z folderu: "
+                         f"\"zrodlo\": \"materiały Mikołaja\", plik w assets/materialy/)")
         prz_sc = os.path.join(hf, prz) if prz else ""
         if not prz or not os.path.exists(prz_sc):
             bledy.append(f"{nazwa}: przebitka „{prz}” nie istnieje")
