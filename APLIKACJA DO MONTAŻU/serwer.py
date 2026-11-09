@@ -2479,6 +2479,91 @@ def koniec_mowy(plik, t, do_max=0.8, zapas=0.12):
     return round(t + do_max, 3)
 
 
+def glosnosc_pliku(plik, od, do):
+    """Głośność w dB co 10 ms w [od, do] czasu pliku i próg mowy (jak w koniec_mowy). Zwraca (t0, db, prog)."""
+    import numpy as np
+    t0 = max(od - 1.0, 0)
+    r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t0:.3f}", "-t", f"{do - t0 + 1.0:.3f}", "-i", plik,
+                        "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True)
+    x = np.frombuffer(r.stdout, np.int16).astype(np.float64)
+    okno = 160
+    if len(x) < okno * 10:
+        return None
+    db = 20 * np.log10(np.sqrt(np.mean(x[:len(x) // okno * okno].reshape(-1, okno) ** 2, axis=1)) + 1e-9)
+    return t0, db, max(np.percentile(db, 10) + 8, np.percentile(db, 95) - 24)
+
+
+def dopasuj_ciecia_do_dzwieku(plan, seg, po_pliku, pierwsze, ostatnie, katalog):
+    """9.11 (BLOKOWANIE GIER, „ucinasz słowa”): transkrypcja dała „gier” 0,05 s (185,61–185,66), a słowo
+    brzmiało do 185,81, więc cięcie wypadło w środku słowa; „Bo” zaczynało się przed początkiem ujęcia.
+    Rusza TYLKO cięcie, które wypada w głośnym miejscu. Kierunek z dźwięku: jeśli między ostatnim słowem
+    ujęcia a cięciem jest już dołek (≥ 30 ms ciszy), głośne miejsce to NASTĘPNE słowo → cięcie wraca do
+    dołka; jeśli nie ma, to wciąż NASZE słowo → cięcie idzie naprzód do pierwszego dołka (najwyżej 0,35 s).
+    Początek ujęcia tak samo, w lustrze. Nigdy na sąsiednie ujęcie planu. Zwraca liczbę zmian."""
+    zmiany = 0
+    for n, s in enumerate(seg):
+        k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
+        plik = os.path.normpath(os.path.join(katalog, s.get("zrodlo", plan.get("zrodlo", ""))))
+        if not k or not os.path.exists(plik):
+            continue
+        prz = s.get("przesuniecie", 0)
+        for koniec in (True, False):
+            w = ostatnie.get(n) if koniec else pierwsze.get(n)
+            if not w:
+                continue
+            c = (s["do"] if koniec else s["od"]) - prz
+            g = glosnosc_pliku(plik, c - 0.5, c + 0.5)
+            if not g:
+                continue
+            t0, db, prog = g
+            ix = lambda t: int(round((t - t0) / 0.01))
+            cisza = lambda i: 0 <= i and i + 3 <= len(db) and (db[i:i + 3] < prog).all()
+            ic = ix(c)
+            if ic >= len(db) or not (db[max(ic - 1, 0):ic + 2] >= prog).any():
+                continue                                   # cięcie w ciszy: dobrze
+            if koniec:
+                slowo = ix(w["s"] - prz + 0.05)            # dołek między startem ostatniego słowa a cięciem?
+                przed = [i for i in range(max(slowo, ic - 35), ic - 2) if cisza(i)]
+                if przed:
+                    nowy = t0 + (przed[-1] + 2) * 0.01     # koniec tego dołka, tuż przed następnym słowem
+                else:
+                    # naprzód do najcichszego miejsca w 0,25 s (dołek między słowami bywa płytki, nie do progu)
+                    okno = list(range(ic + 1, min(ic + 26, len(db))))
+                    if not okno:
+                        continue
+                    i_min = min(okno, key=lambda i: db[i])
+                    if db[i_min] > db[ic] - 8:
+                        continue
+                    nowy = t0 + i_min * 0.01               # w najcichszym miejscu po naszym słowie
+            else:
+                slowo = ix(w["s"] - prz - 0.03)            # dołek między cięciem a startem pierwszego słowa?
+                za = [i for i in range(ic + 1, min(slowo, ic + 35)) if cisza(i)]
+                if za:
+                    nowy = t0 + (za[0] + 1) * 0.01         # w dołku, przed naszym słowem
+                else:
+                    okno = list(range(max(ic - 12, 0), ic))   # 0,12 s: dalej bywa dołek W poprzednim słowie
+                    if not okno:
+                        continue
+                    i_min = min(okno, key=lambda i: db[i])
+                    if db[i_min] > db[ic] - 8:
+                        continue
+                    nowy = t0 + i_min * 0.01               # w najcichszym miejscu przed naszym słowem
+            cel = round(nowy + prz, 3)
+            if koniec and n + 1 < len(seg):
+                cel = min(cel, seg[n + 1]["od"] - 0.01)
+            if not koniec:
+                cel = max(cel, prz, seg[n - 1]["do"] + 0.01 if n else prz)
+            stare = s["do"] if koniec else s["od"]
+            if abs(cel - stare) > 0.015:
+                pole = "do" if koniec else "od"
+                for pb in plan.get("przebitki", []):
+                    if abs(pb[pole] - stare) < 0.02:
+                        pb[pole] = cel
+                s[pole] = cel
+                zmiany += 1
+    return zmiany
+
+
 def dopelnij_konce(z, folder):
     """Ujęcie kończy się co najmniej KONIEC_ZAPAS po swoim ostatnim słowie (4.11, FOCUS: 63 ze 147 ujęć
     kończyło się mniej niż 0,06 s po słowie, część nawet przed jego końcem). Wydłużamy tylko koniec, nigdy
@@ -2564,6 +2649,9 @@ def dopelnij_konce(z, folder):
                 dodane -= s["do"] - cel
                 s["do"] = round(cel, 3)
                 n_zmian += 1
+        # 9.11 (BLOKOWANIE GIER, „ucinasz słowa”): na koniec każde cięcie do prawdziwej ciszy w dźwięku
+        n_dzwiek = dopasuj_ciecia_do_dzwieku(plan, seg, po_pliku, pierwsze, ostatnie, os.path.dirname(sciezka))
+        n_zmian += n_dzwiek
         # 4.11 (PZPN): animacja kończyła się w starym końcu ujęcia, więc przez 0,15 s migała twarz,
         # a w Division na końcu filmu góra była czarna. Przebitka, która kończy się mniej niż 0,25 s
         # przed końcem swojego ujęcia, trwa do jego końca (krótszy błysk twarzy nigdy nie jest zamierzony).
