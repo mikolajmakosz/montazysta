@@ -490,26 +490,52 @@ KONTYNUUJ = ("Połączenie z API zerwało się w trakcie Twojej pracy (błąd si
              "polecenia. Nie zaczynaj od nowa i nie powtarzaj gotowych kroków.")
 
 
+# 9.11 (BLOKOWANIE GIER): Claude w trybie -p puścił budowę w tle („czekam na zakończenie”) i skończył turę.
+# Koniec tury kończy sesję i zabija zadania w tle, więc nie obejrzał klatek i nie napisał raportu.
+DOKONCZ = ("Twoja poprzednia odpowiedź zakończyła sesję, a polecenia, które zostawiłeś w tle (budowa, czekanie na "
+           "nią), zostały przez to przerwane: w tym trybie nikt nie dostarcza powiadomień z tła. Sprawdź, co już jest "
+           "zrobione w projekcie, i dokończ całe zadanie z poprzedniego polecenia (budowa, klatki, kontrole, raport). "
+           "Długie polecenia uruchamiaj NA PIERWSZYM PLANIE (bez run_in_background, timeout do 600000 ms) i zakończ "
+           "odpowiedź dopiero, gdy cała praca jest zrobiona.")
+
+
 def z_ponowieniem(z, uruchom, sesja):
     """uruchom(wznow) odpala Claude'a (wznow = id sesji albo None) i zwraca tekst błędu albo None.
-    sesja() daje id rozmowy. Przy błędzie sieci czeka i wznawia tę samą rozmowę, najwyżej 3 razy."""
-    wznow = None
-    for przerwa in (*PRZERWY_PONOWIEN, None):
+    sesja() daje id rozmowy. Przy błędzie sieci czeka i wznawia tę samą rozmowę, najwyżej 3 razy.
+    Gdy Claude skończył turę, zostawiając zadania w tle (zginęły razem z sesją), wznawia rozmowę z
+    poleceniem dokończenia, najwyżej 2 razy. Tekst wznowienia: z.tekst_wznowienia."""
+    wznow, proby_sieci, dokonczenia = None, list(PRZERWY_PONOWIEN), 0
+    while True:
+        z.zabite_w_tle = 0
         try:
             blad = uruchom(wznow)
         except RuntimeError as e:
             blad = str(e)
         if not blad:
+            if z.zabite_w_tle and dokonczenia < 2 and sesja() and z.status != "zatrzymane":
+                dokonczenia += 1
+                z.pisz("⚠ Claude skończył turę, a jego praca w tle (budowa) została przerwana. "
+                       "Wznawiam tę samą rozmowę, żeby ją dokończył…")
+                z.tekst_wznowienia, wznow = DOKONCZ, sesja()
+                continue
             return
         siec = BLAD_SIECI.search(blad) or BLAD_SIECI.search(z.podsumowanie or "")
-        if przerwa is None or not siec or not sesja() or z.status == "zatrzymane" or blad == "zatrzymane":
+        if not proby_sieci or not siec or not sesja() or z.status == "zatrzymane" or blad == "zatrzymane":
             raise RuntimeError(blad)
+        przerwa = proby_sieci.pop(0)
         z.pisz(f"⚠ Zerwane połączenie z API. Za {przerwa} s wznawiam tę samą rozmowę Claude'a od miejsca przerwania…")
         for _ in range(przerwa):
             if z.status == "zatrzymane":
                 raise RuntimeError("zatrzymane")
             time.sleep(1)
-        wznow = sesja()
+        z.tekst_wznowienia, wznow = KONTYNUUJ, sesja()
+
+
+def zadanie_w_tle_zabite(z, d):
+    """Linia stream-json o zadaniu w tle zabitym przy końcu sesji (patrz DOKONCZ)."""
+    if d.get("type") == "system" and d.get("subtype") == "task_updated" and \
+            (d.get("patch") or {}).get("status") == "killed":
+        z.zabite_w_tle = getattr(z, "zabite_w_tle", 0) + 1
 
 
 def proces(z, polecenie, cwd=None, env=None, linia_cb=None):
@@ -1320,7 +1346,10 @@ def generuj(folder, tryb, uwagi):
         "Schemat, makieta, „karta artykułu” z samym logo albo narysowana serwerownia zamiast prawdziwego pliku = "
         "błąd. Każdy taki plik wpisz do MONTAZ_HF/zrodla.json: [{\"prosba\": zdanie z opisu, \"plik\": ścieżka "
         "względem MONTAZ_HF, \"zrodlo\": adres strony, \"przebitka\": \"przebitki/….html\"}]; aplikacja sprawdza to "
-        "po montażu (kontrola_zrodel.py).")
+        "po montażu (kontrola_zrodel.py). (8) Pracujesz w trybie bez okna: NIE uruchamiaj poleceń w tle "
+        "(run_in_background) i nie kończ odpowiedzi słowami „czekam na zakończenie” — koniec odpowiedzi kończy sesję i "
+        "zabija wszystko, co zostało w tle (9.11, BLOKOWANIE GIER: budowa przerwana, bez sprawdzenia klatek i raportu). "
+        "Budowę i render uruchamiaj na pierwszym planie z timeout 600000 ms.")
     if tryb == "poprawki":
         # 6.11: Claude w czacie poprawił film ręcznie, a wznowiona sesja aplikacji tego nie wiedziała i przy
         # następnym feedbacku wróciła do swoich starych przebitek (kafle z „iskrą”, pierwsze podejście Haiku).
@@ -1401,6 +1430,7 @@ def generuj(folder, tryb, uwagi):
                 if d.get("session_id") and d["session_id"] != sesja["id"]:   # po wznowieniu: najnowsza rozmowa
                     sesja["id"] = d["session_id"]
                     zmien(folder, lambda pr: pr.update(claude_sesja=d["session_id"]))
+                zadanie_w_tle_zabite(z, d)
                 if d.get("type") == "assistant":
                     for b in d.get("message", {}).get("content", []):
                         if b.get("type") == "text" and b.get("text", "").strip():
@@ -1417,7 +1447,7 @@ def generuj(folder, tryb, uwagi):
             def uruchom(po_bledzie):
                 sesja["blad"] = z.podsumowanie = None
                 reszta = polecenie[3:-2] if "--resume" in polecenie[-2:] else polecenie[3:]
-                cmd = [polecenie[0], "-p", KONTYNUUJ, *reszta, "--resume", po_bledzie] if po_bledzie else polecenie
+                cmd = [polecenie[0], "-p", getattr(z, "tekst_wznowienia", KONTYNUUJ), *reszta, "--resume", po_bledzie] if po_bledzie else polecenie
                 proces(z, cmd, cwd=folder, env=env_subskrypcji(), linia_cb=linia)
                 return sesja["blad"]
             z_ponowieniem(z, uruchom, lambda: sesja["id"])
@@ -1665,6 +1695,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
             return z.pisz(l)
         if d.get("session_id") and d["session_id"] != wynik["sesja"]:
             wynik["sesja"] = d["session_id"]
+        zadanie_w_tle_zabite(z, d)
         if d.get("type") == "assistant":
             for b in d.get("message", {}).get("content", []):
                 if b.get("type") == "text" and b.get("text", "").strip():
@@ -1679,7 +1710,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
                 wynik["blad"] = d.get("result") or "Claude zakończył się błędem"
     def uruchom(po_bledzie):
         wynik["blad"] = z.podsumowanie = None
-        polecenie = [claude, "-p", KONTYNUUJ if po_bledzie else tekst, "--output-format", "stream-json", "--verbose",
+        polecenie = [claude, "-p", getattr(z, "tekst_wznowienia", KONTYNUUJ) if po_bledzie else tekst, "--output-format", "stream-json", "--verbose",
                      *ZAKAZANE, "--model", ustawienia().get("model", "opus"),
                      "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
         if effort:
