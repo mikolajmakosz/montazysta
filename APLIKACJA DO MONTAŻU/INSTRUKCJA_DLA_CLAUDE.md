@@ -105,6 +105,14 @@ doesn't work”, bełkot) wycinasz zawsze. Aplikacja oznacza część takich kli
 wcześniejsze podejście, które zostało. W raporcie wypisz: kwestia → który klip zostaje, które wypadły.
 (4.11, FOCUS: w filmie zostały po 2–4 wersje tych samych zdań.)
 
+**Jedna myśl = jedno podejście (10.11, BLOKOWANIE GIER: „zbyt pocięty, jakbyś wziął go z dwóch różnych
+take'ów… chcę, żeby to był po prostu ten jeden take, który ewentualnie podzielisz na parę części”).**
+Zdania jednej myśli nie sklejasz z kawałków różnych podejść („Ludzie są nieco o tym oburzeni” z 1. take'u
++ „Bo blokuje…” z 4. + „A niekoniecznie…” z dogrywki): zmienia się intonacja i sens się rwie. Bierzesz
+**ostatnie podejście, w którym cała myśl pada w całości**; jeśli ostatnie jest urwane albo kończy się
+pomyłką, bierzesz ostatnie pełne. Jedno podejście możesz podzielić na kilka ujęć (wycięte przerwy,
+przebitki) i to jest w porządku. W raporcie napisz, z którego podejścia jest każda myśl.
+
 **Nowe nagranie tej samej sceny idzie w jej miejsce, nie na koniec.** Klipy dograne później, żeby lepiej
 pokazać to samo (np. ekran, który zmienia się na żywo), zastępują starą wersję tam, gdzie stała w
 historii. Film opowiada po kolei to, co się dzieje, a nie kolejność nagrywania. (4.11, FOCUS: dograne
@@ -399,6 +407,14 @@ karty z gry, a nie zdjęcie piłkarza. Takie karty są na fut.gg, futbin, futwiz
 - W raporcie tabela: każdy fragment z notatką → co zrobiłeś → spełnione TAK/NIE.
 
 ### Zdjęcia w przebitkach — twarde zasady (1.11, film o Nowaku: „to jest jakiś dramat”)
+
+**Mała karta pod brodą (10.11, KRAKÓW: „zdjęcie nachodzi na twarz… niech zajmuje szerokość, ale wysokości
+nie”, „rogi są za mało zaokrąglone, zobacz na przykładach”).** Karta ze zdjęciem w stylu dialogowym ma
+stałą ramkę `width` + `height` w px, `object-fit: cover` i `object-position` na najważniejszy fragment.
+Góra karty jest co najmniej 40 px pod brodą: za wysokie zdjęcie przycinasz na wysokość, szerokość zostaje
+(np. 860×420). Pionowe zdjęcie też idzie w poziomą ramkę. Rogi `border-radius` to co najmniej 4,5 %
+krótszego boku (420 px → 19–23 px), jak w `timeforfootball/EXAMPLES`. `kontrola_przebitek.py` (zasada 10)
+sprawdza oba warunki.
 
 **Migawki i zdjęcia osoby (5.11, Ronaldo: „brakuje zdjęć, jakiś posąg”).** Na zdjęciu osoby jest ta osoba,
 nie jej pomnik, popiersie, mural, figura woskowa ani grafika. Migawki: co najmniej 7 RÓŻNYCH zdjęć (różne

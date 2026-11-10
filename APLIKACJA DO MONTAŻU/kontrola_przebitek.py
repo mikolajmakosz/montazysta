@@ -17,6 +17,8 @@ zdjęcie Nowaka pod animacją obserwowania; Mikołaj: „to jest jakiś dramat�
   6. Każdy fragment B-roll/Division, któremu Mikołaj dał styl, ma przebitkę w TYM stylu. Nie wolno
      „naprawiać” braku zdjęć usuwaniem przebitek albo zmianą stylu (1.11: Claude wyrzucił tablicę,
      Instax i Gazetę, żeby kontrola przeszła). Brak zdjęć → raport i prośba o zdjęcia do Mikołaja.
+  10. Mała karta pod brodą (10.11, KRAKÓW): rogi ≥ 4,5 % krótszego boku (jak w przykładach), góra karty
+     ≥ 40 px pod brodą — za wysokie zdjęcie przycinamy na wysokość (object-fit: cover), szerokość zostaje.
 """
 import json
 import os
@@ -118,6 +120,66 @@ def obce_kawalki(alfa):
     n, _, staty, _ = cv2.connectedComponentsWithStats((alfa > 40).astype(np.uint8), connectivity=8)
     pola = sorted((staty[i, cv2.CC_STAT_AREA] for i in range(1, n)), reverse=True)
     return sum(1 for p in pola[1:] if p >= OBCY_KAWALEK * pola[0]) if pola else 0
+
+
+def px(css, nazwa):
+    m = re.search(rf"(?<![-\w]){nazwa}\s*:\s*([\d.]+)px", css)
+    return float(m.group(1)) if m else None
+
+
+def male_karty(hf, plan, przebitki):
+    """10.11 (KRAKÓW): karta ze zdjęciem pod brodą — Mikołaj: „rogi są za mało zaokrąglone, zobacz na przykładach”
+    (w przykładach ok. 4,5 % krótszego boku, nasze miały 3 %) i „zdjęcie nachodzi na twarz — przytnij je, niech
+    zajmuje szerokość, ale nie wysokość”. Karta = przebitka z #card i jednym <img>. Liczę jej wymiary z CSS
+    (width/height albo max-width/max-height i rozmiar pliku), rogi z border-radius, a brodę z Vision na klatce
+    nagrania pod przebitką. Góra karty ma być ≥ 40 px pod brodą (kadr bywa przybliżony do 1,1×)."""
+    bledy = []
+    bin_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "presety", "migawki", "twarz_zdjecie")
+    import tempfile
+    tmp = tempfile.mkdtemp()
+    for p in przebitki:
+        h = open(os.path.join(hf, "przebitki", p["nazwa"]), encoding="utf-8").read()
+        karta = re.search(r"#card\s*\{([^}]*)\}", h)
+        img = re.search(r"#card img\s*\{([^}]*)\}", h)
+        if not karta or not img or len(p["zdjecia"]) != 1:
+            continue
+        css, ccss = img.group(1), karta.group(1)
+        im = cv2.imread(os.path.join(hf, p["zdjecia"][0]))
+        if im is None:
+            continue
+        nh, nw = im.shape[:2]
+        w, hh = px(css, "width"), px(css, "height")
+        if not (w and hh):
+            s = min((px(css, "max-width") or nw) / nw, (px(css, "max-height") or nh) / nh)
+            w, hh = w or nw * s, hh or nh * s
+        r = px(css, "border-radius") or 0
+        if r < 0.045 * min(w, hh) - 0.5:
+            bledy.append(f"{p['nazwa']}: rogi {r:.0f} px przy karcie {w:.0f}×{hh:.0f} — za mało zaokrąglone. W przykładach "
+                         f"róg to ok. 4,5 % krótszego boku: daj border-radius ≥ {0.045 * min(w, hh):.0f} px")
+        dol = px(ccss, "bottom")
+        if dol is None or p["od"] is None:
+            continue
+        gora = 1920 - dol - hh
+        t = (p["od"] + p["do"]) / 2
+        sg = next((s for s in plan.get("segmenty", []) if s["od"] <= t <= s["do"]), None)
+        if not sg:
+            continue
+        plik = os.path.normpath(os.path.join(hf, sg.get("zrodlo", plan.get("zrodlo", ""))))
+        klatka = os.path.join(tmp, f"{len(bledy)}_{p['nazwa']}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t - sg.get('przesuniecie', 0):.3f}", "-i", plik,
+                        "-frames:v", "1", "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+                        klatka], capture_output=True)
+        try:
+            d = json.loads(subprocess.run([bin_, klatka], capture_output=True, text=True).stdout or "[]")[0]
+            tw = (d.get("twarze") or [])[0]
+        except (IndexError, json.JSONDecodeError, KeyError):
+            continue
+        broda = tw["y"] + tw["h"]
+        if gora < broda + 40:
+            bledy.append(f"{p['nazwa']}: karta zaczyna się {gora:.0f} px od góry, a broda jest na {broda:.0f} px — "
+                         f"zdjęcie wchodzi na twarz. Zostaw szerokość, a obniż wysokość (width + height w px, "
+                         f"object-fit: cover, object-position na najważniejszy fragment) do ≤ {1920 - dol - broda - 40:.0f} px")
+    return bledy
 
 
 def main(folder):
@@ -264,6 +326,8 @@ def main(folder):
                        capture_output=True, text=True)
             if r.returncode:
                 bledy.append(f"{p['nazwa']}: {(r.stdout or r.stderr).strip()[:300]} — wstaw wynik presety/gazeta/twarz.py")
+    # 10. mała karta ze zdjęciem pod brodą (styl dialogowy): rogi jak w przykładach i nic na twarzy
+    bledy += male_karty(hf, plan, przebitki)
     # 4. animacja obserwowania bez przebitki
     ob = plan.get("obserwuj")
     if ob and ob.get("od") is not None:

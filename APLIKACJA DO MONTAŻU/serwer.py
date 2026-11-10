@@ -2452,7 +2452,7 @@ def wytnij_pauzy(z, folder):
     return len(ciecia)
 
 
-def koniec_mowy(plik, t, do_max=0.8, zapas=0.12):
+def koniec_mowy(plik, t, do_max=0.8, zapas=0.12, od_slowa=None):
     """Gdzie naprawdę cichnie mowa po czasie t (czas pliku). 4.11 (FOCUS, „what a fantastic student”):
     transkrypcja przesunęła słowa, „student” brzmiał w 3,6–4,1 s, a wg czasów słów zdanie kończyło się
     na 3,6 s, więc cięcie wypadło w środku słowa. Jeśli w t jest jeszcze mowa, zwraca chwilę, w której
@@ -2473,8 +2473,23 @@ def koniec_mowy(plik, t, do_max=0.8, zapas=0.12):
     # 200 ms, bo ciche „s” razem ze zwarciem przed „t” trwało w „student” 170 ms
     # szukamy od 0,15 s przed końcem słowa: cisza po „again” zaczęła się wcześniej, niż mówi transkrypcja
     i0 = int((t - t0) / 0.01)
-    for i in range(max(i0 - 15, 0), len(db) - 20):
+    start = max(i0 - 15, 0)
+    for i in range(start, len(db) - 20):
         if (db[i:i + 20] < prog).all():
+            if i == start and od_slowa is not None:
+                # 10.11 (KRAKÓW, „po pierwszej kwestii jest jakaś taka duża przerwa”): transkrypcja dała
+                # „zachować” do 37,9 s, a mowa cichła w 37,46 s, więc zostawało pół sekundy ciszy. Gdy cisza
+                # trwa już na początku szukania, cofamy się do prawdziwego końca słowa (nie przed jego start),
+                # potem do wybrzmienia (podłoga szumu + 8 dB) i dajemy zapas, najmniej 0,12 s (końcówek nie ucinać).
+                lo = max(int((od_slowa + 0.1 - t0) / 0.01), 0)
+                j = i
+                while j > lo and db[j - 1] < prog:
+                    j -= 1
+                podloga = np.percentile(db, 10) + 8
+                k = j
+                while k < i0 and db[k] >= podloga:
+                    k += 1
+                return round(min(t + min(0.08, zapas), t0 + k * 0.01 + max(zapas, 0.12)), 3)
             return round(t + min(0.08, zapas), 3) if i <= i0 + 1 else round(t0 + i * 0.01 + zapas, 3)
     return round(t + do_max, 3)
 
@@ -2629,7 +2644,10 @@ def dopelnij_konce(z, folder):
             if os.path.exists(plik):
                 # koniec z dźwięku, liczony od końca ostatniego słowa: zdanie wybrzmiewa do pierwszej ciszy
                 # (też gdy transkrypcja przesunęła słowa), ale nic po niej nie wchodzi
-                cel = max(w["e"] + 0.04, koniec_mowy(plik, w["e"] - prz, zapas=ROZMOWA_PO if rozmowa else 0.12) + prz)
+                km = koniec_mowy(plik, w["e"] - prz, zapas=ROZMOWA_PO if rozmowa else 0.12, od_slowa=w["s"] - prz) + prz
+                # km wcześniej niż koniec słowa z transkrypcji = dźwięk pokazał, że słowo skończyło się wcześniej
+                # (10.11 KRAKÓW); wtedy wierzymy dźwiękowi, nie transkrypcji
+                cel = km if km < w["e"] - 0.05 else max(w["e"] + 0.04, km)
             nast = [x["s"] + prz for x in k["slowa"] if x["s"] + prz > w["e"] + 0.01]
             if nast:
                 cel = min(cel, min(nast) - 0.06)
