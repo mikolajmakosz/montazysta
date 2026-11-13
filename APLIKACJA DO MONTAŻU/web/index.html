@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Montażysta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
   <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
@@ -173,7 +176,18 @@
         <button data-widok="podglad">Podgląd montażu</button>
       </div>
       <div class="odtwarzacz">
-        <video id="wideo" controls playsinline preload="metadata"></video>
+        <div class="ekran" id="ekran">
+          <video id="wideo" controls playsinline preload="metadata"></video>
+          <!-- 13.11: dwuklik w film = komentarz w tym miejscu (warstwa nad obrazem, pasek sterowania pod nią działa dalej) -->
+          <div id="nakladka" class="nakladka" title="Klik: pauza / odtwarzaj · dwuklik: komentarz w tym miejscu"></div>
+          <form id="dymek" class="dymek" hidden>
+            <div class="dymek-glowa"><span class="pigulka akcent" id="dymek-czas">0:00</span><span class="przyp" id="dymek-gdzie"></span></div>
+            <textarea id="dymek-tekst" rows="3" aria-label="Komentarz do tej sceny" placeholder="Co tu nie gra? np. logo za małe, za długa przerwa"></textarea>
+            <div class="wiersz miedzy"><span class="przyp">Enter = dodaj · Esc = anuluj</span>
+              <span class="wiersz"><button type="button" id="dymek-anuluj" class="drugi maly">Anuluj</button><button type="submit" class="glowny maly">Dodaj</button></span></div>
+          </form>
+        </div>
+        <div id="znaczniki" class="znaczniki" aria-label="Komentarze na osi czasu"></div>
         <div id="stan-podgladu" class="stan-podgladu" hidden></div>
         <label class="przelacznik"><input type="checkbox" id="pomijaj"> Pomijaj „Wytnij” przy odtwarzaniu</label>
       </div>
@@ -187,7 +201,14 @@
       </section>
       <section class="opis-montazu feedback" id="feedback" hidden>
         <div class="wiersz miedzy"><h3>Feedback do filmu <span class="przyp">(do obecnego podglądu)</span></h3><span id="feedback-stan" class="przyp"></span></div>
-        <textarea id="p-feedback" rows="6" aria-label="Feedback do obecnego podglądu" autocomplete="off"
+        <div id="komentarze" class="komentarze">
+          <div class="wiersz miedzy"><span class="podtytul">Komentarze na filmie <span id="ile-komentarzy" class="licznik">0</span></span>
+            <button id="komentarze-wyczysc" class="ikona maly" hidden>Wyczyść</button></div>
+          <ul id="lista-komentarzy" class="lista-komentarzy"></ul>
+          <p id="komentarze-pusto" class="przyp maly-opis">Przewiń film do miejsca, które nie gra, i kliknij w obraz dwa razy. Komentarz zapisze się z czasem.
+            Na końcu wyślij wszystkie naraz jednym przyciskiem.</p>
+        </div>
+        <textarea id="p-feedback" rows="4" aria-label="Feedback do obecnego podglądu" autocomplete="off"
           placeholder="Napisz, co Ci się nie podoba, jak mnie w czacie, np.: „Ikony za małe, za dużo bieli nad głową. Napisy czarne, bez cienia. 0:14 zamiast zwykłych ikon prawdziwe logo Artcrafta.”"></textarea>
         <div id="feedback-zrzuty" class="feedback-zrzuty"></div>
         <p class="przyp maly-opis">Możesz wkleić zrzut ekranu (Cmd+V) albo upuścić obrazek na pole. Claude poprawi obecny film

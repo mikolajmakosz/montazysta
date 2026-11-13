@@ -151,7 +151,7 @@ def ffprobe_dlugosc(sciezka):
 # Pola, które zmienia przeglądarka (reszta należy do serwera i zadań w tle,
 # więc zapis z przeglądarki ich nie nadpisze).
 POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy",
-           "do_wyciecia", "opis_miniaturki")
+           "do_wyciecia", "opis_miniaturki", "komentarze")   # komentarze: dwuklik w odtwarzacz (13.11)
 
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {

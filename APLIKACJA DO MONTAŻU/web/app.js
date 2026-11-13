@@ -277,12 +277,13 @@ function renderWszystko() {
   renderInspektor();
   renderGenerowanie();
   renderMiniaturka();
+  renderKomentarze();
 }
 
 // pola projektu, które zmienia przeglądarka (POLA_UI w serwer.py)
 const polaUI = () => {
-  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki } = st.p;
-  return { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki };
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze } = st.p;
+  return { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze };
 };
 
 let zapisTimer;
@@ -1035,6 +1036,7 @@ function przelaczWidok(w) {
   $$(".zakladki [data-widok]").forEach((b) => b.classList.toggle("aktywna", b.dataset.widok === w));
   $("#pomijaj").parentElement.hidden = w !== "zrodlo";
   ustawWideo();
+  renderZnaczniki();
 }
 $$(".zakladki [data-widok]").forEach((b) => b.addEventListener("click", () => {
   if (b.dataset.widok === "podglad" && !st.p.podglad && !st.p.montaz) return komunikat("Podglądu jeszcze nie ma. Kliknij „Generuj podgląd”");
@@ -1314,7 +1316,9 @@ function renderFeedback(zajete, gotowe) {
   if (!jest) return;
   const b = $("#feedback-wyslij");
   b.disabled = zajete || !gotowe;
-  b.textContent = zajete && zadanieTrwa("claude") ? "Claude poprawia film…" : "Wyślij feedback";
+  const ile = (st.p.komentarze || []).length;
+  b.textContent = zajete && zadanieTrwa("claude") ? "Claude poprawia film…"
+    : ile ? `Wyślij feedback (${ile} ${ile === 1 ? "komentarz" : ile < 5 ? "komentarze" : "komentarzy"})` : "Wyślij feedback";
   b.title = zajete ? "Poczekaj, aż skończy się obecna praca" : "";
   const lista = (st.p.generacje || []).map((g) => ({ g, t: tekstFeedbacku(g.uwagi) })).filter((x) => x.t).reverse();
   const klucz = JSON.stringify(lista.map((x) => x.g.czas));
@@ -1354,8 +1358,9 @@ $("#p-feedback").addEventListener("drop", proba(async (e) => {
   await dodajZrzutyFeedbacku([...(e.dataTransfer?.files || [])]);
 }));
 $("#feedback-wyslij").addEventListener("click", proba(async () => {
-  const tekst = $("#p-feedback").value.trim();
-  if (!tekst && !st.feedbackZrzuty.length) throw new Error("Napisz feedback albo wklej zrzut ekranu");
+  const kom = st.p.komentarze || [];
+  const tekst = [tekstKomentarzy(kom), $("#p-feedback").value.trim()].filter(Boolean).join("\n\n");
+  if (!tekst && !st.feedbackZrzuty.length) throw new Error("Dodaj komentarz (dwuklik w film), napisz feedback albo wklej zrzut ekranu");
   const zrzuty = st.feedbackZrzuty.length ? "\n\nZrzuty ekranu od Mikołaja do tego feedbacku (obejrzyj każdy narzędziem Read):\n"
     + st.feedbackZrzuty.map((p) => "- " + p).join("\n") : "";
   const uwagi = "FEEDBACK MIKOŁAJA DO OBECNEGO PODGLĄDU (plansza „Feedback do filmu”). Traktuj go jak jego uwagi w czacie: "
@@ -1366,8 +1371,123 @@ $("#feedback-wyslij").addEventListener("click", proba(async () => {
   $("#p-feedback").value = "";
   st.feedbackZrzuty = [];
   renderZrzutyFeedbacku();
+  if (kom.length) {   // wysłane komentarze zostają w „Poprzedni feedback”, z osi czasu znikają
+    st.p.komentarze = [];
+    renderKomentarze();
+    await api("/api/projekt/zapisz", { folder: st.folder, projekt: polaUI(), wersja: wersjaStrony });
+  }
   komunikat("Feedback wysłany. Claude poprawia film (postęp w zakładce Generowanie)");
 }));
+
+// ---------------------------------------------------------------- komentarze na osi czasu (13.11)
+// Mikołaj: „jestem na timelinie, dwa razy klikam w film i pojawia się małe okienko, gdzie wpisuję uwagi do
+// tej konkretnej sceny… na końcu wysyłam feedback ze wszystkich zsumowanych komentarzy”. Komentarz pamięta
+// czas: w „Podglądzie montażu” to czas gotowego filmu, w „Klipach” plik i czas surowego nagrania.
+const czasD = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60;
+  return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`; };
+function miejsceTeraz() {
+  const v = $("#wideo");
+  if (st.widok === "podglad") {
+    const seg = st.p.montaz?.segmenty[st.zywy];
+    const t = st.odtw === "zywy" && seg ? seg.wy + v.currentTime - seg.ks : v.currentTime;
+    return { widok: "podglad", t: Math.round(t * 10) / 10 };
+  }
+  const k = st.p.klipy.find((x) => x.id === st.klip);
+  return { widok: "zrodlo", klip: k?.id, plik: k ? nazwaPliku(k.plik || k.nazwa || "") : "", t: Math.round(v.currentTime * 10) / 10 };
+}
+const etykietaMiejsca = (m) => m.widok === "podglad" ? czasD(m.t) : `${m.plik || "klip"} · ${czasD(m.t)}`;
+function dlugoscWidoku() {
+  const v = $("#wideo"), m = st.p.montaz;
+  if (st.widok === "podglad" && st.odtw === "zywy" && m?.segmenty?.length) {
+    const s = m.segmenty[m.segmenty.length - 1];
+    return s.wy + s.kd - s.ks;
+  }
+  return isFinite(v.duration) ? v.duration : 0;
+}
+function tekstKomentarzy(lista) {
+  if (!lista.length) return "";
+  const pos = [...lista].sort((a, b) => (a.widok === b.widok ? a.t - b.t : a.widok === "podglad" ? -1 : 1));
+  return "Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). "
+    + "Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz:\n"
+    + pos.map((k) => `- [${k.widok === "podglad" ? "podgląd " + czasD(k.t) : "klip " + k.plik + " " + czasD(k.t)}] ${k.tekst}`).join("\n");
+}
+function przejdzDoKomentarza(k) {
+  if (k.widok === "podglad") przewinMontaz(k.t + 0.05);
+  else if (k.klip) przewinDo(k.klip, k.t + 0.05);
+}
+function renderKomentarze() {
+  if (!st.p) return;
+  const lista = st.p.komentarze || [];
+  $("#ile-komentarzy").textContent = lista.length;
+  $("#komentarze-wyczysc").hidden = !lista.length;
+  $("#komentarze-pusto").hidden = !!lista.length;
+  const pos = [...lista].sort((a, b) => (a.widok === b.widok ? a.t - b.t : a.widok === "podglad" ? -1 : 1));
+  $("#lista-komentarzy").replaceChildren(...pos.map((k) => el("li", { class: "komentarz" },
+    el("button", { class: "pigulka akcent", title: "Przewiń film tutaj", onclick: () => przejdzDoKomentarza(k) }, etykietaMiejsca(k)),
+    el("span", { class: "komentarz-tekst" }, k.tekst),
+    el("button", { class: "ikona maly", "aria-label": "Usuń komentarz", title: "Usuń komentarz", onclick: () => {
+      st.p.komentarze = lista.filter((x) => x.id !== k.id); zapisz(); renderKomentarze(); } }, "✕"))));
+  renderZnaczniki();
+  const b = $("#feedback-wyslij");
+  if (b && !b.disabled) {
+    const ile = lista.length;
+    b.textContent = ile ? `Wyślij feedback (${ile} ${ile === 1 ? "komentarz" : ile < 5 ? "komentarze" : "komentarzy"})` : "Wyślij feedback";
+  }
+}
+function renderZnaczniki() {
+  const pas = $("#znaczniki"), dl = dlugoscWidoku();
+  const tu = (st.p?.komentarze || []).filter((k) => k.widok === st.widok && (k.widok === "podglad" || k.klip === st.klip));
+  pas.hidden = !tu.length || !dl;
+  pas.replaceChildren(...tu.map((k) => el("button", { class: "znacznik", title: `${etykietaMiejsca(k)} · ${k.tekst}`,
+    "aria-label": `Komentarz ${etykietaMiejsca(k)}`, style: `left:${Math.min(100, (k.t / dl) * 100)}%`,
+    onclick: () => przejdzDoKomentarza(k) })));
+}
+$("#wideo").addEventListener("loadedmetadata", () => renderZnaczniki());
+let klikTimer = null, miejsceDymka = null;
+$("#nakladka").addEventListener("click", () => {
+  clearTimeout(klikTimer);
+  klikTimer = setTimeout(() => { const v = $("#wideo"); v.paused ? v.play() : v.pause(); }, 230);
+});
+$("#nakladka").addEventListener("dblclick", (e) => {
+  e.preventDefault();
+  clearTimeout(klikTimer);
+  if (!st.p || !$("#wideo").getAttribute("src")) return komunikat("Najpierw włącz film w odtwarzaczu");
+  if ($("#feedback").hidden) return komunikat("Komentarze dodajesz do gotowego podglądu. Najpierw „Generuj podgląd”", true);
+  $("#wideo").pause();
+  miejsceDymka = miejsceTeraz();
+  const ekran = $("#ekran").getBoundingClientRect(), d = $("#dymek");
+  $("#dymek-czas").textContent = czasD(miejsceDymka.t);
+  $("#dymek-gdzie").textContent = miejsceDymka.widok === "podglad" ? "w gotowym filmie" : `w klipie ${miejsceDymka.plik}`;
+  $("#dymek-tekst").value = "";
+  d.hidden = false;
+  const w = d.offsetWidth, h = d.offsetHeight;
+  d.style.left = Math.max(8, Math.min(e.clientX - ekran.left - w / 2, ekran.width - w - 8)) + "px";
+  d.style.top = Math.max(8, Math.min(e.clientY - ekran.top - h - 14, ekran.height - h - 56)) + "px";
+  $("#dymek-tekst").focus();
+});
+function zamknijDymek() { $("#dymek").hidden = true; miejsceDymka = null; }
+$("#dymek-anuluj").addEventListener("click", zamknijDymek);
+$("#dymek-tekst").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); zamknijDymek(); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#dymek").requestSubmit(); }
+});
+$("#dymek").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const tekst = $("#dymek-tekst").value.trim();
+  if (!tekst || !miejsceDymka) return zamknijDymek();
+  st.p.komentarze = [...(st.p.komentarze || []), { id: "k" + Date.now().toString(36), ...miejsceDymka, tekst,
+    czas: new Date().toISOString().slice(0, 16).replace("T", " ") }];
+  zamknijDymek();
+  zapisz();
+  renderKomentarze();
+  komunikat(`Komentarz zapisany (${etykietaMiejsca(st.p.komentarze.at(-1))})`);
+});
+$("#komentarze-wyczysc").addEventListener("click", () => {
+  if (!confirm("Usunąć wszystkie komentarze z osi czasu? Wysłane wcześniej zostają w „Poprzedni feedback”.")) return;
+  st.p.komentarze = [];
+  zapisz();
+  renderKomentarze();
+});
 
 async function uruchomGenerowanie(tryb, uwagi = "") {
   clearTimeout(zapisTimer);
