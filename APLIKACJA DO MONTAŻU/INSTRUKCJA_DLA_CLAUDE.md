@@ -527,5 +527,8 @@ Ostatnia wiadomość = 2–3 zdania podsumowania (aplikacja pokazuje ją Mikoła
 - Nie usuwaj plików Mikołaja. Nie ruszaj innych projektów w `ANIMATIONS`.
 - Nie zmieniaj decyzji ze zlecenia (typów, kolejności). Jeśli coś jest technicznie
   niemożliwe, zrób najbliższą wersję i napisz to w raporcie.
-- Nie zmieniaj plików w `INSTRUCTIONS` (skrypty, `LEKCJE.md`, style). Nową, prawdziwą
-  lekcję z montażu wpisz do raportu w sekcji „Propozycje do LEKCJE.md”. Mikołaj zdecyduje.
+- Nie zmieniaj plików w `INSTRUCTIONS` (skrypty, `LEKCJE.md`, style). Techniczną lekcję z montażu
+  (obejście skryptu, pułapka narzędzia) wpisz do raportu w sekcji „Propozycje do LEKCJE.md”.
+  Lekcje z feedbacku Mikołaja aplikacja dopisuje do `LEKCJE.md` sama po każdych poprawkach
+  (17.11: „za każdym razem, gdy daję Ci feedback, masz aktualizować swoją wiedzę”). Dlatego
+  czytaj `LEKCJE.md` do końca: najnowsze wpisy „Feedback z aplikacji” są na samym dole.

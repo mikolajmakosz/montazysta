@@ -6,6 +6,9 @@ Dwa kroki, między którymi Claude wybiera klatkę i zdjęcie bohatera:
       Klatki z Mikołajem z klipów projektu (twarz duża i ostra), arkusz z numerami:
       <projekt>/.montaz/miniaturka/kandydaci.jpg, klatki kandydaci/NN.png.
 
+  python3 miniaturka.py przebuduj --projekt <folder>
+      Poprawki: składa od nowa z obecnego warsztatu (uklad.json, wyciecia/) jako nowy plik.
+
   python3 miniaturka.py zloz --projekt <folder> --tytul "STRACILIŚMY GWIAZDĘ" \
       --bohater zdjecie.jpg [--klatka 3 | --bez-mnie] [--kolor zolty]
       Wycina tło (hyperframes remove-background), sprawdza, czy postać nie jest ucięta,
@@ -301,11 +304,32 @@ def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False, kolor="nastepny")
                      {"nazwa": "mikolaj", "plik": "wyciecia/mikolaj.png", "wysokosc": 1.0, "twarz_x": 0.75,
                       "twarz": tw_m, "twarz_max": 0.40}]   # 3.11: przy 0,35 sylwetka z bliskiego kadru za krótka
 
+    uklad = {"gora": gora, "akcent": akcent, "kolor": kolor, "postacie": postacie}
+    json.dump(uklad, open(os.path.join(ws, "uklad.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    zapisz_miniaturke(folder, ws, gora, akcent, not bez_mnie, test)
+
+
+def warsztat(folder):
+    p = projekt(folder)
+    return os.path.join(TD, re.sub(r'[/:\\]', "-", p["nazwa"]).strip() or "FILM")
+
+
+def przebuduj(folder, test=False):
+    """Poprawki miniaturki (17.11): składa od nowa z obecnego warsztatu (uklad.json i wyciecia/ po ręcznych
+    zmianach Claude'a), zapisuje jako NOWY plik i ustawia go jako aktualną miniaturkę."""
+    ws = warsztat(folder)
+    sciezka = os.path.join(ws, "uklad.json")
+    if not os.path.exists(sciezka):
+        sys.exit("✗ brak uklad.json w warsztacie: najpierw miniaturka.py zloz")
+    uklad = json.load(open(sciezka, encoding="utf-8"))
+    ja = any(p.get("nazwa") == "mikolaj" for p in uklad.get("postacie", []))
+    zapisz_miniaturke(folder, ws, uklad["gora"], uklad["akcent"], ja, test)
+
+
+def zapisz_miniaturke(folder, ws, gora, akcent, ja, test):
     zrodla = os.path.join(robocze(folder), "zrodla.txt")
     if os.path.exists(zrodla):
         shutil.copy(zrodla, os.path.join(ws, "ŹRÓDŁA.md"))
-    uklad = {"gora": gora, "akcent": akcent, "kolor": kolor, "postacie": postacie}
-    json.dump(uklad, open(os.path.join(ws, "uklad.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     # nigdy nie nadpisuj istniejącej miniaturki (31.10 nadpisała dobrą w archiwum EXAMPLES): kolejny numer
     rdzen = f"miniaturka_{datetime.date.today():%Y-%m-%d}_{slug(gora + ' ' + akcent)}"
     nazwa, n = rdzen + ".png", 2
@@ -316,12 +340,19 @@ def zloz(folder, tytul, bohater, klatka, bez_mnie, test=False, kolor="nastepny")
     print(r.stdout.strip())
     if r.returncode or not os.path.exists(wynik):
         sys.exit("✗ składanie miniaturki: " + (r.stderr.strip()[-600:] or "brak pliku"))
+    # kolor z rotacji zapisany na stałe: „przebuduj” przy poprawkach ma dać ten sam kolor, nie następny
+    sciezka_ukladu = os.path.join(ws, "uklad.json")
+    uklad = json.load(open(sciezka_ukladu, encoding="utf-8"))
+    ostatni = os.path.join(TD, "INSTRUCTIONS", "ostatni-kolor.txt")
+    if uklad.get("kolor", "nastepny") == "nastepny" and os.path.exists(ostatni):
+        uklad["kolor"] = open(ostatni, encoding="utf-8").read().strip()
+        json.dump(uklad, open(sciezka_ukladu, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     kopie = [os.path.join(folder, nazwa)]
     if os.path.isdir(ARCHIWUM) and not test:
         kopie.append(os.path.join(ARCHIWUM, nazwa))
     for c in kopie:
         shutil.copy(wynik, c)
-    json.dump({"plik": kopie[0], "warsztat": wynik, "tytul": f"{gora} / {akcent}", "ja": not bez_mnie,
+    json.dump({"plik": kopie[0], "warsztat": wynik, "tytul": f"{gora} / {akcent}", "ja": ja,
                "czas": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")},
               open(os.path.join(robocze(folder), "wynik.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"✓ miniaturka: {kopie[0]}")
@@ -342,9 +373,14 @@ def main():
     z.add_argument("--kolor", default="nastepny",
                    choices=["zolty", "czerwony", "niebieski", "zielony", "cyjan", "bialy", "nastepny"])
     z.add_argument("--test", action="store_true", help=argparse.SUPPRESS)   # bez kopii do archiwum EXAMPLES
+    pb = sub.add_parser("przebuduj", help="złóż od nowa z obecnego warsztatu (po poprawkach), jako nowy plik")
+    pb.add_argument("--projekt", required=True)
+    pb.add_argument("--test", action="store_true", help=argparse.SUPPRESS)
     x = a.parse_args()
     if x.krok == "kandydaci":
         kandydaci(os.path.abspath(x.projekt))
+    elif x.krok == "przebuduj":
+        przebuduj(os.path.abspath(x.projekt), x.test)
     else:
         if not x.bez_mnie and not x.klatka:
             sys.exit("✗ podaj --klatka N (z arkusza kandydatów) albo --bez-mnie")

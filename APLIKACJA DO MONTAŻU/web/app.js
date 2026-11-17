@@ -54,6 +54,9 @@ function czas(s) {
   const m = Math.floor(s / 60), r = Math.floor(s % 60);
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
+// „RRRR-MM-DD GG:MM” w czasie Mikołaja (toISOString dawał UTC, godzinę za wcześnie)
+const czasLokalny = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 function el(tag, atrybuty = {}, ...dzieci) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(atrybuty)) {
@@ -282,8 +285,8 @@ function renderWszystko() {
 
 // pola projektu, które zmienia przeglądarka (POLA_UI w serwer.py)
 const polaUI = () => {
-  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze } = st.p;
-  return { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze };
+  const { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze, komentarze_miniaturki } = st.p;
+  return { nazwa, notatka, domyslne, segmenty, napisy, opis_montazu, opis_czasy, do_wyciecia, opis_miniaturki, komentarze, komentarze_miniaturki };
 };
 
 let zapisTimer;
@@ -372,7 +375,7 @@ function renderMiniaturka() {
   const z = ostatnie(["miniaturka"]);
   const w = st.p.miniaturka;
   const trwaM = !!zadanieTrwa("miniaturka");
-  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.postep, z.etap], w]);
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.postep, z.etap], w, st.p.komentarze_miniaturki]);
   $("#m-generuj").disabled = trwaM;
   $("#m-generuj").textContent = trwaM ? `Generuję… ${procentZadania(z)}`.trim() : "Generuj";
   if (klucz === ostatniaMin) return;
@@ -384,12 +387,135 @@ function renderMiniaturka() {
     z && z.status !== "gotowe" ? el("div", { class: "status" }, el("span", { class: "kropka " + z.status }),
       `${OPIS_STATUSU[z.status]}${ostatniaLinia ? ": " + ostatniaLinia.replace(/^Claude: /, "") : ""}`) : null,
     z && trwaM ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null,
-    w ? el("a", { href: "/plik?p=" + encodeURIComponent(w.plik) + "&v=" + encodeURIComponent(w.czas), target: "_blank", class: "m-obraz" },
-      el("img", { src: "/plik?p=" + encodeURIComponent(w.plik) + "&v=" + encodeURIComponent(w.czas), alt: "Miniaturka" })) : null,
+    w ? el("div", { class: "m-obraz m-obraz-wrap", title: "Kliknij, żeby zaznaczyć, co poprawić", onclick: () => !trwaM && otworzMini() },
+      el("img", { src: adresMini(w), alt: "Miniaturka" }), ...ramkiMini(komentarzeMini(), false)) : null,
     w ? el("div", { class: "wiersz miedzy" }, el("span", { class: "info" }, w.czas),
       el("button", { class: "drugi maly", onclick: () => api("/api/pokaz-w-finderze", { sciezka: w.plik }) }, "Pokaż w Finderze")) : null,
+    w ? el("button", { class: komentarzeMini().length ? "glowny" : "drugi", disabled: trwaM, onclick: otworzMini },
+      komentarzeMini().length ? `Feedback do miniaturki (${komentarzeMini().length})` : "Zaznacz, co poprawić") : null,
   ]));
 }
+// ---- feedback do miniaturki (17.11): prostokąt myszką na obrazie + dymek z uwagą, potem wysyłka wszystkich naraz
+const adresMini = (w) => "/plik?p=" + encodeURIComponent(w.plik) + "&v=" + encodeURIComponent(w.czas);
+// uwagi należą do tej wersji miniaturki, którą Mikołaj oglądał; po nowej wersji stare znikają z widoku
+const komentarzeMini = () => (st.p?.komentarze_miniaturki || []).filter((k) => !st.p.miniaturka || k.plik === st.p.miniaturka.plik);
+function ramkiMini(lista, duze) {
+  return lista.map((k, i) => el("div", { class: "mini-ramka", title: duze ? k.tekst : `${i + 1}. ${k.tekst}`,
+    style: `left:${k.x * 100}%;top:${k.y * 100}%;width:${k.w * 100}%;height:${k.h * 100}%` },
+    el("span", { class: "nr" }, String(i + 1))));
+}
+let rysMini = null, nowaRamka = null;
+function otworzMini() {
+  const w = st.p?.miniaturka;
+  if (!w) return komunikat("Najpierw wygeneruj miniaturkę", true);
+  $("#mini-obraz").src = adresMini(w);
+  $("#mini-dymek").hidden = true;
+  nowaRamka = null;
+  renderMini();
+  $("#okno-mini").showModal();
+}
+function renderMini() {
+  const lista = komentarzeMini();
+  $("#mini-warstwa").replaceChildren(...ramkiMini(lista, true), ...(nowaRamka ? [el("div", { class: "mini-ramka rysowana",
+    style: `left:${nowaRamka.x * 100}%;top:${nowaRamka.y * 100}%;width:${nowaRamka.w * 100}%;height:${nowaRamka.h * 100}%` },
+    el("span", { class: "nr" }, String(lista.length + 1)))] : []));
+  $("#mini-ile").textContent = lista.length;
+  $("#mini-wyczysc").hidden = !lista.length;
+  $("#mini-pusto").hidden = !!lista.length;
+  $("#mini-lista").replaceChildren(...lista.map((k, i) => el("li", { class: "komentarz" },
+    el("span", { class: "pigulka akcent" }, String(i + 1)),
+    el("span", { class: "komentarz-tekst" }, k.tekst),
+    el("button", { class: "ikona maly", "aria-label": "Usuń uwagę", title: "Usuń uwagę", onclick: () => {
+      st.p.komentarze_miniaturki = (st.p.komentarze_miniaturki || []).filter((x) => x.id !== k.id);
+      zapisz(); renderMini(); ostatniaMin = null; renderMiniaturka(); } }, "✕"))));
+  const ile = lista.length + ($("#mini-ogolne").value.trim() ? 1 : 0);
+  $("#mini-wyslij").textContent = ile ? `Popraw miniaturkę (${lista.length ? lista.length + " " + (lista.length === 1 ? "miejsce" : lista.length < 5 ? "miejsca" : "miejsc") : "uwagi ogólne"})` : "Popraw miniaturkę";
+}
+function punktMini(e) {
+  const r = $("#mini-warstwa").getBoundingClientRect();
+  return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+$("#mini-warstwa").addEventListener("contextmenu", (e) => e.preventDefault());
+$("#mini-warstwa").addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 && e.button !== 2) return;
+  if (!$("#mini-dymek").hidden) return;
+  e.preventDefault();
+  try { $("#mini-warstwa").setPointerCapture(e.pointerId); } catch { /* bez przechwycenia też działa */ }
+  rysMini = punktMini(e);
+  nowaRamka = { x: rysMini.x, y: rysMini.y, w: 0, h: 0 };
+  renderMini();
+});
+$("#mini-warstwa").addEventListener("pointermove", (e) => {
+  if (!rysMini) return;
+  const p = punktMini(e);
+  nowaRamka = { x: Math.min(p.x, rysMini.x), y: Math.min(p.y, rysMini.y), w: Math.abs(p.x - rysMini.x), h: Math.abs(p.y - rysMini.y) };
+  renderMini();
+});
+$("#mini-warstwa").addEventListener("pointerup", (e) => {
+  if (!rysMini) return;
+  rysMini = null;
+  // samo kliknięcie (bez przeciągania): mały kwadrat wokół punktu
+  if (nowaRamka.w < 0.02 || nowaRamka.h < 0.012) {
+    const r = $("#mini-warstwa").getBoundingClientRect(), bok = 0.12, bokY = bok * r.width / r.height;
+    nowaRamka = { x: Math.max(0, Math.min(1 - bok, nowaRamka.x - bok / 2)), y: Math.max(0, Math.min(1 - bokY, nowaRamka.y - bokY / 2)), w: bok, h: bokY };
+  }
+  renderMini();
+  const ekran = $("#mini-ekran").getBoundingClientRect(), d = $("#mini-dymek");
+  $("#mini-dymek-nr").textContent = komentarzeMini().length + 1;
+  $("#mini-dymek-tekst").value = "";
+  d.hidden = false;
+  const szer = d.offsetWidth, wys = d.offsetHeight;
+  const dolRamki = (nowaRamka.y + nowaRamka.h) * ekran.height, goraRamki = nowaRamka.y * ekran.height;
+  const top = dolRamki + 10 + wys < ekran.height ? dolRamki + 10 : Math.max(8, goraRamki - wys - 10);
+  d.style.left = Math.max(8, Math.min((nowaRamka.x + nowaRamka.w / 2) * ekran.width - szer / 2, ekran.width - szer - 8)) + "px";
+  d.style.top = top + "px";
+  $("#mini-dymek-tekst").focus();
+});
+function zamknijDymekMini() { $("#mini-dymek").hidden = true; nowaRamka = null; renderMini(); }
+$("#mini-dymek-anuluj").addEventListener("click", zamknijDymekMini);
+$("#mini-dymek-tekst").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); zamknijDymekMini(); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#mini-dymek").requestSubmit(); }
+});
+$("#okno-mini").addEventListener("cancel", (e) => { if (!$("#mini-dymek").hidden) { e.preventDefault(); zamknijDymekMini(); } });
+$("#mini-dymek").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const tekst = $("#mini-dymek-tekst").value.trim();
+  if (!tekst || !nowaRamka) return zamknijDymekMini();
+  const r = (v) => Math.round(v * 10000) / 10000;
+  st.p.komentarze_miniaturki = [...(st.p.komentarze_miniaturki || []), { id: "m" + Date.now().toString(36),
+    plik: st.p.miniaturka.plik, x: r(nowaRamka.x), y: r(nowaRamka.y), w: r(nowaRamka.w), h: r(nowaRamka.h), tekst,
+    czas: czasLokalny() }];
+  zamknijDymekMini();
+  zapisz();
+  ostatniaMin = null;
+  renderMiniaturka();
+});
+$("#mini-ogolne").addEventListener("input", () => renderMini());
+$("#mini-zamknij").addEventListener("click", () => $("#okno-mini").close());
+$("#mini-wyczysc").addEventListener("click", () => {
+  if (!confirm("Usunąć wszystkie zaznaczenia na tej miniaturce?")) return;
+  const plik = st.p.miniaturka?.plik;
+  st.p.komentarze_miniaturki = (st.p.komentarze_miniaturki || []).filter((k) => k.plik !== plik);
+  zapisz(); renderMini(); ostatniaMin = null; renderMiniaturka();
+});
+$("#mini-wyslij").addEventListener("click", proba(async () => {
+  const uwagi = komentarzeMini(), tekst = $("#mini-ogolne").value.trim();
+  if (!uwagi.length && !tekst) throw new Error("Zaznacz prostokątem, co poprawić, albo wpisz uwagę ogólną");
+  clearTimeout(zapisTimer);
+  await api("/api/projekt/zapisz", { folder: st.folder, projekt: polaUI(), wersja: wersjaStrony });
+  await api("/api/miniaturka/poprawki", { folder: st.folder, uwagi, tekst });
+  // wysłane uwagi: z listy znikają, a zostają w logu zadania i w lekcjach
+  const plik = st.p.miniaturka?.plik;
+  st.p.komentarze_miniaturki = (st.p.komentarze_miniaturki || []).filter((k) => k.plik !== plik);
+  $("#mini-ogolne").value = "";
+  zapisz();
+  $("#okno-mini").close();
+  ostatniaMin = null;
+  komunikat("Wysłane. Claude poprawia miniaturkę");
+  odpytuj();
+}));
+
 $("#m-generuj").addEventListener("click", proba(async () => {
   const tytul = $("#m-tytul").value.trim();
   if (!tytul) throw new Error("Wpisz tytuł miniaturki");
@@ -1476,7 +1602,7 @@ $("#dymek").addEventListener("submit", (e) => {
   const tekst = $("#dymek-tekst").value.trim();
   if (!tekst || !miejsceDymka) return zamknijDymek();
   st.p.komentarze = [...(st.p.komentarze || []), { id: "k" + Date.now().toString(36), ...miejsceDymka, tekst,
-    czas: new Date().toISOString().slice(0, 16).replace("T", " ") }];
+    czas: czasLokalny() }];
   zamknijDymek();
   zapisz();
   renderKomentarze();

@@ -263,6 +263,38 @@
     </div>
   </dialog>
 
+  <!-- feedback do miniaturki (17.11): przeciągasz myszką prostokąt na obrazie i piszesz, co w nim poprawić -->
+  <dialog id="okno-mini" class="okno okno-mini">
+    <div class="okno-glowa">
+      <div><h2>Feedback do miniaturki</h2><small class="przyp">Przeciągnij myszką (lewym albo prawym przyciskiem) prostokąt na elemencie, który chcesz zmienić.</small></div>
+      <button class="ikona" id="mini-zamknij" aria-label="Zamknij">✕</button>
+    </div>
+    <div class="mini-tresc">
+      <div class="mini-ekran" id="mini-ekran">
+        <img id="mini-obraz" alt="Miniaturka do poprawy" draggable="false">
+        <div id="mini-warstwa" class="mini-warstwa" aria-label="Zaznacz prostokątem miejsce na miniaturce"></div>
+        <form id="mini-dymek" class="dymek" hidden>
+          <div class="dymek-glowa"><span class="pigulka akcent" id="mini-dymek-nr">1</span><span class="przyp">Co tu jest nie tak?</span></div>
+          <textarea id="mini-dymek-tekst" rows="3" aria-label="Uwaga do zaznaczonego miejsca" placeholder="np. ucięty u dołu, weź inne zdjęcie"></textarea>
+          <div class="wiersz miedzy"><span class="przyp">Enter dodaje, Esc anuluje</span>
+            <span class="wiersz"><button type="button" id="mini-dymek-anuluj" class="drugi maly">Anuluj</button><button class="glowny maly">Dodaj</button></span></div>
+        </form>
+      </div>
+      <div class="mini-boczny">
+        <div class="komentarze">
+          <div class="wiersz miedzy"><strong>Zaznaczone miejsca <span class="pigulka" id="mini-ile">0</span></strong>
+            <button id="mini-wyczysc" class="drugi maly" hidden>Wyczyść</button></div>
+          <ol id="mini-lista" class="lista-komentarzy"></ol>
+          <p id="mini-pusto" class="przyp maly-opis">Nic jeszcze nie zaznaczyłeś. Przeciągnij prostokąt na miniaturce.</p>
+        </div>
+        <label>Ogólne uwagi <span class="przyp">(nieobowiązkowe)</span>
+          <textarea id="mini-ogolne" rows="3" aria-label="Ogólne uwagi do miniaturki" placeholder="np. Lewy ma być bardziej smutny"></textarea></label>
+        <button id="mini-wyslij" class="glowny">Popraw miniaturkę</button>
+        <p class="przyp maly-opis">Claude poprawi każde zaznaczone miejsce i złoży nową wersję (stara zostaje). Z Twoich uwag dopisze też lekcje na przyszłe miniaturki.</p>
+      </div>
+    </div>
+  </dialog>
+
   <!-- poprawka słowa: własne okno zamiast prompt(), bo w oknie przeglądarki dyktowanie (Wispr Flow) nie zawsze trafia -->
   <dialog id="okno-slowa" class="okno okno-slowa">
     <form method="dialog" class="okno-slowa-tresc">

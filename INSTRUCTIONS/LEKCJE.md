@@ -979,3 +979,16 @@ Przyczyny i zmiany:
 - Przyczyna cofnięć: aplikacja wznawia starą sesję Claude'a, która nie wiedziała o ręcznych poprawkach z czatu
   i wróciła do swoich przebitek (i do pierwszego podejścia Haiku). W poprawkach polecenie każe teraz najpierw
   przeczytać aktualny plan i przebitki i zmieniać tylko to, czego dotyczy feedback.
+
+## 90. Feedback z aplikacji: AMD (17.11.2026)
+> Mikołaj: „[podgląd 1:02.5] Tu jest jakiś error. Widzisz, że się dubluje? [podgląd 1:03.0] Tutaj się pojawia moment ze sceny, w której nic nie mówię. Wytnij ją… jest po prostu taka niezręczna cisza”
+
+1. **Głowa nie może wyjść za kartę w układzie „karta z głową”.** Kadr ustawia się z mediany kilku klatek, a gdy
+   Mikołaj pochyla się w bok pod koniec ujęcia, włosy nad kartą wychodzą poza jej krawędź i są ucięte prostą
+   linią na wysokości górnej krawędzi karty. Wygląda to jak zdublowana głowa. **Od teraz:** po renderze
+   sprawdź pas tuż nad kartą, po lewej i prawej stronie karty, w całym filmie (co 0,1 s). Jeśli coś tam jest,
+   daj temu segmentowi `"karta": {"skala": …, "lewo": …}` tak, żeby głowa została nad kartą.
+2. **Słowo z transkrypcji to nie zawsze mowa.** Whisper przypisał „cenę” do cichego szumu (−32 dB przy mowie
+   około −20 dB), a prawdziwe „cenę” padło wcześniej, tuż po „samą”. Osobny krótki segment z tym „słowem”
+   dał niezręczną ciszę. **Od teraz:** segment krótszy niż około 0,5 s, który zawiera jedno słowo, sprawdź
+   głośnością. Jeśli jest dużo ciszej niż mowa obok, wytnij go i przesuń napis na prawdziwe miejsce słowa.

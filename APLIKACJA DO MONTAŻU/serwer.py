@@ -151,7 +151,8 @@ def ffprobe_dlugosc(sciezka):
 # Pola, które zmienia przeglądarka (reszta należy do serwera i zadań w tle,
 # więc zapis z przeglądarki ich nie nadpisze).
 POLA_UI = ("nazwa", "notatka", "domyslne", "segmenty", "napisy", "foldery_materialow", "opis_montazu", "opis_czasy",
-           "do_wyciecia", "opis_miniaturki", "komentarze")   # komentarze: dwuklik w odtwarzacz (13.11)
+           "do_wyciecia", "opis_miniaturki", "komentarze",
+           "komentarze_miniaturki")   # komentarze: dwuklik w odtwarzacz (13.11)
 
 # style napisów do wyboru w projekcie (opisy stylów: INSTRUCTIONS/STYLE/README.md)
 STYLE_NAPISOW = {
@@ -1538,7 +1539,75 @@ def generuj(folder, tryb, uwagi):
                                     "instrukcja": instrukcja})
             pr["zastosowane"] = zastosowane
         zmien(folder, koniec)
+        # 17.11, Mikołaj: „za każdym razem, gdy daję Ci feedback, masz aktualizować swoją wiedzę”
+        if tryb == "poprawki" and uwagi.strip():
+            nauka_z_feedbacku(folder, "film", uwagi, z.podsumowanie)
         render_podgladu(z, folder)
+    return uruchom_zadanie(z, praca)
+
+
+# ---- nauka z każdego feedbacku (17.11) -------------------------------------
+# Po każdych poprawkach filmu i miniaturki Claude w tle wypisuje lekcje na przyszłość, a serwer dopisuje je
+# z cytatem Mikołaja: filmy → INSTRUCTIONS/LEKCJE.md (czyta je każdy montaż), miniaturki →
+# THUMBNAIL DESIGN/INSTRUCTIONS/LEKCJE-MINIATUREK.md (czyta je każda miniaturka i każda poprawka miniaturki).
+
+LEKCJE_FILMOW = os.path.join(INSTR, "LEKCJE.md")
+
+
+def lekcje_miniaturek():
+    return os.path.join(THUMB, "INSTRUCTIONS", "LEKCJE-MINIATUREK.md")
+
+
+def _sam_feedback(uwagi):
+    """Z uwag owiniętych przez panel feedbacku zostaje to, co napisał Mikołaj (bez poleceń dla Claude'a)."""
+    m = re.search(r"<<<FEEDBACK>>>\s*(.*?)\s*<<<KONIEC>>>", uwagi or "", re.S)
+    return (m.group(1) if m else uwagi or "").strip()
+
+
+def nauka_z_feedbacku(folder, rodzaj, uwagi, co_zrobil):
+    film = rodzaj == "film"
+    plik = LEKCJE_FILMOW if film else lekcje_miniaturek()
+    feedback = _sam_feedback(uwagi)
+    if not feedback:
+        return None
+    nazwa = (wczytaj(folder) or {}).get("nazwa") or os.path.basename(folder)
+    z = Zadanie(folder, "nauka", f"Nauka z feedbacku ({'film' if film else 'miniaturka'}): {nazwa}")
+    prosba = (
+        f"Mikołaj dał feedback do {'filmu' if film else 'miniaturki'} „{nazwa}”. Z każdego jego feedbacku masz się "
+        "uczyć, żeby następnym razem nie powtarzać tych samych błędów (17.11: „zawsze masz stawać się mądrzejszy”).\n"
+        f"Read najpierw cały plik lekcji {plik}, żeby nie dopisywać tego, co już tam jest.\n\n"
+        f"Feedback Mikołaja:\n<<<UWAGI>>>\n{feedback}\n<<<KONIEC>>>\n\n"
+        f"Co Claude zrobił po tym feedbacku (jego raport):\n<<<RAPORT>>>\n{(co_zrobil or '(brak)')[:6000]}\n<<<KONIEC>>>\n\n"
+        "Wypisz lekcje na PRZYSZŁE " + ("filmy" if film else "miniaturki") + ": co mu się nie podobało, czego chce "
+        "zamiast tego i jak tego pilnować od początku, zanim on to zauważy. Uogólniaj (np. „postać bohatera musi "
+        "sięgać dolnej krawędzi miniaturki”), a szczegół tego projektu podaj tylko jako przykład. Gdy uwaga "
+        "powtarza lekcję, która już jest w pliku, napisz jednym zdaniem, że to powtórka i której lekcji dotyczy "
+        "(powtórki pokazują, czego pilnować najmocniej). Pomiń uwagi jednorazowe, które nie uczą niczego na "
+        "przyszłość (np. „wytnij to jedno słowo”). Bez myślników jako separatorów zdań.\n"
+        "Nie zapisuj plików. Odpowiedz tylko blokiem:\n<<<WNIOSKI>>>\n1. **Krótka lekcja.** Co powiedział (krótki "
+        "cytat). **Od teraz:** co robisz inaczej.\n<<<KONIEC>>>\n"
+        "Jeśli nic z tego nie uczy na przyszłość, oddaj pusty blok.")
+
+    def praca(z):
+        claude_w_tle(z, prosba, cwd=folder, katalogi=(os.path.dirname(plik),), uprawnienia=["Read"], effort="low")
+        wnioski = wytnij_blok(odpowiedz_claude(z, "WNIOSKI"), "WNIOSKI")
+        if not wnioski:
+            z.podsumowanie = "Feedback jednorazowy, bez nowych lekcji na przyszłość."
+            return
+        cytat = "> Mikołaj: „" + " ".join(feedback.split())[:700] + "”"
+        dzis = time.strftime("%d.%m.%Y")
+        with blokady["lekcje:" + plik]:
+            tresc = open(plik, encoding="utf-8").read() if os.path.exists(plik) else (
+                "# Lekcje z feedbacku Mikołaja do miniaturek\n\nKażda miniaturka i każda poprawka miniaturki czyta "
+                "ten plik na początku. Wpisy dopisuje aplikacja po każdym feedbacku.\n")
+            if film:
+                nr = max([int(n) for n in re.findall(r"^## (\d+)\.", tresc, re.M)] or [0]) + 1
+                wpis = f"\n## {nr}. Feedback z aplikacji: {nazwa} ({dzis})\n{cytat}\n\n{wnioski}\n"
+            else:
+                wpis = f"\n### {dzis}: miniaturka „{nazwa}”\n{cytat}\n\n{wnioski}\n"
+            with open(plik, "w", encoding="utf-8") as f:
+                f.write(tresc.rstrip() + "\n" + wpis)
+        z.podsumowanie = f"Lekcje dopisane do {os.path.basename(plik)}:\n{wnioski}"
     return uruchom_zadanie(z, praca)
 
 
@@ -1599,7 +1668,8 @@ def miniaturka(folder, tytul, ja, opis=""):
         f.write("\n\n".join(f"[{k['plik']}] " + " ".join(w["t"] for w in slowa_klipu(folder, k)) for k in p["klipy"]))
     zdjecia = [m["plik"] for m in pliki_materialow(folder, p, limit=60) if m["rodzaj"] == "obraz"
                and not os.path.basename(m["plik"]).startswith("miniaturka_")]
-    poprzedni = (wynik_miniaturki(folder) or {}).get("czas")
+    _w = wynik_miniaturki(folder) or {}
+    poprzedni = (_w.get("czas"), _w.get("plik"))
     tytul_cli = tytul.replace('"', "")
     opis = (opis or "").strip()
     # opis od Mikołaja wygrywa z domyślnymi krokami (jak notatka fragmentu w montażu)
@@ -1621,7 +1691,7 @@ def miniaturka(folder, tytul, ja, opis=""):
         f"Transkrypcja nagrań: {rob}/transkrypcja.txt\n"
         f"Tytuł (wpisał Mikołaj, nie zmieniaj): {tytul}\n"
         f"Mikołaj na miniaturce: {'TAK' if ja else 'NIE, tylko bohater'}\n\n"
-        + blok_opisu +
+        + blok_opisu + _krok_lekcji_miniaturek() +
         "1. Z notatki i transkrypcji ustal bohatera filmu: osobę (zwykle piłkarza), o której jest film. Nie Mikołaja.\n"
         "2. Zdjęcie bohatera. Najpierw obejrzyj (Read) zdjęcia z folderu projektu"
         + (": " + "; ".join(zdjecia[:30]) if zdjecia else " (nie ma żadnych)") + ". "
@@ -1642,6 +1712,82 @@ def miniaturka(folder, tytul, ja, opis=""):
         "ani z boku, brak odprysków tła przy sylwetce, za postaciami nie ma żadnego logo, herbu ani napisu. Jeśli coś jest źle, popraw i złóż ponownie (najwyżej 3 próby).\n"
         "Na koniec 1–2 zdania po polsku: kto jest bohaterem, skąd zdjęcie, gdzie zapisana miniaturka.")
     z = Zadanie(folder, "miniaturka", "Miniaturka: " + tytul)
+    return _uruchom_claude_miniaturki(z, folder, tekst, poprzedni)
+
+
+def _krok_lekcji_miniaturek():
+    plik = lekcje_miniaturek()
+    if not os.path.exists(plik):
+        return ""
+    return (f"0. Read całego {plik}: lekcje z wcześniejszego feedbacku Mikołaja do miniaturek. Stosuj każdą od "
+            "początku, zanim on coś zauważy; przy sprawdzaniu gotowej miniaturki przejdź je wszystkie po kolei.\n")
+
+
+def miniaturka_poprawki(folder, uwagi, tekst=""):
+    """Feedback do gotowej miniaturki (17.11): Mikołaj zaznacza prostokąty na obrazie i pisze, co w nich jest źle.
+    Serwer rysuje numerowane ramki na kopii miniaturki, Claude poprawia w warsztacie i składa nową wersję
+    (stara zostaje), a po wszystkim nauka_z_feedbacku dopisuje lekcje do LEKCJE-MINIATUREK.md."""
+    if trwa(folder, "miniaturka"):
+        raise RuntimeError("Miniaturka już się robi")
+    w = wynik_miniaturki(folder)
+    if not w or not os.path.exists(w.get("plik", "")):
+        raise RuntimeError("Najpierw wygeneruj miniaturkę")
+    uwagi = [u for u in (uwagi or []) if (u.get("tekst") or "").strip()]
+    tekst = (tekst or "").strip()
+    if not uwagi and not tekst:
+        raise RuntimeError("Zaznacz na miniaturce, co poprawić, albo wpisz uwagę")
+    from PIL import Image, ImageDraw, ImageFont
+    rob = os.path.join(folder, ".montaz", "miniaturka")
+    im = Image.open(w["plik"]).convert("RGB")
+    W, H = im.size
+    rys = ImageDraw.Draw(im)
+    try:
+        font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", max(28, W // 22))
+    except OSError:
+        font = ImageFont.load_default()
+    linie = []
+    for i, u in enumerate(uwagi, 1):
+        x0, y0 = round(u["x"] * W), round(u["y"] * H)
+        x1, y1 = round((u["x"] + u["w"]) * W), round((u["y"] + u["h"]) * H)
+        rys.rectangle([x0, y0, x1, y1], outline=(255, 230, 0), width=max(6, W // 180))
+        r = max(26, W // 30)
+        rys.ellipse([x0 - r, y0 - r, x0 + r, y0 + r], fill=(17, 17, 20), outline=(255, 230, 0), width=4)
+        rys.text((x0, y0), str(i), fill=(255, 230, 0), font=font, anchor="mm")
+        linie.append(f"{i}. ramka x {x0}–{x1} px, y {y0}–{y1} px ({u['x']:.0%}–{u['x'] + u['w']:.0%} szerokości, "
+                     f"{u['y']:.0%}–{u['y'] + u['h']:.0%} wysokości): {u['tekst'].strip()}")
+    zaznaczona = os.path.join(rob, time.strftime("feedback_%Y%m%d_%H%M%S.jpg"))
+    im.save(zaznaczona, quality=90)
+    feedback = ("\n".join(linie) + (f"\nOgólnie: {tekst}" if tekst else "")).strip()
+    ws = os.path.dirname(w.get("warsztat") or w["plik"])
+    p = wczytaj(folder)
+    prosba = (
+        f"Poprawki miniaturki do filmu „{p['nazwa']}”. Nie montuj filmu i nie zmieniaj nic w MONTAZ_HF.\n"
+        + _krok_lekcji_miniaturek() +
+        f"1. Read obecnej miniaturki {w['plik']} ({W}×{H} px) i tej samej z numerowanymi żółtymi ramkami, które "
+        f"zaznaczył Mikołaj: {zaznaczona}.\n"
+        f"2. Feedback Mikołaja (każdy punkt dotyczy miejsca w swojej ramce):\n<<<FEEDBACK>>>\n{feedback}\n<<<KONIEC>>>\n"
+        f"3. Warsztat tej miniaturki: {ws} (uklad.json = tytuł, kolor, postacie; wyciecia/ = postacie bez tła; "
+        f"zrodla/ = oryginalne zdjęcia). Robocze pliki projektu: {rob} (kandydaci.jpg, kandydaci/, zrodla.txt).\n"
+        "Narzędzia:\n"
+        f'- inne zdjęcie bohatera, Twoja inna klatka, inny tytuł albo kolor: python3 "{MINIATURKA}" zloz --projekt '
+        f'"{folder}" --tytul "{w.get("tytul", "").replace(chr(34), "")}" --bohater <plik> (--klatka <nr> | --bez-mnie) '
+        "[--kolor <nazwa>] (nowe zdjęcie z sieci: zasady jak przy tworzeniu miniaturki, źródło dopisz do zrodla.txt);\n"
+        f'- drobna zmiana w warsztacie (uklad.json, poprawiona maska w wyciecia/): python3 "{MINIATURKA}" przebuduj '
+        f'--projekt "{folder}" składa od nowa z obecnego warsztatu.\n'
+        "Oba zapisują NOWY plik (stary zostaje) i ustawiają go jako aktualną miniaturkę w aplikacji.\n"
+        "4. Read nowej miniaturki i sprawdź każdy punkt feedbacku po kolei, w tym samym miejscu, plus lekcje z kroku 0. "
+        "Jeśli coś dalej jest źle, popraw i złóż ponownie (najwyżej 3 próby).\n"
+        "Na koniec po polsku, punkt po punkcie (numery ramek): co zmieniłeś, a czego nie dało się zrobić i dlaczego. "
+        "Gdy czegoś nie zrobiłeś, napisz to na samym początku.")
+    z = Zadanie(folder, "miniaturka", f"Poprawki miniaturki ({len(uwagi) + bool(tekst)})")
+    z.po_koncu = lambda z: nauka_z_feedbacku(folder, "miniaturka", feedback, z.podsumowanie)
+    return _uruchom_claude_miniaturki(z, folder, prosba, (w.get("czas"), w.get("plik")))
+
+
+def _uruchom_claude_miniaturki(z, folder, tekst, poprzedni):
+    claude = shutil.which("claude", path=env_subskrypcji()["PATH"])
+    if not claude:
+        raise RuntimeError("Nie znalazłem polecenia 'claude' (Claude Code)")
 
     def praca(z):
         blad = {"tekst": None}
@@ -1670,8 +1816,10 @@ def miniaturka(folder, tytul, ja, opis=""):
         if blad["tekst"]:
             raise RuntimeError(blad["tekst"])
         w = wynik_miniaturki(folder)
-        if not w or w.get("czas") == poprzedni:
+        if not w or (w.get("czas"), w.get("plik")) == poprzedni:
             raise RuntimeError("Claude skończył, ale miniaturka nie została złożona. Zobacz log.")
+        if getattr(z, "po_koncu", None):
+            z.po_koncu(z)
     return uruchom_zadanie(z, praca)
 
 
@@ -3216,6 +3364,9 @@ class Obsluga(BaseHTTPRequestHandler):
 
     def api_miniaturka(self, d):
         return miniaturka(d["folder"], d.get("tytul", ""), bool(d.get("ja", True)), d.get("opis", "")).jako_dict()
+
+    def api_miniaturka_poprawki(self, d):
+        return miniaturka_poprawki(d["folder"], d.get("uwagi", []), d.get("tekst", "")).jako_dict()
 
     def api_wytnij(self, d):
         return {"montaz": wytnij_recznie(d["folder"], d["zakresy"], d.get("render", True))}

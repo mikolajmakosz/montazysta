@@ -331,3 +331,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--czarny); outlin
 .feedback-lista .cytat { white-space: pre-wrap; }
 .feedback-lista .kiedy { font-size: 11px; color: var(--tekst3); }
 details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--tekst2); }
+
+/* ---------- feedback do miniaturki (17.11): prostokąty na obrazie ---------- */
+.okno-mini { width: min(1040px, 96vw); max-height: 94vh; }
+.mini-tresc { display: grid; grid-template-columns: auto minmax(260px, 1fr); gap: 18px; padding: 16px 20px 20px; align-items: start; }
+.mini-ekran { position: relative; justify-self: center; line-height: 0; }
+.mini-ekran img { display: block; max-height: calc(94vh - 130px); max-width: 100%; border-radius: 18px; user-select: none; }
+.mini-warstwa { position: absolute; inset: 0; cursor: crosshair; border-radius: 18px; touch-action: none; }
+.mini-ramka { position: absolute; border: 3px solid var(--akcent); border-radius: 6px; box-shadow: 0 0 0 1px #11111499, inset 0 0 0 1px #11111455;
+  background: #e8e45a1f; pointer-events: none; }
+.mini-ramka.rysowana { border-style: dashed; }
+.mini-ramka .nr { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--czarny); color: var(--akcent); font: 700 12px/1 Manrope, system-ui, sans-serif; border: 2px solid var(--akcent); }
+.mini-ekran .dymek { line-height: normal; }
+.mini-ekran .dymek::after { display: none; }
+.mini-boczny { display: grid; gap: 12px; align-content: start; }
+.mini-boczny label { display: grid; gap: 6px; }
+.m-obraz-wrap { position: relative; line-height: 0; cursor: pointer; }
+.m-obraz-wrap .mini-ramka { border-width: 2px; }
+.m-obraz-wrap .mini-ramka .nr { width: 16px; height: 16px; left: -8px; top: -8px; font-size: 9px; border-width: 1px; }
+.m-obraz-wrap:hover img { filter: brightness(.96); }
+@media (max-width: 760px) { .mini-tresc { grid-template-columns: 1fr; } }
