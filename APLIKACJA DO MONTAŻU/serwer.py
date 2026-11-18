@@ -435,7 +435,8 @@ def uruchom_zadanie(z, funkcja):
                 z.status = "blad"
                 z.pisz(f"✗ {e}")
         z.koniec = time.time()
-        if z.rodzaj in ("claude", "render", "styl", "scenariusz") and z.status in ("gotowe", "blad"):
+        # 18.11: Mikołaj chce wiadomość także o gotowej miniaturce (nowej i po poprawkach)
+        if z.rodzaj in ("claude", "render", "styl", "scenariusz", "miniaturka") and z.status in ("gotowe", "blad"):
             powiadom_o_koncu(z)
     threading.Thread(target=bieg, daemon=True).start()
     return z
@@ -463,16 +464,17 @@ def wyslij_imessage(tekst):
 def powiadom_o_koncu(z):
     projekt = ((wczytaj(z.folder) or {}).get("nazwa") or os.path.basename(z.folder)) if z.folder else z.opis
     co = {"claude": "montaż Claude'a", "render": "render finalny", "styl": "budowa stylu",
-          "scenariusz": "scenariusz"}[z.rodzaj]
+          "scenariusz": "scenariusz", "miniaturka": "miniaturka"}[z.rodzaj]
+    zenski = z.rodzaj in ("miniaturka", "styl")   # „miniaturka gotowa”, „budowa stylu gotowa”
     if z.status == "blad":
-        tekst = f"Montażysta · {projekt}: {co} przerwany błędem. {(z.log[-1] if z.log else '')[:200]}"
+        tekst = f"Montażysta · {projekt}: {co} {'przerwana' if zenski else 'przerwany'} błędem. {(z.log[-1] if z.log else '')[:200]}"
     else:
         streszczenie = ""
         for zdanie in re.split(r"(?<=[.!?])\s+", " ".join((z.podsumowanie or "").replace("**", "").split())):
             if streszczenie and len(streszczenie) + len(zdanie) > 220:
                 break
             streszczenie = f"{streszczenie} {zdanie}".strip()
-        tekst = f"Montażysta · {projekt}: {co} gotowy. {streszczenie}".strip()
+        tekst = f"Montażysta · {projekt}: {co} {'gotowa' if zenski else 'gotowy'}. {streszczenie}".strip()
     try:
         blad = wyslij_imessage(tekst)
     except (OSError, subprocess.TimeoutExpired) as e:
