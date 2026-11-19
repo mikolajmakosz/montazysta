@@ -992,3 +992,41 @@ Przyczyny i zmiany:
    około −20 dB), a prawdziwe „cenę” padło wcześniej, tuż po „samą”. Osobny krótki segment z tym „słowem”
    dał niezręczną ciszę. **Od teraz:** segment krótszy niż około 0,5 s, który zawiera jedno słowo, sprawdź
    głośnością. Jeśli jest dużo ciszej niż mowa obok, wytnij go i przesuń napis na prawdziwe miejsce słowa.
+
+## 91. Feedback z aplikacji: AI ZOOM (18.11.2026)
+> Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:56.9] Tutaj widzisz, miał być styl Apple, klasyczny na białym tle, a tutaj mi dorzuciłeś jakiś kremowy prostokąt, który zresztą na mnie nachodzi. Nie wiem, o co tu chodzi.”
+
+1. **Wybrany styl musi być czysty — żaden relikt innego stylu nie wchodzi do kadru.** Mikołaj: „miał być styl Apple, klasyczny na białym tle, a tutaj mi dorzuciłeś jakiś kremowy prostokąt”. Tu końcówka (animacja obserwowania) dalej rysowała beżowy „papier” `#e8e1d3` z Paper/Division, choć reszta filmu była Apple. **Od teraz:** gdy film jest w jednym stylu (np. Apple = czyste białe tło), sprawdź KAŻDĄ scenę, czy nie ciągnie elementów z innego stylu (kremowe tła, ziarno, winieta, ramki). Blokada w generatorze: w trybie Apple żaden element tła innego niż białe nie może się wyrenderować.
+
+2. **Nic nie może nachodzić na głowę/twarz bohatera.** Mikołaj: „kremowy prostokąt, który zresztą na mnie nachodzi”. To powtórka lekcji §61 (animacja obserwowania idzie NAD głowę, nie na nią) i §32/§87 („Jestem za nisko… napisy będą zasłaniały mi twarz”) — pokazuje, że tego trzeba pilnować najmocniej. **Od teraz:** po renderze obejrzyj pas twarzy i nad głową w każdej scenie (co 0,1 s); cokolwiek tam wchodzi (tło, karta, grafika, odznaka) odsuń lub zablokuj zanim Mikołaj to zauważy.
+
+3. **Animację obserwowania w Apple buduj od zera jako czystą przebitkę, nie przez `plan.obserwuj`.** To `plan.obserwuj` uruchamiał kremowy papier starego stylu. Powtórka tego, co już jest w pamięci (montaz-apple-obserwuj). **Od teraz:** w stylu Apple obserwowanie to okrągły awatar kanału na czystym białym tle (plus→tik), nigdy stary generator `obserwuj`.
+
+## 92. Feedback z aplikacji: kosuzlki polski (18.11.2026)
+> Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:00.7] Nie chodziło mi o stare, tylko o to, żebym mówił „stary”. - [podgląd 0:01.8] Nie polskiej, tylko polski. No dobra, to chciałbym, żebyś podjaśnił moje klipy, bo są za ciemne. Mają być dużo bardziej podjaśnione. Kolejna sprawa: jak mówię o Potulskim i Bednarku, to chciałem, żeby pojawiały się ich zdjęcia w tych koszulkach. Jak zauważysz, w bibliotece mediów masz to zdjęcie z tymi reprezentantami Polski. Potulski to ten, który jest w prawym górnym rogu, w tej koszulce. Bednarek to jest t”
+
+1. **Klipy bohatera domyślnie wychodzą za ciemne — podjaśniaj je od razu, zanim poprosi.** Mikołaj: „podjaśnij moje klipy, bo są za ciemne… mają być dużo bardziej podjaśnione”, i powtórzył „przede wszystkim skup się na tym, żeby podjaśnić te klipy, to jest dla mnie bardzo ważne” (powtórzenie = pilnuj najmocniej). To nie łamie §15/§135 (nie ruszaj „filtru/koloru” bez prośby) — tu prośba jest wyraźna i trwała dla jego własnych ujęć. **Od teraz:** przed renderem zmierz jasność twarzy w jego ujęciach; jeśli są ciemne, mocno podjaśnij (gamma + jasność, jak w tym filmie z ~77→~133 na niebieskim, ~117→~169 na szarym) i napisz w raporcie zmierzone wartości. Nie czekaj na uwagę — ciemne ujęcie to domyślny problem jego nagrań.
+
+2. **Gdy mówi o konkretnej osobie z nazwiska, pokaż zdjęcie TEJ osoby na jej słowie — zidentyfikowane z materiału, który dał.** Mikołaj: „jak mówię o Potulskim i Bednarku, to chciałem, żeby pojawiały się ich zdjęcia w tych koszulkach… w bibliotece mediów masz to zdjęcie z reprezentantami” (i dokładnie wskazał, który to który). **Od teraz:** przy każdym nazwisku padającym w narracji sprawdź bibliotekę mediów/materiały — jeśli jest tam zdjęcie tej osoby, wytnij ją i wstaw jej zdjęcie dokładnie na jej słowie (tak jak pozostałych bohaterów), zamiast zostawiać scenę bez niej. Osobę ze zbiorowego zdjęcia identyfikuj po jego opisie, nie zgaduj.
+
+3. **Powtórka: biała koszulka reprezentacji myli się kontroli z „wycinkiem z miniaturki”.** Mikołaja miniaturka sama pokazuje białą koszulkę, więc SIFT dopasowuje do niej każde zdjęcie białej koszulki (fałszywy alarm `kontrola_przebitek`, pokrewne §14/§123). **Od teraz:** zanim zgłosisz „wycinek z miniaturki”, sprawdź, czy to nie po prostu ten sam motyw (biała koszulka) na obu — i nie podmieniaj pliku użytkownika na internetowy z tego powodu.
+
+## 93. Feedback z aplikacji: kosuzlki polski (19.11.2026)
+> Mikołaj: „Ten film jest dobrze zmontowany, tylko dwie uwagi: - Przyciemniłeś go albo on jest teraz taki wyblakły, a miał być jaśniejszy klip, po prostu rozumiesz? - Na końcu, jak jest ta animacja, to ten ptaszek zaznacza się za późno.”
+
+1. **„Jaśniejszy" znaczy jasny I żywy, nie wyblakły — podjaśnianie nie może sprać koloru.** Mikołaj: „przyciemniłeś go albo on jest teraz taki wyblakły, a miał być jaśniejszy klip". Powtórka §92.1 (jego klipy domyślnie podjaśniaj), ale z nową pułapką: pierwsza poprawka (wysoka gamma, niski kontrast) dała mleczny, szarawy obraz — czyli wpadłeś w dokładnie ten wyprany look, przed którym ostrzega §15. **Od teraz:** podjaśniając jego ujęcia podbijaj jasność razem z nasyceniem i kontrastem (tu zadziałało gamma≈1,26 + brightness + saturation≈1,22 + contrast≈1,09), i po renderze zmierz nie tylko jasność twarzy, ale też nasycenie — jeśli kolory zblakły względem oryginału, to jest błąd, nie poprawka. Jasno i żywo naraz.
+
+2. **Znak potwierdzenia (ptaszek) na końcu musi zdążyć się narysować, zanim scena się skończy — kotwicz go wcześniej niż na ostatnim słowie.** Mikołaj: „ten ptaszek zaznacza się za późno". `klik` siedział na ostatnim słowie sceny, więc animacja rysowania ptaszka nie miała gdzie się dokończyć. **Od teraz:** każdą animację, która coś „domyka" na końcu (ptaszek, tik, odznaka), startuj na tyle wcześnie, by jej pełny przebieg (tu ~0,3–0,5 s) zmieścił się przed końcem ujęcia, i sprawdź na klatce blisko końca, że element jest już w stanie końcowym (ptaszek narysowany, „+" zniknął). Nie wieszaj domknięcia na ostatnim słowie.
+
+## 94. Jasność jego ujęć = poziom poprzednich filmów (Nowe koszulki, 19.11.2026)
+> Mikołaj: „Jeszcze jaśniej. Zobacz moje poprzednie filmy. Musi być jeszcze jaśniej. Wyrównaj do tego samego poziomu.”
+
+Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z §93.1 (gamma 1,26, contrast 1,09) okazało się
+**za ciemne**: twarz wyszła 118, a w jego poprzednich filmach jest wyraźnie jaśniej.
+- **Cel liczbowy:** jasność twarzy (Y 0–255, środek prostokąta twarzy z Vision) około **140–150**. Zmierzone 19.11 na gotowych
+  filmach: Ronaldo 152, Jesus 143, Polska–Szwecja 139, UCL 134, PZPN 126 (najciemniejszy). Nowe koszulki po poprawce: 146.
+- **Ten aparat i ten pokój** (C32xx, jasna ściana, surowa twarz około 83): `eq=gamma=1.55:brightness=0.08:saturation=1.28:contrast=1.12`
+  daje twarz około 145 i tło około 178 bez prześwietleń. Kontrast 1,12 i nasycenie 1,28 trzymają kolor, więc nie ma
+  mleka z §93.1.
+- **Od teraz:** przed oddaniem podglądu zmierz jasność twarzy na kilkunastu klatkach i porównaj z celem. Poniżej 135
+  podjaśnij, zanim on zobaczy film. W raporcie podaj zmierzoną wartość.
