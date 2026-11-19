@@ -192,6 +192,18 @@ def wymiary(wideo):
     return int(w), int(h), fps
 
 
+def krzywa_jasnosci(mnoznik, kolano=0.78):
+    """Filtr ffmpeg jak suwak „Jasność” w programie do montażu: każdy kanał razy mnożnik (czerń zostaje czarna,
+    kolor się nie spiera), a powyżej kolana światła hamują łagodnie zamiast się przepalać. 1,0 = bez zmian."""
+    pkt = []
+    for x in (0, .05, .1, .15, .2, .25, .3, .35, .4, .45, .5, .55, .6, .7, .8, .9, 1):
+        y = x * float(mnoznik)
+        if y > kolano:
+            y = kolano + (1 - kolano) * (1 - math.exp(-(y - kolano) / (1 - kolano)))
+        pkt.append(f"{x:.2f}/{min(y, 1):.3f}")
+    return "curves=master='" + " ".join(pkt) + "'"
+
+
 def kadr_karty(wideo, karta, reczny=None):
     """Układ „karta”: skala i położenie nagrania tak, żeby twarz miała wielkość i miejsce jak we wzorze
     (mediana z 8 klatek). Pilnuje, żeby nagranie wypełniało całą kartę. Zwraca dict z lewo, gora,
@@ -357,7 +369,11 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         wzm = wzm_zrodla[i]
         # 9.11 (KRAKÓW): dwa klipy dialogu o różnej jasności („na jednym jestem przyciemniony”). Segment może
         # mieć własne "korekta_obrazu" (filtr ffmpeg, np. curves), dokładane po korekcie stylu.
-        korekta = ",".join(k for k in (styl.get("korekta_obrazu"), s.get("korekta_obrazu")) if k)
+        # 19.11 (Nowe koszulki): „jasnosc” = suwak jasności jak w programie do montażu (mnożenie z łagodnym
+        # hamowaniem świateł). Gamma podnosiła czerń i dawała mleczny, wyblakły obraz (LEKCJE §94).
+        jasn = s.get("jasnosc", styl.get("jasnosc"))
+        korekta = ",".join(k for k in (krzywa_jasnosci(jasn) if jasn else None, styl.get("korekta_obrazu"),
+                                       s.get("korekta_obrazu")) if k)
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr])
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")

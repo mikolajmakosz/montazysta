@@ -1025,8 +1025,11 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 **za ciemne**: twarz wyszła 118, a w jego poprzednich filmach jest wyraźnie jaśniej.
 - **Cel liczbowy:** jasność twarzy (Y 0–255, środek prostokąta twarzy z Vision) około **140–150**. Zmierzone 19.11 na gotowych
   filmach: Ronaldo 152, Jesus 143, Polska–Szwecja 139, UCL 134, PZPN 126 (najciemniejszy). Nowe koszulki po poprawce: 146.
-- **Ten aparat i ten pokój** (C32xx, jasna ściana, surowa twarz około 83): `eq=gamma=1.55:brightness=0.08:saturation=1.28:contrast=1.12`
-  daje twarz około 145 i tło około 178 bez prześwietleń. Kontrast 1,12 i nasycenie 1,28 trzymają kolor, więc nie ma
-  mleka z §93.1.
+- **Jak rozjaśniać (19.11, druga uwaga tego dnia):** „Teraz są jakieś wyblakłe znowu. Masz mi to podjaśnić, jak w takim
+  typowym programie montażowym, gdy zwiększam jasność.” Gamma (także z kontrastem) podnosi czerń: 26 → 83, a to jest
+  właśnie mleko. **Nie używaj gamma do rozjaśniania jego ujęć.** Użyj `"jasnosc": <mnożnik>` w `styl` planu (albo
+  w segmencie). To suwak jak w programie do montażu (`krzywa_jasnosci` w zbuduj_rolke.py): czerń zostaje głęboka, kolor
+  się nie spiera, światła hamują łagodnie. Ten aparat i ten pokój (C32xx, surowa twarz około 83): `"jasnosc": 1.85`
+  daje twarz 146, czerń około 49 i nasycenie twarzy 0,46 (surowe 0,49).
 - **Od teraz:** przed oddaniem podglądu zmierz jasność twarzy na kilkunastu klatkach i porównaj z celem. Poniżej 135
   podjaśnij, zanim on zobaczy film. W raporcie podaj zmierzoną wartość.
