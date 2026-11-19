@@ -305,11 +305,12 @@ async function odswiezZSerwera() {
   const s = await api("/api/projekt?folder=" + encodeURIComponent(st.folder));
   const stareKlipy = JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length]));
   const staryMontaz = kluczMontazu();
-  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka"]) st.p[k] = s[k];
+  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka", "jasnosc", "jasnosc_planu"]) st.p[k] = s[k];
   if (!staryMontaz && st.p.montaz) st.transkrypcja = "montaz";   // pierwszy montaż: od razu tekst po cięciach
   if (!st.klip && st.p.klipy[0]) { st.klip = st.p.klipy[0].id; ustawWideo(); }
   renderKlipy();
   renderMedia();
+  renderJasnosc();
   if (stareKlipy !== JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length])) || staryMontaz !== kluczMontazu()) {
     renderTranskrypcja();
     if (st.widok === "zrodlo") ustawWideo(true);
@@ -342,7 +343,42 @@ function opcjePresetow(select, wartosc, pusta = "Apple (domyślny)") {
 function renderDomyslne() {
   $("#p-napisy").value = st.p.napisy || "tff";
   $("#p-glosnosc").checked = !!st.p.wyrownaj_glosnosc;
+  renderJasnosc();
 }
+
+// ---- suwak „Jasność klipów” (19.11): mnożnik jak w programie do montażu; podgląd na żywo filtrem CSS,
+// „Zastosuj” zapisuje w projekcie i przebudowuje podgląd (bez Claude'a, nie zużywa limitu)
+const jasnoscZastosowana = () => st.p?.jasnosc ?? st.p?.jasnosc_planu ?? 1;
+let jasnoscWPliku = null, czasPlikuJasnosci = null, suwakRuszony = false;
+const formatJasnosci = (v) => "×" + Number(v).toFixed(2).replace(".", ",");
+function renderJasnosc() {
+  if (!st.p) return;
+  // jasność „wypalona” w obecnym pliku podglądu: zmienia się dopiero, gdy przyjdzie nowy podgląd
+  const czas = st.p.podglad?.czas ?? null;
+  if (jasnoscWPliku === null || (czas !== czasPlikuJasnosci && !st.p.podglad_w_toku)) {
+    jasnoscWPliku = jasnoscZastosowana(); czasPlikuJasnosci = czas;
+  }
+  const s = $("#p-jasnosc");
+  if (!suwakRuszony) s.value = jasnoscZastosowana();
+  $("#p-jasnosc-wartosc").textContent = formatJasnosci(s.value);
+  const zmieniona = Math.abs(Number(s.value) - jasnoscZastosowana()) > 0.001;
+  $("#p-jasnosc-zastosuj").hidden = $("#p-jasnosc-cofnij").hidden = !zmieniona;
+  // CSS brightness() też mnoży kanały, więc podgląd na żywo jest bliski temu, co da render
+  // w widoku „Klipy” leci surowe nagranie (bez korekty), w podglądzie plik z już wypaloną jasnością
+  const k = Number(s.value) / (st.widok === "podglad" ? (jasnoscWPliku || 1) : 1);
+  $("#wideo").style.filter = Math.abs(k - 1) > 0.001 ? `brightness(${k.toFixed(3)})` : "";
+}
+$("#p-jasnosc").addEventListener("input", () => { suwakRuszony = true; renderJasnosc(); });
+$("#p-jasnosc-cofnij").addEventListener("click", () => { suwakRuszony = false; renderJasnosc(); });
+$("#p-jasnosc-zastosuj").addEventListener("click", proba(async () => {
+  const wartosc = Number($("#p-jasnosc").value);
+  const r = await api("/api/jasnosc", { folder: st.folder, wartosc });
+  st.p.jasnosc = r.jasnosc;
+  suwakRuszony = false;
+  renderJasnosc();
+  komunikat(`Jasność ${formatJasnosci(wartosc)}` + (r.podglad ? ": renderuję nowy podgląd" : st.p.montaz ? ": wejdzie przy następnym renderze" : ": wejdzie przy pierwszym montażu"));
+  odpytuj();
+}));
 $("#p-glosnosc").addEventListener("change", proba(async (e) => {
   st.p.wyrownaj_glosnosc = e.target.checked;
   const r = await api("/api/glosnosc", { folder: st.folder, wlacz: e.target.checked });
@@ -1159,6 +1195,7 @@ $("#wideo").addEventListener("ended", () => {
 
 function przelaczWidok(w) {
   st.widok = w;
+  renderJasnosc();
   $$(".zakladki [data-widok]").forEach((b) => b.classList.toggle("aktywna", b.dataset.widok === w));
   $("#pomijaj").parentElement.hidden = w !== "zrodlo";
   ustawWideo();

@@ -1033,3 +1033,10 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   daje twarz 146, czerń około 49 i nasycenie twarzy 0,46 (surowe 0,49).
 - **Od teraz:** przed oddaniem podglądu zmierz jasność twarzy na kilkunastu klatkach i porównaj z celem. Poniżej 135
   podjaśnij, zanim on zobaczy film. W raporcie podaj zmierzoną wartość.
+- **Za jasno też jest źle (19.11, trzecia uwaga):** „Teraz klipy są trochę zbyt przepalone.” Przy ×1,85 ponad 20% obrazu
+  miało jasność ponad 230 (ściana i światła na twarzy), a w jego gotowych filmach to 1–2%. Potem Mikołaj poprosił:
+  „Zaprojektuj mi w programie suwak tak, żebym mógł sam dostosować jasność.” Montażysta ma od teraz suwak „Jasność
+  klipów” w projekcie (`projekt.json` → `"jasnosc"`). Jego wartość aplikacja wpisuje do `styl.jasnosc` planu przed
+  każdym renderem i ona wygrywa z planem. **Gdy projekt ma ustawioną jasność, nie zmieniaj jej w planie.** Bez
+  suwaka zaczynaj od około ×1,6 (twarz około 127, czerń głęboka, kolor jak w surowym nagraniu) i pilnuj, żeby
+  pikseli powyżej 230 było najwyżej kilka procent.

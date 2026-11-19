@@ -352,3 +352,9 @@ details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: v
 .m-obraz-wrap .mini-ramka .nr { width: 16px; height: 16px; left: -8px; top: -8px; font-size: 9px; border-width: 1px; }
 .m-obraz-wrap:hover img { filter: brightness(.96); }
 @media (max-width: 760px) { .mini-tresc { grid-template-columns: 1fr; } }
+
+/* ---------- suwak jasności klipów (19.11) ---------- */
+.suwak-jasnosci { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; background: var(--tlo3); border-radius: 16px; }
+.suwak-jasnosci input[type=range] { width: 100%; accent-color: var(--czarny); }
+.suwak-jasnosci .przyp { font-size: 11px; line-height: 1.35; }
+.jasnosc-przyciski { justify-content: flex-end; gap: 6px; } .jasnosc-przyciski:not(:has(button:not([hidden]))) { display: none; }

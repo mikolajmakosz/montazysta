@@ -261,6 +261,7 @@ def projekt_dla_przegladarki(folder):
     p["montaz"] = montaz_projektu(folder, p)
     p["podglad_w_toku"] = trwa(folder, "podglad")
     p["miniaturka"] = wynik_miniaturki(folder)
+    p["jasnosc_planu"] = jasnosc_planu(sciezka_planu(folder))
     # instrukcja dla Claude'a zmieniona od ostatniej tury: „Zaktualizuj film” liczy to jako zmianę
     ostatnia = next((g for g in reversed(p["generacje"]) if g.get("sesja")), None)
     p["nowe_zasady"] = bool(ostatnia) and ostatnia.get("instrukcja") != odcisk_instrukcji()
@@ -1178,6 +1179,30 @@ def glosnosc_do_planu(folder, plan):
         zapisz_json(plan, pl)
 
 
+def jasnosc_planu(plan):
+    pl = czytaj_json(plan) or {}
+    return (pl.get("styl") or {}).get("jasnosc")
+
+
+def jasnosc_do_planu(folder, plan):
+    """Suwak „Jasność klipów” (19.11, Mikołaj: „żebym mógł sam dostosować jasność”) → "jasnosc" w stylu planu,
+    czyli mnożnik jak suwak w programie do montażu (krzywa_jasnosci w zbuduj_rolke.py). Wartość z suwaka wygrywa
+    z tym, co ustawił Claude; rozjaśnianie gammą (eq=gamma/brightness) wtedy wypada, bo dawało wyblakły obraz."""
+    wartosc = (wczytaj(folder) or {}).get("jasnosc")
+    pl = czytaj_json(plan)
+    if wartosc is None or pl is None:
+        return
+    styl = pl.setdefault("styl", {})
+    zmiana = styl.get("jasnosc") != wartosc
+    styl["jasnosc"] = wartosc
+    k = styl.get("korekta_obrazu") or ""
+    if k.startswith("eq=") and ("gamma" in k or "brightness" in k):
+        styl.pop("korekta_obrazu")
+        zmiana = True
+    if zmiana:
+        zapisz_json(plan, pl)
+
+
 def render_podgladu(z, folder):
     """Po pracy Claude'a: szybki render, jeśli Claude go nie zrobił albo zmienił plan później."""
     hf = os.path.join(folder, "MONTAZ_HF")
@@ -1186,6 +1211,7 @@ def render_podgladu(z, folder):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
     glosnosc_do_planu(folder, plan)
+    jasnosc_do_planu(folder, plan)
     # polskie znaki w napisach z transkrypcji (6.11): także przy podglądzie bez Claude'a
     n = subprocess.run([sys.executable, os.path.join(APP, "kontrola_napisow.py"), folder, "--napraw"],
                        capture_output=True, text=True)
@@ -1625,6 +1651,7 @@ def render_finalny(folder):
 
     def praca(z):
         glosnosc_do_planu(folder, plan)
+        jasnosc_do_planu(folder, plan)
         polecenie = [sys.executable, os.path.join(SKRYPTY, "zbuduj_rolke.py"), plan, "--render"]
         # segmenty wycięte po ostatniej zmianie planu → nie tnij drugi raz
         wideo = os.path.join(folder, "MONTAZ_HF", "assets", "wideo")
@@ -3236,6 +3263,20 @@ class Obsluga(BaseHTTPRequestHandler):
             return {"podglad": False}
         podglad_po_cieciu(folder)
         return {"podglad": True}
+
+    def api_jasnosc(self, d):
+        """Suwak jasności klipów: zapis w projekcie i nowy podgląd (bez Claude'a). wartosc None = jak ustawi Claude."""
+        folder = d["folder"]
+        w = d.get("wartosc")
+        w = None if w is None else round(min(max(float(w), 0.5), 3.0), 2)
+        zmien(folder, lambda p: p.update(jasnosc=w))
+        plan = os.path.join(folder, "MONTAZ_HF", "plan.json")
+        if not os.path.exists(plan) or trwa(folder, "claude") or trwa(folder, "render"):
+            return {"podglad": False, "jasnosc": w}
+        jasnosc_do_planu(folder, plan)
+        os.utime(plan)   # render_podgladu pomija render, gdy podgląd jest nowszy niż plan
+        podglad_po_cieciu(folder)
+        return {"podglad": True, "jasnosc": w}
 
     def api_klipy_kolejnosc(self, d):
         def f(p):

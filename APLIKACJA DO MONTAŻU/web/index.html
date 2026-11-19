@@ -98,6 +98,14 @@
         <div id="postep" class="postep" hidden><div></div><span></span></div>
         <label class="przelacznik" title="Każdy klip osobno do tej samej głośności (-16 LUFS). Wyłączone: jedno wzmocnienie dla całego filmu, różnice między klipami zostają.">
           <input type="checkbox" id="p-glosnosc"> Wyrównaj głośność klipów</label>
+        <div class="suwak-jasnosci" id="jasnosc-blok">
+          <div class="wiersz miedzy"><label for="p-jasnosc" class="podtytul">Jasność klipów</label>
+            <span class="pigulka" id="p-jasnosc-wartosc">×1,00</span></div>
+          <input type="range" id="p-jasnosc" min="1" max="2.2" step="0.05" value="1" aria-describedby="p-jasnosc-opis">
+          <span class="przyp" id="p-jasnosc-opis">Jak suwak jasności w programie do montażu. Przesuń, a zobaczysz efekt w odtwarzaczu. „Zastosuj” przebuduje podgląd (bez Claude'a).</span>
+          <div class="wiersz jasnosc-przyciski"><button id="p-jasnosc-cofnij" class="drugi maly" hidden>Cofnij</button>
+            <button id="p-jasnosc-zastosuj" class="glowny maly" hidden>Zastosuj</button></div>
+        </div>
       </section>
 
       <section>
