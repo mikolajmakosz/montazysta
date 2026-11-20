@@ -1040,3 +1040,25 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   każdym renderem i ona wygrywa z planem. **Gdy projekt ma ustawioną jasność, nie zmieniaj jej w planie.** Bez
   suwaka zaczynaj od około ×1,6 (twarz około 127, czerń głęboka, kolor jak w surowym nagraniu) i pilnuj, żeby
   pikseli powyżej 230 było najwyżej kilka procent.
+
+## 95. Feedback z czatu: Nowy selekcjoner (20.11.2026) — zdjęcia, przybliżenia, obserwowanie w dialogu
+> Mikołaj: „zdjęcia, które tam wrzucasz, one się tak nagle przybliżają (…) nigdy tak nie było w moich
+> przykładach”; „za mało przybliżeń i są za mało dynamiczne. Nie pojawiają się wtedy, kiedy (…) coś
+> podkreślam”; „animacja w przypadku dialogów (…) nie na tym kremowym tle. Ma być przezroczysta”.
+
+1. **Zdjęcia nie wlatują z przybliżenia.** Było: skala 0,2 → 1 z rozmyciem 24 px (warstwa zdjęć) i
+   0,6 → 1 + powolne powiększanie 1,03 w przebitkach. Wzór (`timeforfootball/EXAMPLES`, 8d9f…, 17,3 s):
+   zdjęcia płynnie się pojawiają w ~0,13 s, jedno po drugim, bez skoku skali. **Od teraz:** wejście =
+   krycie 0 → 1 w 0,15 s (skala najwyżej 0,96 → 1, bez rozmycia), bez dryfu i bez powiększania przy
+   „podświetleniu” (podświetlenie = jasność). `styl.json → zdjecie` ma już te wartości.
+2. **Przybliżenia jak w przykładach: często, na akcentach, z ruchem.** Zmierzone w EXAMPLES: kadr
+   zmienia się co ~0,8–1,5 s (szeroko ↔ blisko), skok pada na podkreślanym słowie, a między skokami
+   kadr powoli najeżdża. U nas było 18 zmian na 54 s, o 6–8 % — niewidoczne. **Od teraz:** w filmach
+   „ja” i w scenkach-rozmowach plan ma `"przyblizenia": "dynamiczne"`: generator sam stawia skoki
+   1,0 ↔ 1,14 na słowach w kolorze (co najmniej 0,8 s odstępu, a po 1,3 s spokoju na początku frazy) i
+   najazd +5 %/s (maks. +7 %) do następnego skoku. Środek przybliżenia liczy z twarzy tak, żeby włosy
+   nie wyszły poza kadr. Nie wpisuj ręcznie `kadry` z 1,06–1,08.
+3. **Obserwowanie bez kremowego tła poza Division.** Kremowy „papier” jest tylko w układzie Division.
+   W zwykłym filmie i w dialogu samo kółko stoi nad nagraniem na klatce piersiowej pod brodą (jak w
+   EXAMPLES); `srodek_y_px` w górnej połowie jest wtedy ignorowany (to twarz). Powtórka §91 (kremowy
+   prostokąt w Apple): relikt innego stylu znowu wszedł do kadru.

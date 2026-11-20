@@ -150,6 +150,15 @@ których opis milczy, nie ruszaj: zostają jak w zaznaczeniach albo w obecnym mo
 zrób listę „Opis montażu → co zrobiłem”: każde życzenie z opisu po kolei, z czasem w filmie i
 użytym stylem, a czego nie dało się zrobić i dlaczego.
 
+**Przybliżenia i zdjęcia jak w przykładach (20.11, Nowy selekcjoner; LEKCJE §95).** W filmie „ja” i w
+scence-rozmowie wpisz w plan `"przyblizenia": "dynamiczne"` i NIE pisz ręcznie `kadry`: generator sam
+stawia skoki szeroko ↔ blisko na słowach w kolorze i powolny najazd między nimi (Mikołaj: „za mało
+przybliżeń i są za mało dynamiczne”). Zdjęcia w przebitkach pojawiają się płynnie (krycie 0 → 1 w
+0,15 s, skala najwyżej od 0,96), nigdy nie wlatują z małej skali ani z rozmycia i nie powiększają się
+potem (Mikołaj: „nagle się przybliżają, nigdy tak nie było w moich przykładach”). Gotowych
+szablonów stylów (`presety/…`, np. „Rozmowa”) to nie zmienia: ich ruch jest zmierzony i zatwierdzony. Animacja obserwowania
+poza Division jest przezroczysta, na klatce piersiowej: nie ustawiaj jej `srodek_y_px` w górnej połowie.
+
 **Scenka-rozmowa: każda kwestia z opisu pada, w jego kolejności (5.11, UCL).** Gdy Mikołaj rozpisuje
 dialog („on mówi…, ten odpowiada…”), każda przytoczona kwestia jest w filmie, w tej kolejności i u tej
 osoby. Nie podmieniaj jej podobną kwestią z innego klipu (UCL: zamiast argumentu „A widziałeś gola

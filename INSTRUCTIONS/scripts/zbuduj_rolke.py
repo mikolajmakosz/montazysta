@@ -437,9 +437,11 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
 # 2. kompozycje
 # --------------------------------------------------------------------------
 
-def scena_ujecia(i, dl, kadry, styl, y0=None, uklad=None):
+def scena_ujecia(i, dl, kadry, styl, y0=None, uklad=None, srodek=None):
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
-    zestaw = ",\n      ".join(f"[{t:.3f}, {k}]" for t, k in kadry)
+    # kadr: [t, skala] = twarda zmiana; [t, skala, skala_konca] = twarda zmiana i powolny najazd do następnej
+    zestaw = ",\n      ".join("[" + ", ".join(f"{v:.3f}" if j == 0 else f"{v}" for j, v in enumerate(k)) + "]" for k in kadry)
+    srodek = srodek or styl["kadr_srodek_przyblizenia"]
     # układ Division: nagranie tylko w dolnej połówce (okno), u góry przebitka;
     # segment może go włączyć albo wyłączyć niezależnie od całego filmu
     uklad = uklad or styl.get("uklad")
@@ -470,13 +472,82 @@ def scena_ujecia(i, dl, kadry, styl, y0=None, uklad=None):
     const kadry = [
       {zestaw}
     ];
-    for (const [t, skala] of kadry) {{
-      tl.set("#kadr", {{ scale: skala, transformOrigin: "{styl['kadr_srodek_przyblizenia']}" }}, t);
-    }}
+    // 20.11: jak w przykładach — między skokami kadr powoli najeżdża (trzeci element = skala na końcu)
+    kadry.forEach(([t, skala, koniec], j) => {{
+      tl.set("#kadr", {{ scale: skala, transformOrigin: "{srodek}" }}, t);
+      if (koniec !== undefined && koniec !== skala) {{
+        const nast = j + 1 < kadry.length ? kadry[j + 1][0] : {dl:.3f};
+        tl.fromTo("#kadr", {{ scale: skala }}, {{ scale: koniec, duration: Math.max(nast - t - 0.001, 0.01),
+          ease: "none", immediateRender: false }}, t);
+      }}
+    }});
     window.__timelines["ujecie-{i}"] = tl;
   </script>
 </template>
 """
+
+
+# 20.11 (Nowy selekcjoner): „za mało przybliżeń i są za mało dynamiczne, nie pojawiają się, kiedy coś
+# podkreślam”. Zmierzone w timeforfootball/EXAMPLES: kadr zmienia się co ~0,8–1,5 s, skok szeroko ↔ blisko
+# na akcentowanym słowie, a między skokami kadr powoli najeżdża. Plan włącza to kluczem
+# "przyblizenia": "dynamiczne" (segmenty zwykłe, nie karta / Division).
+PRZYBLIZENIA = {"szeroko": 1.0, "blisko": 1.14, "najazd_na_s": 0.05, "najazd_max": 0.07,
+                "min_odstep_s": 0.8, "cisza_max_s": 1.3, "przed_koncem_s": 0.45}
+
+
+def slowa_planu(frazy):
+    """[(czas, akcent, początek_frazy)] ze wszystkich fraz planu; akcent = słowo w kolorze (fiolet)."""
+    wynik = []
+    for fr in frazy or []:
+        pierwsze = True
+        for el in fr:
+            if isinstance(el, list) and len(el) >= 2 and isinstance(el[1], (int, float)):
+                wynik.append((float(el[1]), len(el) > 2 and bool(el[2]), pierwsze))
+                pierwsze = False
+    return sorted(wynik)
+
+
+def kadry_dynamiczne(s, nr, slowa, cfg):
+    """Kadry segmentu w czasie planu: skok na akcencie (min. odstęp), skok na początku frazy po dłuższym
+    spokoju, poziomy na zmianę szeroko/blisko (segmenty też na zmianę), najazd do następnej zmiany."""
+    od, do = s["od"], s["do"]
+    punkty = [od]
+    for t, akcent, poczatek in slowa:
+        if not (od + 0.05 < t < do - cfg["przed_koncem_s"]):
+            continue
+        odstep = t - punkty[-1]
+        if (akcent and odstep >= cfg["min_odstep_s"]) or (poczatek and odstep >= cfg["cisza_max_s"]):
+            punkty.append(t - 0.03)   # tuż przed słowem, żeby skok padł razem z nim
+    poziomy = (cfg["szeroko"], cfg["blisko"])
+    kadry = []
+    for j, t in enumerate(punkty):
+        sk = poziomy[(nr + j) % 2]
+        nast = punkty[j + 1] if j + 1 < len(punkty) else do
+        kadry.append([round(t, 3), sk, round(sk + min(cfg["najazd_na_s"] * (nast - t), cfg["najazd_max"]), 3)])
+    return kadry
+
+
+def srodek_przyblizenia(wideo, sz, smax):
+    """Środek przybliżenia na twarzy, ale nie wyżej niż trzeba, żeby przy największej skali nie uciąć
+    włosów (włosy ≈ pół wysokości twarzy nad ramką Vision). None, gdy nie widać twarzy."""
+    bin_ = os.path.join(TU, "twarz")
+    if not os.path.exists(bin_):
+        subprocess.run(["swiftc", "-O", os.path.join(TU, "twarz.swift"), "-o", bin_],
+                       check=True, capture_output=True)
+    r = subprocess.run([bin_, wideo, "6"], capture_output=True, text=True)
+    try:
+        twarze = json.loads(r.stdout)
+    except ValueError:
+        return None
+    if not twarze:
+        return None
+    k = sz / wymiary(wideo)[0]
+    med = lambda a: sorted(a)[len(a) // 2]
+    cx = med([t["x"] + t["w"] / 2 for t in twarze]) * k
+    cy = med([t["y"] + t["h"] / 2 for t in twarze]) * k
+    wlosy = med([t["y"] - 0.5 * t["h"] for t in twarze]) * k
+    oy = min(cy, (wlosy * smax - 12) / (smax - 1)) if smax > 1 else cy
+    return f"{cx:.0f}px {max(oy, 0):.0f}px"
 
 
 def scena_karty(i, dl, styl, k, z_glowa):
@@ -992,12 +1063,19 @@ def main():
             print(f"  segment {i} (karta): skala {k['skala']:.2f}, nagranie od ({k['lewo']:.0f}, {k['gora']:.0f})"
                   + ("" if k["twarz"] else " — NIE ZNALAZŁEM TWARZY, kadr domyślny")
                   + (f", głowa nad kartą z {k['pas']} wierszy" if k["pas"] > 0 else ", głowa nie sięga karty"))
-            if any(abs(z - 1.0) > 1e-3 for _, z in s.get("kadry", [])):
+            if any(abs(k[1] - 1.0) > 1e-3 for k in s.get("kadry", [])):
                 print(f"  ⚠ segment {i} (karta): przybliżenia „kadry” są pomijane (wzór ich nie ma)")
             with open(os.path.join(proj, f"compositions/ujecie-{i}.html"), "w", encoding="utf-8") as f:
                 f.write(scena_karty(i, s["do"] - s["od"], styl, k, k["pas"] > 0))
             continue
-        kadry = [(round(t - s["od"], 3), k) for t, k in s.get("kadry", [[s["od"], 1.0]])]
+        srodek = None
+        if plan.get("przyblizenia") == "dynamiczne" and (s.get("uklad") or styl.get("uklad")) != "division":
+            cfg = {**PRZYBLIZENIA, **styl.get("przyblizenia", {})}
+            s["kadry"] = kadry_dynamiczne(s, i - 1, slowa_planu(plan.get("frazy")), cfg)
+            srodek = srodek_przyblizenia(os.path.join(proj, f"assets/wideo/seg_{i}.mp4"), styl["kadr"]["szer"],
+                                         cfg["blisko"] + cfg["najazd_max"])
+            print(f"  segment {i}: {len(s['kadry'])} przybliżeń (dynamiczne), środek {srodek or 'ze stylu'}")
+        kadry = [[round(k[0] - s["od"], 3), *k[1:]] for k in s.get("kadry", [[s["od"], 1.0]])]
         y0 = s.get("zrodlo_y0")
         # Division: kadr liczony z twarzy w tym ujęciu, chyba że plan ustawia go ręcznie
         # ("kadr_twarzy": false w segmencie). Ręczne zrodlo_y0 bez tego klucza jest pomijane,
@@ -1012,7 +1090,7 @@ def main():
             else:
                 print(f"  segment {i} (Division): nie znalazłem twarzy, zrodlo_y0 = {y0 if y0 is not None else dv['zrodlo_y0']}")
         with open(os.path.join(proj, f"compositions/ujecie-{i}.html"), "w", encoding="utf-8") as f:
-            f.write(scena_ujecia(i, s["do"] - s["od"], kadry, styl, y0, s.get("uklad")))
+            f.write(scena_ujecia(i, s["do"] - s["od"], kadry, styl, y0, s.get("uklad"), srodek))
 
     for d in plan.get("zdjecia", []):
         d["_sciezka"] = os.path.normpath(os.path.join(proj, d["plik"]))
@@ -1043,7 +1121,8 @@ def main():
     if obserwuj:
         import edytorski
         with open(os.path.join(proj, "compositions/obserwuj.html"), "w", encoding="utf-8") as f:
-            f.write(edytorski.scena_obserwuj(obserwuj, os_czasu, styl, proj, awatar_kanalu(plan, proj)))
+            division = any((s.get("uklad") or styl.get("uklad")) == "division" for s in segmenty)
+            f.write(edytorski.scena_obserwuj(obserwuj, os_czasu, styl, proj, awatar_kanalu(plan, proj), division))
     for p in os.listdir(os.path.join(proj, "compositions")):
         if p.startswith("przebitka-"):
             os.remove(os.path.join(proj, "compositions", p))

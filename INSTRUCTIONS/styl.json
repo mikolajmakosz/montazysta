@@ -58,9 +58,12 @@
   "odstep_nad_napisem_px": 30,
   "zaokraglenie_px": 18,
   "cien": "0 8px 30px rgba(0,0,0,0.5)",
-  "wejscie_s": 0.18,
-  "skala_startowa": 0.2,
-  "rozmycie_startowe_px": 24
+  "wejscie_s": 0.15,
+  "skala_startowa": 0.96,
+  "rozmycie_startowe_px": 0,
+  "_wejscie_20_11": "20.11 (Nowy selekcjoner): „zdjęcia nagle się przybliżają, nigdy tak nie było w przykładach”. Wzór (EXAMPLES 8d9f…): zdjęcia płynnie się pojawiają (~0,13 s), bez przybliżania. Było: skala 0,2 + rozmycie 24 px.",
+  "krycie_startowe": 0,
+  "wejscie_ease": "power1.out"
  },
  "kadr_srodek_przyblizenia": "50% 40%",
  "edytorski": {

@@ -194,10 +194,16 @@ def wytnij_awatar(zrodlo, cel, rozmiar):
     kw.save(cel)
 
 
-def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara):
+def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara, division=True):
     sz, wy = styl["kadr"]["szer"], styl["kadr"]["wys"]
     D = cfg.get("srednica_px", 280)
     cy = cfg.get("srodek_y_px", 1470)
+    # 20.11 (Nowy selekcjoner, dialog TFF): „nie chcę, żeby była na tym kremowym tle. Moja animacja ma być
+    # przezroczysta, tak samo jak na przykładach tych filmów dialogowych”. Kremowy papier należy tylko do
+    # układu Division (górna połówka). Bez Division: samo kółko nad nagraniem, na klatce piersiowej pod
+    # brodą (jak w EXAMPLES), nigdy w górnej połowie, bo tam jest twarz.
+    if not division and cy < wy / 2:
+        cy = 1470
     odznaka = round(D * 0.36)
     # 5.11 (UCL): na nagraniu napis zasłaniał dół kółka i odznakę „+”. Awatar na nagraniu (poniżej połowy kadru)
     # kończy się razem z odznaką co najmniej 30 px nad górą napisu.
@@ -219,7 +225,7 @@ def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara):
     # 1.11 (Mikołaj): animacja obserwowania stoi na tym samym kremowym papierze co wycinanki Paper PNG,
     # nie na czerni. Awatar w górnej połówce (Division) → papier tylko na górze, nagranie zostaje pod spodem;
     # awatar niżej (na nagraniu) → bez papieru.
-    papier_h = wy // 2 if cy < wy / 2 else 0
+    papier_h = wy // 2 if (division and cy < wy / 2) else 0
     papier = (f"""<div id="ob-papier" class="clip" data-start="{on:.3f}" data-duration="{os_czasu.dlugosc - on:.3f}" data-track-index="1">
       <svg width="0" height="0" style="position:absolute"><defs>
         <filter id="ob-ziarno" x="0" y="0" width="100%" height="100%">
