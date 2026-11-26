@@ -1062,3 +1062,10 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    W zwykłym filmie i w dialogu samo kółko stoi nad nagraniem na klatce piersiowej pod brodą (jak w
    EXAMPLES); `srodek_y_px` w górnej połowie jest wtedy ignorowany (to twarz). Powtórka §91 (kremowy
    prostokąt w Apple): relikt innego stylu znowu wszedł do kadru.
+
+## 96. Feedback z aplikacji: Getafe siłownia #1 (26.11.2026)
+> Mikołaj: „Dobra, tam jest jeden problem, bo ty zrobiłeś generalnie b-rola, jak Krzysztof mówi o wskazówkach, a to ma być tak: zauważ, że ten zawodnik w przypadku Lecha mówi, co będzie robił, i później zaczyna robić te ćwiczenie. Chciałem, żeby było tak samo, żeby on powiedział i później zaczął robić.”
+
+1. **W filmie instruktażowym bohater najpierw mówi, potem pokazuje — nie rób ćwiczenia pod głosem.** Mikołaj: „zauważ, że ten zawodnik w przypadku Lecha mówi, co będzie robił, i później zaczyna robić te ćwiczenie. Chciałem, żeby było tak samo". Zrobiłem odwrotnie: nałożyłem ćwiczenie jako b-roll (kompozyt obraz+audio) pod wypowiedź o wskazówce. **Od teraz:** we wzorze „mówi → robi" każda porada idzie w dwóch krokach — bohater wygłasza całą kwestię do kamery, a dopiero osobne cięcie PO niej pokazuje samo ćwiczenie. Nie składaj ćwiczenia pod głos. Pamięć [[montaz-silownia-film-wzor]] jest już poprawiona (mowa do kamery, potem osobne cięcie z ćwiczeniem, bez kompozytów).
+
+2. **Zanim wybierzesz, jak zmontować scenę demonstracyjną, zmierz strukturę wzoru: czy głos i akcja lecą równocześnie, czy po kolei.** To rozszerzenie zasady „mierz wzór, nie zgaduj" (§9, §75, §82): błąd nie był w treści ani czasach, tylko w samym sposobie montażu, bo założyłem kompozyt zamiast sprawdzić, że we wzorze Lecha wypowiedź i ćwiczenie są rozdzielone w czasie. **Od teraz:** przy filmie „z przykładem/wzorem" najpierw ustal na nim porządek mowy i akcji (równolegle vs sekwencyjnie) i dopiero wtedy decyduj o montażu.
