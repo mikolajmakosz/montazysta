@@ -20,6 +20,7 @@ Uruchomienie:
 import argparse
 import collections
 import datetime
+import glob
 import hashlib
 import html
 import json
@@ -799,6 +800,283 @@ def linki_z_opisu(z, folder, p, uwagi=""):
             "kiedy):\n" + "\n".join(linie))
 
 
+# ---- film-wzór (26.11) ------------------------------------------------------
+# Mikołaj: „nagrywam dokładnie drugą część (…) chciałbym zmontować taki sam film, ale już nie mam presetów”.
+# W projekcie wpisuje plik, link (Dysk Google, YouTube, TikTok…) albo opis („film z piłkarzem Lecha z siłowni”).
+# Aplikacja znajduje ten film (komputer, Dysk Google, internet), rozkłada go na klatki, cięcia i tekst, a jeśli
+# to był film z Montażysty, daje Claude'owi jego plan i przebitki. Montaż ma odtworzyć format 1:1.
+KORZENIE_PROJEKTOW = [os.path.join(ANIM, "timeforfootball"), os.path.join(ANIM, "timeformarkting.tv")]
+WIDEO_WZORU = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
+
+
+def katalog_wzoru(folder):
+    return os.path.join(folder, ".montaz", "wzor")
+
+
+def id_dysku(tekst):
+    m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?(?:[^ ]*&)?id=)([\w-]{20,})", tekst or "")
+    return m.group(1) if m else None
+
+
+def pobierz_z_dysku(z, fid, katalog):
+    """Plik z Dysku Google bez logowania: działa, gdy jest udostępniony linkiem („każdy, kto ma link”)."""
+    os.makedirs(katalog, exist_ok=True)
+    cel = os.path.join(katalog, f"dysk_{fid}.mp4")
+    if os.path.exists(cel) and os.path.getsize(cel) > 100_000:
+        return cel
+    z.pisz(f"— pobieram z Dysku Google ({fid})")
+    tmp = cel + ".part"
+    r = subprocess.run(["curl", "-sSL", "--fail", "-o", tmp, "-w", "%{content_type}",
+                        f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or "html" in (r.stdout or "") or not os.path.exists(tmp):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise RuntimeError(
+            "Ten plik na Dysku Google nie jest udostępniony linkiem, więc aplikacja nie może go pobrać sama. "
+            f"Otwórz https://drive.google.com/file/d/{fid}/view, pobierz go (strzałka w prawym górnym rogu) i kliknij "
+            "„Znajdź” jeszcze raz: znajdę go w Pobranych. Albo na Dysku daj „Udostępnij → każdy, kto ma link”.")
+    os.replace(tmp, cel)
+    return cel
+
+
+def projekt_montazysty(plik):
+    """Folder projektu Montażysty, z którego pochodzi ten film (gotowy film, podgląd albo plik w folderze), albo None."""
+    real = os.path.realpath(plik)
+    d = os.path.dirname(real)
+    while d and d != os.path.dirname(d):
+        if os.path.exists(os.path.join(d, ".montaz", "projekt.json")) or os.path.exists(os.path.join(d, "MONTAZ_HF", "plan.json")):
+            return d
+        d = os.path.dirname(d)
+    for korzen in KORZENIE_PROJEKTOW:
+        for plan in glob.glob(os.path.join(korzen, "*", "MONTAZ_HF", "plan.json")) + \
+                glob.glob(os.path.join(korzen, "*", "*", "MONTAZ_HF", "plan.json")):
+            wynik = (czytaj_json(plan) or {}).get("wynik")
+            if wynik and os.path.realpath(os.path.join(os.path.dirname(plan), wynik)) == real:
+                return os.path.dirname(os.path.dirname(plan))
+    return None
+
+
+def analizuj_wzor(z, folder, plik):
+    """Wzór rozłożony dla Claude'a: arkusze klatek (2 kl/s, 30 s na arkusz), czasy cięć, tekst ze słowami."""
+    kat = katalog_wzoru(folder)
+    os.makedirs(kat, exist_ok=True)
+    for stary in glob.glob(os.path.join(kat, "arkusz_*.jpg")):
+        os.remove(stary)
+    dl = ffprobe_dlugosc(plik) or 0
+    z.ustaw_postep(55, "klatki wzoru")
+    proces(z, ["ffmpeg", "-y", "-loglevel", "error", "-i", plik, "-vf",
+               "fps=2,scale=180:-2,tile=10x6:padding=4:color=white",
+               "-q:v", "4", os.path.join(kat, "arkusz_%02d.jpg")])
+    arkusze = sorted(glob.glob(os.path.join(kat, "arkusz_*.jpg")))
+    z.ustaw_postep(70, "cięcia wzoru")
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", plik, "-vf", "select='gt(scene,0.3)',showinfo",
+                        "-an", "-f", "null", "-"], capture_output=True, text=True)
+    ciecia = [round(float(t), 2) for t in re.findall(r"pts_time:([\d.]+)", r.stderr)]
+    mowa = os.path.join(kat, "mowa.json")
+    z.ustaw_postep(80, "tekst wzoru")
+    try:
+        proces(z, [sys.executable, os.path.join(SKRYPTY, "mapa_mowy.py"), plik, "--wynik", mowa])
+    except RuntimeError as e:
+        z.pisz(f"  transkrypcja wzoru nie wyszła ({e}); zostają klatki i cięcia")
+        mowa = None
+    return {"dlugosc": dl, "arkusze": arkusze, "arkusz_opis": "każdy arkusz = 30 s filmu, 2 klatki na sekundę, "
+            "10 w rzędzie, czytaj od lewej do prawej i z góry na dół (klatka n = sekunda n/2 od początku arkusza)",
+            "ciecia": ciecia, "mowa": mowa if mowa and os.path.exists(mowa) else None}
+
+
+def prosba_o_wzor(folder, zapytanie):
+    p = wczytaj(folder) or {}
+    projekty = []
+    for korzen in KORZENIE_PROJEKTOW:
+        for pj in sorted(glob.glob(os.path.join(korzen, "*", ".montaz", "projekt.json"))):
+            d = czytaj_json(pj) or {}
+            f = os.path.dirname(os.path.dirname(pj))
+            if os.path.realpath(f) != os.path.realpath(folder):
+                projekty.append(f"- {f} | {d.get('nazwa', '')} | {(d.get('notatka') or '')[:120]}")
+    return (
+        "Mikołaj chce zmontować nowy film DOKŁADNIE w formacie starego filmu (ten sam układ, przejścia, animacje, "
+        "napisy, rytm). Twoje zadanie: znajdź ten stary film. Nic nie montuj i nie zmieniaj żadnych plików.\n\n"
+        f"Co napisał o filmie-wzorze:\n<<<WZOR>>>\n{zapytanie}\n<<<KONIEC>>>\n\n"
+        f"Nowy projekt: {folder} („{p.get('nazwa', '')}”, notatka: {(p.get('notatka') or '')[:300]}).\n\n"
+        "Gdzie szukać, w tej kolejności:\n"
+        "1. Projekty Montażysty (każdy ma .montaz/projekt.json, tekst nagrań z czasami w .montaz/mapy/*.json, gotowy "
+        "film w MONTAZ_HF/plan.json → \"wynik\" albo MONTAZ_HF/out/podglad.mp4):\n" + "\n".join(projekty[:200]) + "\n"
+        "2. Komputer: Spotlight, np. `mdfind -onlyin ~ \"kMDItemContentTypeTree == 'public.movie' && kMDItemFSName == "
+        "'*lech*'c\"` (różne słowa: klub, nazwisko, temat, po polsku i angielsku). Sprawdź też "
+        f"{os.path.dirname(ANIM)}/PROJECTS_TFF, ~/Downloads, ~/Movies, ~/Desktop.\n"
+        "3. Dysk Google (narzędzia mcp Google Drive, search_files): np. `mimeType contains 'video/' and (title "
+        "contains 'lech' or title contains 'siłownia')`. Nie pobieraj treści przez narzędzie Dysku (pliki mają setki "
+        "MB); oddaj id pliku, aplikacja pobierze go sama.\n"
+        "4. Internet (WebSearch) tylko gdy Mikołaj o tym pisze albo nic nie ma na komputerze i na Dysku; oddaj adres "
+        "filmu (YouTube, TikTok, Instagram).\n\n"
+        "Sprawdzaj, nie zgaduj. Kandydata z komputera obejrzyj: `ffmpeg -y -loglevel error -i PLIK -vf "
+        "\"fps=1/3,scale=200:-2,tile=6x3\" -frames:v 1 /tmp/kandydat_N.jpg` i Read tego obrazka (czy to ten "
+        "człowiek, miejsce, temat). Gdy w opisie jest cytat albo konkretne słowa, szukaj ich w tekście nagrań "
+        "(.montaz/mapy) albo przepisz kawałek: `python3 "
+        f"{os.path.join(SKRYPTY, 'mapa_mowy.py')} PLIK --wynik /tmp/m.json`. Plik z Dysku możesz sprawdzić, "
+        "pobierając go: `curl -sL -o /tmp/k.mp4 \"https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t\"`. "
+        "Gotowy, zmontowany film jest lepszy niż surowe nagranie. Kilka części (np. 1, 2, 3) to kilku kandydatów. "
+        "Jeśli obok wzoru leży jego scenariusz (dokument w tym samym folderze), przeczytaj go i streść w polu "
+        "\"scenariusz\". Pliki robocze (klatki, pobrane kandydaty) zapisuj TYLKO w /tmp, nie w folderze projektu. "
+        "Nie wysyłaj powiadomień, aplikacja zrobi to sama.\n\n"
+        "Na końcu odpowiedz blokiem, każde pole w osobnej linii (bez JSON-a, bez cudzysłowów wokół wartości):\n"
+        "<<<WYNIK>>>\nplik: /pełna/ścieżka.mp4 albo -\ndysk_id: id pliku z Dysku albo -\nurl: adres w internecie albo -\n"
+        "pewnosc: 1-10\nopis: krótko po polsku, co to za film i po czym poznałeś, że to ten (jedna linia)\n"
+        "scenariusz: streszczenie scenariusza wzoru w jednej linii albo -\n"
+        "kandydat: plik=/ścieżka albo dysk_id=ID albo url=adres | krótki opis\n<<<KONIEC>>>\n"
+        "Linii „kandydat:” daj do 4 (inne podobne filmy, bez wybranego). Gdy nic nie pasuje: plik, dysk_id i url "
+        "to -, a w „opis” napisz, gdzie szukałeś.")
+
+
+def wzor_gotowy(z, folder, plik, skad, zapytanie, opis="", pewnosc=None, kandydaci=(), url=None, scenariusz=None):
+    z.pisz(f"✓ film-wzór: {plik}")
+    analiza = analizuj_wzor(z, folder, plik)
+    pw = projekt_montazysty(plik)
+    if pw and os.path.realpath(pw) == os.path.realpath(folder):
+        pw = None
+    wz = {"zapytanie": zapytanie, "stan": "gotowe", "plik": plik, "skad": skad, "url": url, "opis": opis,
+          "pewnosc": pewnosc, "kandydaci": list(kandydaci)[:4], "projekt": pw, "scenariusz": scenariusz, "czas": time.strftime("%Y-%m-%d %H:%M"),
+          **analiza}
+    zmien(folder, lambda p: p.update(wzor=wz))
+    z.podsumowanie = (f"Film-wzór: {os.path.basename(plik)} ({skad}, {analiza['dlugosc']:.0f} s"
+                      + (f", projekt Montażysty „{os.path.basename(pw)}”: Claude dostanie jego plan i przebitki" if pw else "")
+                      + ")." + (f"\n{opis}" if opis else ""))
+
+
+def wynik_szukania(tekst):
+    """Blok <<<WYNIK>>> → dict. 26.11: Claude wstawił w "opis" cudzysłów „SIŁOWNIA" (prosty na końcu) i JSON
+    się nie wczytał, choć film był znaleziony; wtedy pola wyciągam wprost."""
+    # format liniowy („pole: wartość”), od 26.11 wieczór — JSON psuły cudzysłowy w opisach
+    if re.search(r"^\s*(plik|dysk_id|url)\s*:", tekst, re.M) and "{" not in tekst.split("\n", 3)[0]:
+        w, kand = {}, []
+        for linia in tekst.splitlines():
+            m = re.match(r"\s*(plik|dysk_id|url|pewnosc|opis|scenariusz|kandydat)\s*:\s*(.*)$", linia)
+            if not m:
+                continue
+            k, v = m.group(1), m.group(2).strip().strip("„”\"'`")
+            if k == "kandydat":
+                cz, _, op = v.partition("|")
+                kk, _, vv = cz.strip().partition("=")
+                if kk.strip() in ("plik", "dysk_id", "url") and vv.strip():
+                    kand.append({kk.strip(): vv.strip(), "opis": op.strip()})
+            else:
+                w[k] = None if v in ("-", "null", "brak", "") else v
+        try:
+            w["pewnosc"] = int(re.sub(r"\D", "", w.get("pewnosc") or "") or 0) or None
+        except ValueError:
+            w["pewnosc"] = None
+        w["kandydaci"] = kand
+        return w
+    t = tekst[tekst.find("{"):tekst.rfind("}") + 1]
+    try:
+        return json.loads(t)
+    except ValueError:
+        pass
+    pole = lambda k, src: (re.search(rf'"{k}"\s*:\s*"([^"]+)"', src) or [None, None])[1]
+    glowna = t.split('"kandydaci"')[0]
+    w = {k: pole(k, glowna) for k in ("plik", "dysk_id", "url")}
+    if not any(w.values()):
+        return None
+    m = re.search(r'"opis"\s*:\s*"(.*?)"\s*,\s*"(?:pewnosc|kandydaci|scenariusz)', glowna + '"kandydaci"', re.S)
+    w["opis"] = m.group(1) if m else ""
+    w["kandydaci"] = [{k: v} for k, v in re.findall(r'"(plik|dysk_id|url)"\s*:\s*"([^"]+)"',
+                                                       t.split('"kandydaci"', 1)[1] if '"kandydaci"' in t else "")]
+    return w
+
+
+def szukaj_wzoru(folder, zapytanie, wybor=None):
+    """wybor: kandydat kliknięty przez Mikołaja ({plik|dysk_id|url, opis}) — bez szukania."""
+    zapytanie = (zapytanie or "").strip()
+    if not zapytanie and not wybor:
+        raise RuntimeError("Wpisz plik, link albo opis filmu-wzoru")
+    if trwa(folder, "wzor"):
+        raise RuntimeError("Już szukam filmu-wzoru")
+    z = Zadanie(folder, "wzor", "Film-wzór: " + (zapytanie or (wybor or {}).get("opis", ""))[:60])
+    zmien(folder, lambda p: p.update(wzor={**(p.get("wzor") or {}), "zapytanie": zapytanie, "stan": "szukam"}))
+
+    def z_wyniku(w, opis="", pewnosc=None, kandydaci=()):
+        kat = katalog_wzoru(folder)
+        sc = w.get("scenariusz") or None
+        if w.get("plik") and os.path.exists(os.path.expanduser(w["plik"])):
+            return wzor_gotowy(z, folder, os.path.expanduser(w["plik"]), "komputer", zapytanie, opis, pewnosc, kandydaci,
+                               scenariusz=sc)
+        if w.get("dysk_id"):
+            return wzor_gotowy(z, folder, pobierz_z_dysku(z, w["dysk_id"], kat), "Dysk Google", zapytanie, opis,
+                               pewnosc, kandydaci, f"https://drive.google.com/file/d/{w['dysk_id']}/view", sc)
+        if w.get("url"):
+            fid = id_dysku(w["url"])
+            if fid:
+                return z_wyniku({"dysk_id": fid, "scenariusz": sc}, opis, pewnosc, kandydaci)
+            plik, _ = pobierz_link(z, w["url"], kat, "link_" + hashlib.md5(w["url"].encode()).hexdigest()[:8])
+            if rodzaj_pliku(plik) != "wideo":
+                raise RuntimeError("Pod tym linkiem nie ma filmu, który da się pobrać. Pobierz go sam i wpisz ścieżkę.")
+            return wzor_gotowy(z, folder, plik, "internet", zapytanie, opis, pewnosc, kandydaci, w["url"], sc)
+        return False
+
+    def praca(z):
+        try:
+            if wybor:
+                if z_wyniku(wybor, wybor.get("opis", "")) is False:
+                    raise RuntimeError("Tego kandydata nie da się otworzyć")
+                return
+            sciezka = os.path.expanduser(zapytanie.strip().strip("'\""))
+            if os.path.isfile(sciezka):
+                return wzor_gotowy(z, folder, sciezka, "komputer", zapytanie)
+            adres = re.search(r"https?://\S+", zapytanie)
+            if adres:
+                return z_wyniku({"url": adres.group(0).rstrip(").,")})
+            z.ustaw_postep(5, "szukam filmu")
+            claude_w_tle(z, prosba_o_wzor(folder, zapytanie), cwd=folder,
+                         katalogi=(os.path.expanduser("~"),),
+                         uprawnienia=["Read", "Glob", "Grep", "WebSearch", "mcp__claude_ai_Google_Drive",
+                                      "Bash(mdfind:*)", "Bash(ls:*)", "Bash(find:*)", "Bash(ffmpeg:*)",
+                                      "Bash(ffprobe:*)", "Bash(python3:*)", "Bash(curl:*)"],
+                         effort="medium")
+            w = wynik_szukania(wytnij_blok(odpowiedz_claude(z, "WYNIK"), "WYNIK") or "")
+            if w is None:
+                raise RuntimeError("Claude nie oddał wyniku szukania. Spróbuj dopisać więcej szczegółów albo wklej ścieżkę.")
+            if z_wyniku(w, w.get("opis", ""), w.get("pewnosc"), w.get("kandydaci") or []) is False:
+                zmien(folder, lambda p: p.update(wzor={"zapytanie": zapytanie, "stan": "nie_znaleziono",
+                                                      "opis": w.get("opis", ""), "kandydaci": (w.get("kandydaci") or [])[:4]}))
+                z.podsumowanie = "Nie znalazłem filmu-wzoru. " + w.get("opis", "")
+        except Exception as e:
+            zmien(folder, lambda p: p.update(wzor={**(p.get("wzor") or {}), "zapytanie": zapytanie, "stan": "blad",
+                                                  "blad": str(e)[:500]}))
+            raise
+    return uruchom_zadanie(z, praca)
+
+
+def wzor_do_polecenia(folder, p):
+    """Tekst do polecenia montażu i dodatkowe katalogi (--add-dir) dla filmu-wzoru."""
+    wz = p.get("wzor") or {}
+    if wz.get("stan") != "gotowe" or not wz.get("plik"):
+        return "", []
+    katalogi = [katalog_wzoru(folder)]
+    linie = [f"- plik wzoru: {wz['plik']} ({wz.get('dlugosc') or 0:.1f} s; skąd: {wz.get('skad')}; {wz.get('opis') or ''})",
+             f"- arkusze klatek ({wz.get('arkusz_opis')}): " + ", ".join(wz.get("arkusze") or []),
+             f"- cięcia (zmiany obrazu, sekundy): {wz.get('ciecia')}"]
+    if wz.get("mowa"):
+        linie.append(f"- tekst wzoru ze słowami i czasami: {wz['mowa']}")
+    if wz.get("scenariusz"):
+        linie.append(f"- scenariusz wzoru (streszczenie): {wz['scenariusz']}")
+    if wz.get("projekt"):
+        katalogi.append(wz["projekt"])
+        hf = os.path.join(wz["projekt"], "MONTAZ_HF")
+        linie.append(f"- TO FILM Z MONTAŻYSTY: projekt {wz['projekt']}. Read {hf}/plan.json, każdą przebitkę z "
+                     f"{hf}/przebitki/ i raport {wz['projekt']}/.montaz/raport.md. Kopiuj jego rozwiązania: te same "
+                     "typy i pliki przebitek (skopiuj HTML i podmień treść, zdjęcia, teksty, czasy), ten sam styl "
+                     "napisów, układ, efekty, dźwięki, animację końcową. Zmieniasz treść, nie formę.")
+    elif os.path.dirname(os.path.realpath(wz["plik"])) not in [os.path.realpath(k) for k in katalogi]:
+        katalogi.append(os.path.dirname(wz["plik"]))
+    return ("\n\nFILM-WZÓR (Mikołaj: „taki sam film 1:1, tylko z nową treścią”). Ten film zmontuj W TYM SAMYM FORMACIE "
+            "co wzór: ten sam układ ekranu, rodzaj i miejsce grafik, przejścia, animacje, styl i miejsce napisów, "
+            "rytm cięć, długość ujęć, początek i koniec. Zanim zaczniesz: Read WSZYSTKICH arkuszy klatek i tekstu wzoru, "
+            "wypisz w raporcie „Wzór → ten film”: każdą część wzoru (czas, co jest na ekranie) i jej odpowiednik w nowym "
+            "nagraniu. Gdy wzór i opis montażu się różnią, wygrywa opis montażu (konkretna prośba Mikołaja).\n"
+            + "\n".join(linie)), katalogi
+
+
 # ---- materiały z folderu ---------------------------------------------------
 # Mikołaj nie musi wrzucać plików do aplikacji: zdjęcia, wideo i dźwięki leżące
 # w folderze projektu (i folder wyżej, np. RONALDO 1000 nad RONALDO 100) idą do
@@ -1391,7 +1669,13 @@ def generuj(folder, tryb, uwagi):
             "wcześniejszych wersji).")
     # oznaczenia, które Claude dostał; przeglądarka porównuje z nimi bieżące, żeby pokazać niezastosowane zmiany
     zastosowane = {"segmenty": p["segmenty"], "napisy": p.get("napisy") or "tff",
-                   "opis_montazu": (p.get("opis_montazu") or "").strip()}
+                   "opis_montazu": (p.get("opis_montazu") or "").strip(),
+                   "wzor": ((p.get("wzor") or {}).get("plik") if (p.get("wzor") or {}).get("stan") == "gotowe" else None)}
+    # 26.11: film-wzór (ten sam format 1:1); w poprawkach pełny opis tylko, gdy wzór jest nowy
+    tekst_wzoru, katalogi_wzoru = wzor_do_polecenia(folder, p)
+    if tekst_wzoru and tryb == "poprawki" and (p.get("zastosowane") or {}).get("wzor") == zastosowane["wzor"]:
+        tekst_wzoru = (f"\n\nFilm-wzór bez zmian ({zastosowane['wzor']}): trzymaj się jego formatu, nie przerabiaj "
+                       "tego, co już z niego wziąłeś, chyba że uwagi o to proszą.")
     # opis całego filmu wprost w poleceniu: to główne polecenie Mikołaja, nie jedno z pól zlecenia
     opis = (f"\n\nOPIS MONTAŻU OD MIKOŁAJA (cały film, najważniejsze polecenie tej tury, zasady w instrukcji "
             f"„Opis montażu”). Czasy w opisie: {'czas w podglądzie po montażu (przelicz przez opis_montazu.film_po_montazu)' if zl['opis_montazu']['czasy'] == 'film' else 'czas w nagraniu (czas planu)'}.\n"
@@ -1403,7 +1687,7 @@ def generuj(folder, tryb, uwagi):
     instrukcja = odcisk_instrukcji()   # wersja zasad, którą dostał Claude w tej turze
     if tryb == "podglad":
         tekst = (f"Przeczytaj {os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i wykonaj ją dla zlecenia "
-                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{nakaz_szablonow}"
+                 f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{tekst_wzoru}{nakaz_szablonow}"
                  + (f"\n\nUwagi Mikołaja:\n{uwagi}" if uwagi.strip() else ""))
     else:
         # W trybie poprawek Claude pamięta instrukcję z poprzedniej tury i jej nie czytał drugi raz,
@@ -1416,11 +1700,11 @@ def generuj(folder, tryb, uwagi):
         tekst = (f"Poprawki do podglądu. Najpierw użyj narzędzia Read na CAŁEJ instrukcji "
                  f"{os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i na zleceniu {sciezka_zl}, także jeśli "
                  f"wydaje Ci się, że je znasz: wersja w Twojej pamięci z poprzednich tur może być nieaktualna."
-                 f"{nowa_instrukcja}{opis}{nakaz_szablonow}\n\n"
+                 f"{nowa_instrukcja}{opis}{tekst_wzoru}{nakaz_szablonow}\n\n"
                  f"Uwagi Mikołaja:\n{uwagi}\n\nWprowadź je, przebuduj projekt i zaktualizuj raport. "
                  f"Podgląd wyrenderuje aplikacja, gdy skończysz.")
     # foldery materiałów spoza projektu (np. folder wyżej): bez tego Claude nie przeczyta ich plików
-    dodatkowe = [a for f in foldery_materialow(folder, p) if f != folder for a in ("--add-dir", f)]
+    dodatkowe = [a for f in foldery_materialow(folder, p) + katalogi_wzoru if f != folder for a in ("--add-dir", f)]
     polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
                  "--model", ustawienia().get("model", "opus"),
                  "--allowedTools", *UPRAWNIENIA, "--add-dir", INSTR, "--add-dir", APP, *dodatkowe]
@@ -3397,6 +3681,13 @@ class Obsluga(BaseHTTPRequestHandler):
         # do kosza aplikacji, nie na stałe: styl mógł mieć cenne inspiracje
         katalog = os.path.dirname(plik_presetu(d["slug"]))
         shutil.move(katalog, wolna_sciezka(os.path.join(DANE, "usuniete_presety"), os.path.basename(katalog)))
+        return {"ok": True}
+
+    def api_wzor_szukaj(self, d):
+        return szukaj_wzoru(d["folder"], d.get("zapytanie", ""), d.get("wybor")).jako_dict()
+
+    def api_wzor_usun(self, d):
+        zmien(d["folder"], lambda p: p.pop("wzor", None))
         return {"ok": True}
 
     def api_generuj(self, d):

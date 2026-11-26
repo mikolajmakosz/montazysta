@@ -199,6 +199,26 @@
         <div id="stan-podgladu" class="stan-podgladu" hidden></div>
         <label class="przelacznik"><input type="checkbox" id="pomijaj"> Pomijaj „Wytnij” przy odtwarzaniu</label>
       </div>
+      <section class="opis-montazu wzor" id="wzor">
+        <div class="wiersz miedzy"><h3>Film-wzór <span class="przyp">(zmontuj tak samo jak…)</span></h3><span id="wzor-stan" class="przyp"></span></div>
+        <form class="wiersz wzor-szukaj" id="wzor-forma">
+          <input type="text" id="wzor-pole" aria-label="Film-wzór: ścieżka, link albo opis" autocomplete="off"
+            placeholder="Ścieżka, link (Dysk Google, YouTube, TikTok) albo opis, np. „film z piłkarzem Lecha na siłowni, skakanie na boksa”">
+          <button type="submit" id="wzor-znajdz" class="drugi">Znajdź</button>
+        </form>
+        <div id="wzor-wynik" class="wzor-wynik" hidden>
+          <img id="wzor-arkusz" alt="Klatki znalezionego filmu-wzoru">
+          <div class="wzor-info">
+            <p id="wzor-plik" class="wzor-plik"></p>
+            <p id="wzor-opis" class="przyp"></p>
+            <div id="wzor-kandydaci" class="wzor-kandydaci"></div>
+            <button type="button" id="wzor-usun" class="drugi maly">Usuń wzór</button>
+          </div>
+        </div>
+        <p class="przyp maly-opis">Claude znajdzie ten film na komputerze, na Dysku Google albo w internecie i zmontuje nowy
+          w tym samym formacie: układ, przejścia, animacje, napisy, rytm. Opis montażu niżej jest wtedy opcjonalny.
+          Ścieżkę pliku skopiujesz w Finderze: zaznacz plik i Option+Cmd+C.</p>
+      </section>
       <section class="opis-montazu" id="opis-montazu">
         <div class="wiersz miedzy"><h3>Opis montażu <span class="przyp">(cały film)</span></h3><span id="opis-stan" class="przyp"></span></div>
         <textarea id="p-opis" rows="7" aria-label="Opis montażu całego filmu" autocomplete="off"

@@ -150,6 +150,11 @@ których opis milczy, nie ruszaj: zostają jak w zaznaczeniach albo w obecnym mo
 zrób listę „Opis montażu → co zrobiłem”: każde życzenie z opisu po kolei, z czasem w filmie i
 użytym stylem, a czego nie dało się zrobić i dlaczego.
 
+**Film-wzór (26.11).** Gdy polecenie ma sekcję FILM-WZÓR, Mikołaj nagrał kolejną część starego formatu
+(np. siłownia: Lech → Getafe) i chce go 1:1. Read wszystkich arkuszy klatek, tekstu i scenariusza wzoru, a gdy
+wzór to projekt Montażysty, jego plan.json i przebitek; kopiuj formę (układ, ikony, napisy, przejścia, rytm,
+koniec), podmieniaj treść. W raporcie tabela „Wzór → ten film”. Opis montażu wygrywa z wzorem.
+
 **Przybliżenia i zdjęcia jak w przykładach (20.11, Nowy selekcjoner; LEKCJE §95).** W filmie „ja” i w
 scence-rozmowie wpisz w plan `"przyblizenia": "dynamiczne"` i NIE pisz ręcznie `kadry`: generator sam
 stawia skoki szeroko ↔ blisko na słowach w kolorze i powolny najazd między nimi (Mikołaj: „za mało

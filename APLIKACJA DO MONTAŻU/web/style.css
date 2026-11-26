@@ -358,3 +358,14 @@ details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: v
 .suwak-jasnosci input[type=range] { width: 100%; accent-color: var(--czarny); }
 .suwak-jasnosci .przyp { font-size: 11px; line-height: 1.35; }
 .jasnosc-przyciski { justify-content: flex-end; gap: 6px; } .jasnosc-przyciski:not(:has(button:not([hidden]))) { display: none; }
+
+/* film-wzór (26.11) */
+.wzor-szukaj { gap: 8px; }
+.wzor-szukaj input { flex: 1; min-width: 0; }
+.wzor-wynik { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; flex-wrap: wrap; }
+.wzor-wynik img { width: 220px; max-width: 100%; border-radius: 8px; border: 1px solid var(--linia, #ddd); }
+.wzor-info { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.wzor-plik { font-weight: 600; word-break: break-all; margin: 0; }
+.wzor-info .przyp { margin: 0; }
+.wzor-kandydaci { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.wzor-kandydat { text-align: left; white-space: normal; }

@@ -281,6 +281,7 @@ function renderWszystko() {
   renderGenerowanie();
   renderMiniaturka();
   renderKomentarze();
+  renderWzor();
 }
 
 // pola projektu, które zmienia przeglądarka (POLA_UI w serwer.py)
@@ -305,12 +306,13 @@ async function odswiezZSerwera() {
   const s = await api("/api/projekt?folder=" + encodeURIComponent(st.folder));
   const stareKlipy = JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length]));
   const staryMontaz = kluczMontazu();
-  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka", "jasnosc", "jasnosc_planu"]) st.p[k] = s[k];
+  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka", "jasnosc", "jasnosc_planu", "wzor"]) st.p[k] = s[k];
   if (!staryMontaz && st.p.montaz) st.transkrypcja = "montaz";   // pierwszy montaż: od razu tekst po cięciach
   if (!st.klip && st.p.klipy[0]) { st.klip = st.p.klipy[0].id; ustawWideo(); }
   renderKlipy();
   renderMedia();
   renderJasnosc();
+  renderWzor();
   if (stareKlipy !== JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length])) || staryMontaz !== kluczMontazu()) {
     renderTranskrypcja();
     if (st.widok === "zrodlo") ustawWideo(true);
@@ -1455,10 +1457,14 @@ function renderOpisStan() {
   $("#opis-stan").textContent = !opis ? "" : z && z.opis_montazu === opis ? "✓ jest w filmie" : "nowy, jeszcze nie w filmie";
 }
 $("#opis-montuj").addEventListener("click", proba(async () => {
-  if (!(st.p.opis_montazu || "").trim()) throw new Error("Najpierw opisz, co ma się dziać w filmie");
+  const zWzorem = st.p.wzor?.stan === "gotowe";
+  if (!(st.p.opis_montazu || "").trim() && !zWzorem) throw new Error("Najpierw opisz, co ma się dziać w filmie albo znajdź film-wzór");
   const jestMontaz = !!(st.p.claude_sesja && (st.p.podglad || st.p.montaz));
   await uruchomGenerowanie(jestMontaz ? "poprawki" : "podglad",
-    "Zmontuj film według opisu montażu (cały film) z polecenia. Sam podziel go na fragmenty i dobierz typy, style i efekty.");
+    (st.p.opis_montazu || "").trim()
+      ? "Zmontuj film według opisu montażu (cały film) z polecenia. Sam podziel go na fragmenty i dobierz typy, style i efekty."
+        + (zWzorem ? " Format weź z filmu-wzoru." : "")
+      : "Zmontuj ten film 1:1 w formacie filmu-wzoru z polecenia (ta sama forma, nowa treść z nagrań).");
 }));
 
 // ---------------------------------------------------------------- plansza „Feedback do filmu” (5.11)
@@ -1699,6 +1705,7 @@ async function odpytuj() {
     }
     renderGenerowanie();
     renderMiniaturka();
+    renderWzor();
     if ($("#style").open) { await renderStyle(true); renderBudowa(); }
   } catch (e) { /* serwer chwilowo zajęty, spróbuj za chwilę */ }
   const aktywne = st.zadania.some((z) => z.status === "trwa" || z.status === "czeka");
@@ -1857,3 +1864,73 @@ async function renderStyle(tylkoGdyZmiana = false) {
     komunikat(e.message, true);
   }
 })();
+
+
+// ---------------------------------------------------------------- film-wzór (26.11)
+// Mikołaj: „żeby Claude przeszukał mój komputer i znalazł dokładnie film, który ma być bezpośrednią referencją”.
+// Pole przyjmuje ścieżkę, link albo opis; szuka serwer (zadanie „wzor”), wynik trafia do projektu (p.wzor).
+let wzorWpisany = null, wzorKlik = 0;
+function renderWzor() {
+  const wz = st.p?.wzor || null;
+  const pole = $("#wzor-pole");
+  if (wzorWpisany !== st.folder) {   // nowy projekt: pole z zapisanego zapytania
+    pole.value = wz?.zapytanie || "";
+    wzorWpisany = st.folder;
+  }
+  // po restarcie serwera zostaje „szukam” bez zadania: wtedy pole znowu działa
+  const szuka = wz?.stan === "szukam" && (Date.now() - wzorKlik < 4000
+    || (st.zadania || []).some((z) => z.rodzaj === "wzor" && (z.status === "trwa" || z.status === "czeka")));
+  $("#wzor-znajdz").disabled = szuka;
+  $("#wzor-znajdz").textContent = szuka ? "Szukam…" : "Znajdź";
+  $("#wzor-stan").textContent = !wz ? "" : szuka ? "szukam na komputerze, na Dysku i w sieci…"
+    : wz.stan === "gotowe" ? "✓ znaleziony" : wz.stan === "nie_znaleziono" ? "nie znalazłem" : wz.stan === "blad" ? "błąd" : "";
+  const wynik = $("#wzor-wynik");
+  const pokaz = wz && ["gotowe", "nie_znaleziono", "blad"].includes(wz.stan);
+  wynik.hidden = !pokaz;
+  if (!pokaz) return;
+  const ark = wz.stan === "gotowe" && wz.arkusze?.[0];
+  $("#wzor-arkusz").hidden = !ark;
+  if (ark) $("#wzor-arkusz").src = url(ark, wz.czas);
+  $("#wzor-plik").textContent = wz.stan === "gotowe"
+    ? `${wz.plik.split("/").pop()} · ${Math.round(wz.dlugosc || 0)} s · ${wz.skad}${wz.projekt ? " · projekt Montażysty: Claude weźmie jego plan i przebitki" : ""}`
+    : wz.stan === "blad" ? (wz.blad || "Błąd szukania") : "";
+  $("#wzor-plik").title = wz.plik || "";
+  $("#wzor-opis").textContent = wz.opis || "";
+  const kand = $("#wzor-kandydaci");
+  kand.innerHTML = "";
+  if ((wz.kandydaci || []).length) {
+    const t = document.createElement("p");
+    t.className = "przyp";
+    t.textContent = wz.stan === "gotowe" ? "Nie ten? Inne pasujące:" : "Podobne, które znalazłem:";
+    kand.append(t);
+  }
+  for (const k of wz.kandydaci || []) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "drugi maly wzor-kandydat";
+    const nazwa = k.plik ? k.plik.split("/").pop() : k.dysk_id ? "Dysk Google" : k.url;
+    b.textContent = `To ten: ${nazwa}${k.opis ? " — " + k.opis : ""}`.slice(0, 140);
+    b.addEventListener("click", proba(async () => {
+      await api("/api/wzor/szukaj", { folder: st.folder, zapytanie: $("#wzor-pole").value.trim(), wybor: k });
+      st.p.wzor = { ...(st.p.wzor || {}), stan: "szukam" };
+      wzorKlik = Date.now();
+      renderWzor(); odpytuj();
+    }));
+    kand.append(b);
+  }
+}
+$("#wzor-forma").addEventListener("submit", proba(async (e) => {
+  e.preventDefault();
+  const zapytanie = $("#wzor-pole").value.trim();
+  if (!zapytanie) throw new Error("Wpisz ścieżkę, link albo opis filmu-wzoru");
+  await api("/api/wzor/szukaj", { folder: st.folder, zapytanie });
+  st.p.wzor = { ...(st.p.wzor || {}), zapytanie, stan: "szukam" };
+  wzorKlik = Date.now();
+  renderWzor(); odpytuj();
+}));
+$("#wzor-usun").addEventListener("click", proba(async () => {
+  await api("/api/wzor/usun", { folder: st.folder });
+  st.p.wzor = null;
+  $("#wzor-pole").value = "";
+  renderWzor();
+}));
