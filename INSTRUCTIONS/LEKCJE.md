@@ -1090,3 +1090,19 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    **Od teraz:** nazwa klubu, zawodnika, miejsca idzie w napisie poprawnie (Getafe, piłkarza), nawet gdy
    transkrypcja ją przekręca; gdy Mikołaj cytuje słowo, którego transkrypcja nie ma, przepisz sam wycinek
    ±0,4 s wokół tego miejsca, zanim napiszesz, że go nie powiedział. Poprawione ręcznie 27.11 w planie.
+
+## 98. Feedback z czatu: REAKCJE PIŁKARZA, napisy i końcówka (27.11.2026)
+> Mikołaj: „zdjęcie Carvahala wcześniej znika niż jak się kończy klip. Te napisy są też niedopasowane
+> dokładnie (…) mówię „Carvahala” i później dodajesz słowo „hala” (…) Szybciej zakończ (…) zaobserwuj ten profil.”
+
+1. **Zdjęcie osoby trwa do końca ujęcia, w którym o niej mowa**, nie znika w połowie zdania („czy raczej pełny
+   szacunek…” to dalej rozmowa o Carvajalu). `do` zdjęcia = koniec segmentu.
+2. **Jedno nazwisko = jedno słowo w napisie.** Transkrypcja rozbija nazwiska („Karwa Hala”); w napisie idzie
+   „Carvajala” raz, bez doklejonego „hala”.
+3. **Ściśnięte czasy słów.** Parakeet daje paczki słów co 0,05 s („w tym samym czasie” w 0,15 s), więc napisy
+   wyskakują, zanim słowa padną. Po zbudowaniu planu uruchom `python3 INSTRUCTIONS/scripts/rozsun_napisy.py
+   MONTAZ_HF/plan.json --zapisz`: rozkłada takie paczki do najbliższej pauzy w dźwięku wg sylab. Czasy słów po
+   pauzie zostają (dźwięk potwierdził, że są dobre; Whisper w tym filmie mylił się o 0,3–0,5 s).
+4. **Napis znika razem ze swoim ujęciem** (generator: było +0,4 s, przez co słowa jednej osoby wisiały na drugiej).
+5. **Końcówka bez martwych pauz:** po ostatnim słowie ~0,15 s i koniec; pauzę między pytaniem a „Zaobserwuj”
+   skróć do ~0,1 s.

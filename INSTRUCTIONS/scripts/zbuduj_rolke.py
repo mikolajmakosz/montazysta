@@ -770,8 +770,10 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
         # 4.11 (FOCUS): po frazie szły ujęcia bez mowy (uczeń ogląda mecz) i „SCREENS BLOCKED AS WELL”
         # wisiało nad nimi 5 s, do następnej frazy. Fraza znika najpóźniej 0,4 s po końcu ujęcia
         # z jej ostatnim słowem; przy zwykłym cięciu między zdaniami następna fraza i tak przychodzi wcześniej.
+        # 27.11 (Reakcje piłkarza Getafe): 0,4 s zapasu przenosiło napis jednej osoby na ujęcie drugiej
+        # („napisy niedopasowane”). Fraza znika razem z ujęciem, do którego należy.
         if koniec_seg is not None and off is not None:
-            off = min(off, max(koniec_seg + 0.4, on + 0.5))
+            off = min(off, max(koniec_seg + 0.02, on + 0.5))
         js.append(f'    tl.set("#{fid}", {{ opacity: 1 }}, {on:.3f});')
         if off is not None:
             js.append(f'    tl.set("#{fid}", {{ opacity: 0 }}, {off:.3f});')
