@@ -343,6 +343,30 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
     return per_seg
 
 
+DEEP_FILTER = os.path.expanduser("~/.cache/deepfilter/deep-filter")
+
+
+def odszumiony_dzwiek(zrodlo, bufor):
+    """27.11 (Reakcje piłkarza Getafe: „tam są szumy tła, dzieci krzyczą, czy jesteś w stanie to wyciąć?”).
+    Ścieżka dźwięku całego nagrania przez DeepFilterNet 3 (lokalnie, offline), raz na plik — wynik w buforze.
+    W przerwach tło spada z ok. −40 do −70…−80 dB, mowa bez zmian (test: Whisper 115/115 tych samych słów)."""
+    klucz = hashlib.sha1(json.dumps([zrodlo, os.path.getmtime(zrodlo), "df056-pf"]).encode()).hexdigest()[:16]
+    cel = os.path.join(bufor, f"odsz_{klucz}.wav")
+    if os.path.exists(cel):
+        return cel
+    if not os.path.exists(DEEP_FILTER):
+        sys.exit(f"✗ odszumianie włączone, ale nie ma {DEEP_FILTER} (DeepFilterNet). Wyłącz „Usuń szumy tła” albo pobierz go.")
+    tmp = os.path.join(bufor, f"_odsz_{klucz}")
+    os.makedirs(tmp, exist_ok=True)
+    wej = os.path.join(tmp, "dzwiek.wav")
+    ffmpeg("-i", zrodlo, "-vn", "-ar", 48000, "-c:a", "pcm_s16le", wej)
+    subprocess.run([DEEP_FILTER, "-D", "--pf", "-o", os.path.join(tmp, "out"), wej], check=True, capture_output=True)
+    os.replace(os.path.join(tmp, "out", "dzwiek.wav"), cel)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"  odszumione: {os.path.basename(zrodlo)}")
+    return cel
+
+
 def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
     """Segment ma "_zrodlo" i "_od" (czas w swoim nagraniu) — rolka może
     łączyć kilka nagrań. Czas planu dla drugiego nagrania przesuwa się
@@ -374,8 +398,10 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         jasn = s.get("jasnosc", styl.get("jasnosc"))
         korekta = ",".join(k for k in (krzywa_jasnosci(jasn) if jasn else None, styl.get("korekta_obrazu"),
                                        s.get("korekta_obrazu")) if k)
+        odsz = odszumiony_dzwiek(s["_zrodlo"], bufor) if styl.get("odszumianie") else None
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
-                            wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr])
+                            wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr]
+                           + ([os.path.basename(odsz)] if odsz else []))
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
         uzyte.add(z_bufora)
         # cel bywa twardym linkiem do pliku w buforze, więc usuwamy go, zamiast nadpisywać w miejscu
@@ -401,7 +427,9 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
             zapas = 2 / styl["kadr"]["fps"]
             sdr_apple(s["_zrodlo"], wejscie, max(s["_od"] - zapas, 0), dl + zapas, styl["kadr"]["fps"])
             ss = min(zapas, s["_od"])
-        ffmpeg("-ss", ss, "-i", wejscie, "-t", dl,
+        # odszumiony dźwięk to osobne wejście, cięte w tym samym miejscu nagrania co obraz
+        dzwiek = ["-ss", s["_od"], "-i", odsz, "-map", "0:v:0", "-map", "1:a:0"] if odsz else []
+        ffmpeg("-ss", ss, "-i", wejscie, *dzwiek, "-t", dl,
                "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{korekta}" if korekta else ""),
                "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
                "-g", 30, "-keyint_min", 30,
@@ -1028,6 +1056,7 @@ def main():
         styl["napis"].pop("obrys", None)
     if "fps" in plan:
         styl["kadr"]["fps"] = plan["fps"]
+    styl["odszumianie"] = bool(plan.get("odszumianie"))
 
     font_zr = os.path.join(INSTR, styl["font"]["plik"])
     pil = ImageFont.truetype(font_zr, 1000)

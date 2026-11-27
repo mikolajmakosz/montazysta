@@ -1106,3 +1106,8 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 4. **Napis znika razem ze swoim ujęciem** (generator: było +0,4 s, przez co słowa jednej osoby wisiały na drugiej).
 5. **Końcówka bez martwych pauz:** po ostatnim słowie ~0,15 s i koniec; pauzę między pytaniem a „Zaobserwuj”
    skróć do ~0,1 s.
+6. **Szumy tła (krzyki dzieci, wiatr):** przełącznik „Usuń szumy tła” w projekcie = `"odszumianie": true` w planie.
+   Generator puszcza dźwięk każdego nagrania przez DeepFilterNet 3 (`~/.cache/deepfilter/deep-filter`, lokalnie)
+   i tnie segmenty z odszumionej ścieżki. Tu: tło −39,5 → −47,4 dB (w samych przerwach do −70…−80), mowa bez zmian,
+   Whisper słyszy wszystkie słowa, synchronizacja 0 ms. Gdy Mikołaj mówi o szumach/hałasie, włącz to zamiast filtrów
+   ffmpeg (afftdn/agate na krzyki nie działają).

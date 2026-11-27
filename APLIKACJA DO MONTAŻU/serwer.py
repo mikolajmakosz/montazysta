@@ -1457,6 +1457,14 @@ def glosnosc_do_planu(folder, plan):
         zapisz_json(plan, pl)
 
 
+def odszumianie_do_planu(folder, plan):
+    """Przełącznik „Usuń szumy tła” (27.11) z projektu → "odszumianie" w planie (DeepFilterNet przy cięciu)."""
+    p, pl = wczytaj(folder) or {}, czytaj_json(plan)
+    if pl is not None and bool(pl.get("odszumianie")) != bool(p.get("odszumianie")):
+        pl["odszumianie"] = bool(p.get("odszumianie"))
+        zapisz_json(plan, pl)
+
+
 def jasnosc_planu(plan):
     pl = czytaj_json(plan) or {}
     return (pl.get("styl") or {}).get("jasnosc")
@@ -1489,6 +1497,7 @@ def render_podgladu(z, folder):
         z.pisz("⚠ Claude nie zapisał planu montażu (MONTAZ_HF/plan.json), więc nie ma czego renderować")
         return
     glosnosc_do_planu(folder, plan)
+    odszumianie_do_planu(folder, plan)
     jasnosc_do_planu(folder, plan)
     # polskie znaki w napisach z transkrypcji (6.11): także przy podglądzie bez Claude'a
     n = subprocess.run([sys.executable, os.path.join(APP, "kontrola_napisow.py"), folder, "--napraw"],
@@ -1935,6 +1944,7 @@ def render_finalny(folder):
 
     def praca(z):
         glosnosc_do_planu(folder, plan)
+        odszumianie_do_planu(folder, plan)
         jasnosc_do_planu(folder, plan)
         polecenie = [sys.executable, os.path.join(SKRYPTY, "zbuduj_rolke.py"), plan, "--render"]
         # segmenty wycięte po ostatniej zmianie planu → nie tnij drugi raz
@@ -3545,6 +3555,18 @@ class Obsluga(BaseHTTPRequestHandler):
         plan = os.path.join(folder, "MONTAZ_HF", "plan.json")
         if not os.path.exists(plan) or trwa(folder, "claude") or trwa(folder, "render"):
             return {"podglad": False}
+        podglad_po_cieciu(folder)
+        return {"podglad": True}
+
+    def api_odszumianie(self, d):
+        """Przełącznik „Usuń szumy tła”: zapis w projekcie i nowy podgląd (bez Claude'a), jeśli jest już montaż."""
+        folder = d["folder"]
+        zmien(folder, lambda p: p.update(odszumianie=bool(d.get("wlacz"))))
+        plan = os.path.join(folder, "MONTAZ_HF", "plan.json")
+        if not os.path.exists(plan) or trwa(folder, "claude") or trwa(folder, "render"):
+            return {"podglad": False}
+        odszumianie_do_planu(folder, plan)
+        os.utime(plan)
         podglad_po_cieciu(folder)
         return {"podglad": True}
 

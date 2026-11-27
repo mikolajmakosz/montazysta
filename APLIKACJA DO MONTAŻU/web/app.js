@@ -345,6 +345,7 @@ function opcjePresetow(select, wartosc, pusta = "Apple (domyślny)") {
 function renderDomyslne() {
   $("#p-napisy").value = st.p.napisy || "tff";
   $("#p-glosnosc").checked = !!st.p.wyrownaj_glosnosc;
+  $("#p-odszum").checked = !!st.p.odszumianie;
   renderJasnosc();
 }
 
@@ -385,6 +386,12 @@ $("#p-glosnosc").addEventListener("change", proba(async (e) => {
   st.p.wyrownaj_glosnosc = e.target.checked;
   const r = await api("/api/glosnosc", { folder: st.folder, wlacz: e.target.checked });
   komunikat((e.target.checked ? "Głośność klipów wyrównana" : "Wyrównanie głośności wyłączone") +
+    (r.podglad ? ": renderuję nowy podgląd" : st.p.montaz ? ": wejdzie przy następnym renderze" : ": wejdzie przy pierwszym montażu"));
+}));
+$("#p-odszum").addEventListener("change", proba(async (e) => {
+  st.p.odszumianie = e.target.checked;
+  const r = await api("/api/odszumianie", { folder: st.folder, wlacz: e.target.checked });
+  komunikat((e.target.checked ? "Szumy tła usuwane" : "Usuwanie szumów wyłączone") +
     (r.podglad ? ": renderuję nowy podgląd" : st.p.montaz ? ": wejdzie przy następnym renderze" : ": wejdzie przy pierwszym montażu"));
 }));
 $("#p-napisy").addEventListener("change", (e) => {
