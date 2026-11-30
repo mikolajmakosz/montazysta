@@ -910,6 +910,29 @@ def wycinek_osoby(proj, os_czasu, on, off, wy):
     return os.path.relpath(cel, proj), round(off - on, 3)
 
 
+def ruch_osoby(segmenty, os_czasu, on, off, sel):
+    """JS dla wycinka postaci: te same przybliżenia (skala, środek, najazd) co ujęcia pod spodem w oknie [on, off],
+    czasy względem startu przebitki. Bez tego wycięty człowiek stał w skali 1, a nagranie pod nim się przybliżało."""
+    js = []
+    for s, (od, do, w) in zip(segmenty, os_czasu.seg):
+        kadry = s.get("_kadry_wzgl") or [[0.0, 1.0]]
+        dl = do - od
+        for j, k in enumerate(kadry):
+            a = w + k[0]
+            e = w + (kadry[j + 1][0] if j + 1 < len(kadry) else dl)
+            if e <= on or a >= off or e <= a:
+                continue
+            s0 = float(k[1])
+            s1 = float(k[2]) if len(k) > 2 else s0
+            v = lambda t: s0 + (s1 - s0) * (t - a) / (e - a)
+            t0, t1 = max(a, on), min(e, off)
+            js.append(f'    tl.set("{sel}", {{ scale: {v(t0):.4f}, transformOrigin: "{s["_srodek"]}" }}, {t0 - on:.3f});')
+            if abs(v(t1) - v(t0)) > 1e-4:
+                js.append(f'    tl.fromTo("{sel}", {{ scale: {v(t0):.4f} }}, {{ scale: {v(t1):.4f}, duration: {t1 - t0:.3f}, '
+                          f'ease: "none", immediateRender: false }}, {t0 - on:.3f});')
+    return "\n".join(js)
+
+
 def przebitki(lista, os_czasu, proj, styl, segmenty=()):
     """Pełnoekranowe animacje (B-roll) nad wszystkim. Plik HTML przebitki pisze się
     w czasie NAGRANIA: {{t:30.29}} zamienia się na czas względem startu przebitki,
@@ -949,6 +972,13 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
         html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
         if "{{osoba}}" in html:
             sc_osoby, dl_osoby = wycinek_osoby(proj, os_czasu, on, off, wy)
+            # wycinek w opakowaniu, które dostaje ten sam ruch kadru co nagranie (.clip nie wolno transformować)
+            html = re.sub(r'(<video\b[^>]*src="\{\{osoba\}\}"[^>]*>\s*</video>)',
+                          r'<div class="osoba-kadr" style="position:absolute;inset:0">\1</div>', html, count=1)
+            ruch = ruch_osoby(segmenty, os_czasu, on, off, ".osoba-kadr")
+            if ruch and "window.__timelines" in html:
+                i_tl = html.rfind("window.__timelines")
+                html = html[:i_tl] + "// ruch kadru pod spodem (generator)\n" + ruch + "\n    " + html[i_tl:]
             html = html.replace("{{osoba}}", sc_osoby).replace("{{osoba_dl}}", f"{dl_osoby:.3f}")
         # styl Apple (presety/apple): <script>{{apple}}</script> = biblioteka ruchu i wyglądu Apple
         if "{{apple}}" in html:
@@ -1133,13 +1163,20 @@ def main():
                 f.write(scena_karty(i, s["do"] - s["od"], styl, k, k["pas"] > 0))
             continue
         srodek = None
-        if plan.get("przyblizenia") == "dynamiczne" and (s.get("uklad") or styl.get("uklad")) != "division":
+        # 30.11 (ZASADY GETAFE: „zrób bardzo mocne przybliżenie na niego”): segment z "kadry_reczne": true zostaje
+        # z kadrami z planu i własnym "srodek_przyblizenia" (np. "330px 620px" = twarz tej osoby w kadrze 1080×1920)
+        if s.get("kadry_reczne"):
+            srodek = s.get("srodek_przyblizenia")
+            print(f"  segment {i}: {len(s.get('kadry', []))} przybliżeń (ręczne), środek {srodek or 'ze stylu'}")
+        elif plan.get("przyblizenia") == "dynamiczne" and (s.get("uklad") or styl.get("uklad")) != "division":
             cfg = {**PRZYBLIZENIA, **styl.get("przyblizenia", {})}
             s["kadry"] = kadry_dynamiczne(s, i - 1, slowa_planu(plan.get("frazy")), cfg)
             srodek = srodek_przyblizenia(os.path.join(proj, f"assets/wideo/seg_{i}.mp4"), styl["kadr"]["szer"],
                                          cfg["blisko"] + cfg["najazd_max"])
             print(f"  segment {i}: {len(s['kadry'])} przybliżeń (dynamiczne), środek {srodek or 'ze stylu'}")
         kadry = [[round(k[0] - s["od"], 3), *k[1:]] for k in s.get("kadry", [[s["od"], 1.0]])]
+        # dla wycinka postaci w przebitkach ({{osoba}}): ten sam ruch kadru co pod spodem
+        s["_kadry_wzgl"], s["_srodek"] = kadry, srodek or styl["kadr_srodek_przyblizenia"]
         y0 = s.get("zrodlo_y0")
         # Division: kadr liczony z twarzy w tym ujęciu, chyba że plan ustawia go ręcznie
         # ("kadr_twarzy": false w segmencie). Ręczne zrodlo_y0 bez tego klucza jest pomijane,
