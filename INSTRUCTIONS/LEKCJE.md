@@ -1111,3 +1111,20 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    i tnie segmenty z odszumionej ścieżki. Tu: tło −39,5 → −47,4 dB (w samych przerwach do −70…−80), mowa bez zmian,
    Whisper słyszy wszystkie słowa, synchronizacja 0 ms. Gdy Mikołaj mówi o szumach/hałasie, włącz to zamiast filtrów
    ffmpeg (afftdn/agate na krzyki nie działają).
+
+## 99. Feedback z czatu: ZASADY GETAFE (30.11.2026)
+> Mikołaj: „ta pomarańczowa smuga (…) zakrywa go, a to ma być tak, że on ma być wycięty z tła i ma się za nim taki
+> obrys zrobić”; „zanim pojawiła się taka wielka litera 1 (…) on był wycięty z tła i za nią”; „jak jest b-roll, (…)
+> lekkie przybliżenie”; „Messiego i Ronaldo muszą być mniejsze, tak żeby nie zasłaniały jego twarzy”.
+
+1. **Efekt „za osobą” (poświata, wielka cyfra, napis za plecami) = osoba wycięta z tła na wierzchu.** Nigdy plama
+   koloru na cały kadr. W przebitce: tło efektu, a nad nim `<video class="clip" src="{{osoba}}" data-start="0"
+   data-duration="{{osoba_dl}}" muted>` — generator sam wycina postać (Apple Vision) z AKTUALNYCH ujęć przy każdej
+   przebudowie. Nie rób ręcznie seg_N_person.webm: aplikacja przesuwa starty ujęć i taki plik się rozjeżdża (podwójny obraz).
+2. **Wielkie cyfry zasad (1/2/3) w Bebas Neue za wyciętym mówiącym**, wskakują na „pierwsza/druga/trzecia”.
+3. **Logo wchodzi na słowo, które je nazywa** („…Akademii Getafe”), nie od początku ujęcia.
+4. **B-roll pełnoekranowy zawsze z lekkim najazdem** (np. 1,00 → 1,08 przez czas b-rolla), nigdy statyczne zdjęcie.
+5. **Zdjęcia osób przy mówiącym: małe, pod brodą, nad napisem.** Powtórka §6/§97.2 — nic nie zasłania twarzy.
+6. **Przeciągnięte słowo** („najważnieeejsza”) przyspiesz samo (obraz + dźwięk, atempo ≈1,3–1,35) jako osobny plik
+   w MATERIAŁY i osobny segment — inne take'i też je przeciągały. Ujęcie nie zaczyna się od końcówki poprzedniego
+   słowa („…kej” z „okej”): granice tnij po energii dźwięku, nie po czasach transkrypcji.

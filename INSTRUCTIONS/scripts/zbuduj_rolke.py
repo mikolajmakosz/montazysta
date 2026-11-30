@@ -880,6 +880,36 @@ def tekst_w_grafice(html):
     return znaleziony
 
 
+def wycinek_osoby(proj, os_czasu, on, off, wy):
+    """30.11 (ZASADY GETAFE): postać wycięta z tła na czas przebitki [on, off] (czas filmu), zawsze z AKTUALNYCH
+    segmentów. Wcześniej Claude robił seg_N_person.webm raz, a aplikacja przy przebudowie przesuwała start ujęcia
+    (dopelnij_konce) i wycinek rozjeżdżał się z nagraniem (podwójny obraz). Przebitka pisze src="{{osoba}}"
+    i data-duration="{{osoba_dl}}"; generator robi wycinek przy każdym budowaniu (bufor po treści segmentów)."""
+    kat = os.path.join(proj, "assets/wideo")
+    czesci = []
+    for n, (od, do, w) in enumerate(os_czasu.seg, 1):
+        a, b = max(on, w), min(off, w + do - od)
+        if b - a > 0.01:
+            sc = os.path.join(kat, f"seg_{n}.mp4")
+            czesci.append((sc, os.path.getmtime(sc), round(a - w, 3), round(b - a, 3)))
+    klucz = hashlib.sha1(json.dumps(czesci).encode()).hexdigest()[:12]
+    cel = os.path.join(kat, f"osoba_{klucz}.webm")
+    if not os.path.exists(cel):
+        tmp = os.path.join(kat, f"_osoba_{klucz}.mp4")
+        wej = [x for sc, _, a, d in czesci for x in ("-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", sc)]
+        filtr = "".join(f"[{k}:v]setpts=PTS-STARTPTS[v{k}];" for k in range(len(czesci))) + \
+            "".join(f"[v{k}]" for k in range(len(czesci))) + f"concat=n={len(czesci)}:v=1:a=0[v]"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *wej, "-filter_complex", filtr, "-map", "[v]",
+                        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", tmp], check=True)
+        glowa_karty(tmp, wy, cel)
+        os.remove(tmp)
+        for z in (cel + ".pas",):
+            if os.path.exists(z):
+                os.remove(z)
+        print(f"  wycinek postaci {on:.2f}–{off:.2f} s → {os.path.basename(cel)}")
+    return os.path.relpath(cel, proj), round(off - on, 3)
+
+
 def przebitki(lista, os_czasu, proj, styl, segmenty=()):
     """Pełnoekranowe animacje (B-roll) nad wszystkim. Plik HTML przebitki pisze się
     w czasie NAGRANIA: {{t:30.29}} zamienia się na czas względem startu przebitki,
@@ -917,6 +947,9 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
                 sys.exit(f"✗ przebitka {i}: czas {m.group(1)} poza segmentami")
             return f"{t - on:.3f}"
         html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
+        if "{{osoba}}" in html:
+            sc_osoby, dl_osoby = wycinek_osoby(proj, os_czasu, on, off, wy)
+            html = html.replace("{{osoba}}", sc_osoby).replace("{{osoba_dl}}", f"{dl_osoby:.3f}")
         # styl Apple (presety/apple): <script>{{apple}}</script> = biblioteka ruchu i wyglądu Apple
         if "{{apple}}" in html:
             tekst = tekst_w_grafice(html)
