@@ -2990,7 +2990,7 @@ def dopasuj_ciecia_do_dzwieku(plan, seg, po_pliku, pierwsze, ostatnie, katalog):
     for n, s in enumerate(seg):
         k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
         plik = os.path.normpath(os.path.join(katalog, s.get("zrodlo", plan.get("zrodlo", ""))))
-        if not k or not os.path.exists(plik):
+        if not k or not os.path.exists(plik) or s.get("reczne_granice"):
             continue
         prz = s.get("przesuniecie", 0)
         for koniec in (True, False):
@@ -3077,7 +3077,8 @@ def dopelnij_konce(z, folder):
         for n, s in enumerate(seg):
             w = pierwsze.get(n)
             k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
-            if not w or not k:
+            # 1.12 (ZASADY GETAFE): granice zmierzone ręcznie w dźwięku („zasada|myślę” bez ciszy między słowami)
+            if not w or not k or s.get("reczne_granice"):
                 continue
             prz = s.get("przesuniecie", 0)
             cel = w["s"] - zapas_przed
@@ -3107,7 +3108,7 @@ def dopelnij_konce(z, folder):
         for n, s in enumerate(seg):
             w = ostatnie.get(n)
             k = po_pliku.get(os.path.basename(s.get("zrodlo", plan.get("zrodlo", ""))))
-            if not w or not k:
+            if not w or not k or s.get("reczne_granice"):
                 continue
             prz = s.get("przesuniecie", 0)
             cel = w["e"] + KONIEC_ZAPAS

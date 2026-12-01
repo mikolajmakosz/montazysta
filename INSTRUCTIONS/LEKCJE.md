@@ -1128,3 +1128,34 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 6. **Przeciągnięte słowo** („najważnieeejsza”) przyspiesz samo (obraz + dźwięk, atempo ≈1,3–1,35) jako osobny plik
    w MATERIAŁY i osobny segment — inne take'i też je przeciągały. Ujęcie nie zaczyna się od końcówki poprzedniego
    słowa („…kej” z „okej”): granice tnij po energii dźwięku, nie po czasach transkrypcji.
+
+## 100. Feedback z aplikacji: ZASADY GETAFE (30.11.2026)
+> Mikołaj: „No dobra, ale jest za mało przybliżeń i oddalej, więc jest z tym problem. Druga sprawa jest taka, że jak on mówi w hiszpańskiej Akademii Getafe, to zrób bardzo mocne przybliżenie na niego, i żeby to logo pojawiło się lekko nad napisami, ale żeby nie wchodziło mu na twarz. Jak on też mówi, czyli skarpetki, to niech pojawią się takie białe skarpetki, ale w pełni wycięte, nie takie ucięte w połowie, tylko takie, jakbyś wziął całą skarpetkę i wyciął. Niech się taka mała pojawi nad napisami. Zdjęcie Messiego i Ronaldo daj trochę niżej, tak żeby było bliżej napisu. Tam, jak on mówi „druga zasada”, i tam jest coś skopane. Jak on mówi „druga zasada”, to po tym mówi jakieś takie dziwne słowo i się uc”
+
+1. **Przybliżeń wciąż za mało — to powtórka §95.2 (i §99.4), więc pilnuj tego najmocniej.** Powiedział: „jest za mało przybliżeń i oddaleń, więc jest z tym problem”. **Od teraz:** samo włączenie `"przyblizenia": "dynamiczne"` to za mało — domyślny zakres 1,0↔1,14 jest dla niego niewidoczny; podnieś częstość i amplitudę skoków (szeroko↔mocno blisko), tak żeby ruch kadru było naprawdę widać, i sprawdź na gotowym pliku, że zmian jest wyraźnie więcej niż poprzednio, zanim oddasz.
+
+2. **Gdy wymienia konkretną nazwę/miejsce/rzecz, wrzuć bardzo mocne, punktowe zbliżenie na mówiącego — mocniejsze niż zwykły skok dynamiczny.** Powiedział: „jak on mówi w hiszpańskiej Akademii Getafe, to zrób bardzo mocne przybliżenie na niego”. **Od teraz:** kluczowe, nazwane momenty dostają osobny, mocny zoom (rzędu 1,5–1,7 na twarz), a nie tylko standardowy akcent — to miejsca, gdzie ma być „uderzenie”.
+
+3. **Zbliżenie na mówiącego także na emocjonalnej/ostatniej kwestii i w puencie.** Powiedział: „na końcu też… zrób takie bliższe przybliżenie na Krzysztofa jeszcze”. **Od teraz:** końcówka i mocne zdania zamykające idą w cięciu bliżej na twarz, nie w planie szerokim.
+
+4. **Przedmiot/produkt, który nazywa, pokaż jako PEŁNĄ wycinankę (nie uciętą w połowie), małą, nad napisem — powtórka §34/§47/§55 (ucięte odpada) + §99.5 (grafika mała, przy napisie).** Powiedział: „niech pojawią się takie białe skarpetki, ale w pełni wycięte, nie takie ucięte w połowie… niech się taka mała pojawi nad napisami… wytnij też te skarpetki z tła”. **Od teraz:** b-roll pełnoekranowy to osobna rzecz, ale gdy pada nazwa przedmiotu, dołóż jego całą wycinankę z tła (cały obiekt, zero amputacji), małą, zakotwiczoną do linii napisów.
+
+5. **Logo/grafika lekko nad napisami, nigdy na twarz — powtórka §97.2/§99.5.** Powiedział: „żeby to logo pojawiło się lekko nad napisami, ale żeby nie wchodziło mu na twarz”, oraz „zdjęcie Messiego i Ronaldo daj trochę niżej, tak żeby było bliżej napisu”. **Od teraz:** kotwicz grafikę do napisu i obniż ją tak, by siedziała tuż nad captionem i pod twarzą — sprawdzaj to na klatce z największym przybliżeniem danego ujęcia.
+
+6. **Tnij na dynamiczny flow: wywalaj zawahania („e”, „no to”) i martwe pauzy w środku zdania.** Powiedział: „na początku przy trzeciej zasadzie robi takie »e«, więc zrób po prostu: trzecia zasada”, „jest taka dziwna przerwa… to musi być takie dynamiczne”. **Od teraz:** po zbudowaniu planu przejrzyj każde zdanie pod kątem wtrąceń i nienaturalnych przerw i dociśnij cięcia tak, żeby mowa płynęła bez zacięć (osobne słowo-filler usuń razem z pauzą, §42/§46).
+
+## 100. Feedback z czatu: ZASADY GETAFE, cięcia (1.12.2026)
+> Mikołaj: „jak mówi druga zasada, to mówi chyba myślę, i to nie zostało ucięte (…) po «możesz zawalić egzamin»
+> pojawia się słowo «bo», a ma się pojawić od razu «ale» (…) powtarza «tak tutaj, tak tutaj» (…) końcowe zbliżenie
+> jest nie w rytm”.
+
+1. **Granice cięć ustalaj w dźwięku, nie w transkrypcji.** Parakeet ściska i przesuwa słowa (np. „zasada” kończy
+   się według niego 0,5 s później, a tam już jest „myślę”). Kandydata na cięcie sklej (ffmpeg concat samych zakresów)
+   i przepisz Whisperem: ma wyjść dokładnie zdanie, które Mikołaj chce („Możesz zawalić egzamin, ale jesteś…”).
+2. **Ujęcie zmierzone ręcznie ma `"reczne_granice": true`** — aplikacja nie przedłuża go wtedy „do pierwszej ciszy”
+   (przy szybkiej mowie bez przerw doklejała następne słowo: „zasada, myślę”).
+3. **Wtrącenia i powtórki wycinaj w środku ujęcia:** „egzamin | bo | ale” → bez „bo”; „tak tutaj to… tak tutaj to nie
+   działa” → „No niestety” + drugie pełne podejście; „Więc… więc tak to wygląda” → tylko drugie. Przerwy ≥0,16 s
+   w środku zdania tnij do ~0,05 s z każdej strony.
+4. **Przybliżenie w rytm:** skok kadru razem z cięciem albo na akcentowanym słowie (wejście nowego mówiącego od razu
+   blisko, drugi skok na słowie-kluczu), nie 0,1–0,2 s po nim. Efekt (poświata) startuje razem z frazą, którą opisuje.
