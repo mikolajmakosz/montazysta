@@ -1208,7 +1208,12 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    (autokorelacja) i udziale wysokich częstotliwości (sz/ś/ż), nie po czasach Whispera — on rozkłada je równo.
 2. **Cisza między słowami po cięciu: najwyżej ~0,05 s, gdy mówca ciągnie myśl dalej.** Sprawdź obwiednię sklejonego
    fragmentu i przepisz go Whisperem (§102.1).
-3. Przy wycinaniu z 4K zawsze `-ss` przed `-i`; `atrim` od zera dekoduje cały plik (minuty zamiast sekund).
+3. **Prawdziwą przyczyną „przerwy” było odszumianie (DeepFilterNet), które zjadło „ż” w „możesz”**: 0,25 s mowy na
+   77 dB zeszło do ~32 dB, więc słychać było „mo… żesz”. Mierz zawsze dźwięk z GOTOWEGO podglądu, nie z surowego
+   nagrania (surowe było czyste). Przy włączonym odszumianiu porównaj obwiednię surową z odszumioną dla każdego
+   segmentu: ramki, gdzie surowe >65 dB, a odszumione o >25 dB ciszej, to zjedzona mowa. Taki segment dostaje w planie
+   `"odszumianie": false` (generator bierze wtedy surowy dźwięk tylko dla niego).
+4. Przy wycinaniu z 4K zawsze `-ss` przed `-i`; `atrim` od zera dekoduje cały plik (minuty zamiast sekund).
 
 ## 105. Feedback z aplikacji: ZASADY GETAFE (01.12.2026)
 > Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:02.0] Niech to logo odrazu wjedzie jak on zacznie mówić”
