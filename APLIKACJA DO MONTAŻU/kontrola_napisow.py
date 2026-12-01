@@ -88,7 +88,10 @@ def main():
                 continue                      # poza segmentami: generator i tak je pominie
             if ma_pl(tx):
                 pl_w_mowie += 1
-            if abs(dt) > TOL:
+            if abs(dt) > TOL and not any(s.get("czasy_wyrownane") and s["od"] - 0.05 <= t <= s["do"] + 0.05
+                                         for s in segmenty):
+                # 1.12: segment z "czasy_wyrownane": true ma czasy napisów z wyrównania akustycznego
+                # (percepcja/wyrownaj_slowa.py) — mapa mowy myli się tam o pół sekundy, więc jej nie wierzymy
                 bledy.append(f"„{tekst}” @ {t:.2f} s: w nagraniu w tym miejscu nie ma słowa (najbliższe „{tx}” "
                              f"o {dt:+.2f} s) — napis w złym momencie, czas weź z transkrypcji")
                 continue
@@ -118,6 +121,8 @@ def main():
         if not (isinstance(w, list) and len(w) >= 3 and str(w[2]).strip()):
             bledy.append(f"bez_napisow {w}: każdy wpis to [od, do, \"cytat prośby Mikołaja\"] — bez cytatu się nie liczy")
     for s in segmenty:
+        if s.get("czasy_wyrownane"):
+            continue
         zr = os.path.basename(s.get("zrodlo", domyslne) or "").lower()
         prz = s.get("przesuniecie", 0)
         for st, tx in slowa.get(zr, []):

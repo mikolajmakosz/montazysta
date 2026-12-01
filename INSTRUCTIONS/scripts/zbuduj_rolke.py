@@ -405,11 +405,18 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         # bierze surowy dźwięk (LEKCJE §104).
         odsz = (odszumiony_dzwiek(s["_zrodlo"], bufor)
                 if styl.get("odszumianie") and s.get("odszumianie", True) else None)
+        # 1.12 (Zasady Getafe: „»że« jest takie ucięte, ciche”): słowo, które w nagraniu płynie dalej, urwane
+        # wyciszeniem 12 ms brzmi jak ucięte. Segment może mieć dłuższe "wygas_s" / "wejscie_s" (LEKCJE §107).
+        f_in, f_out = float(s.get("wejscie_s", 0.012)), float(s.get("wygas_s", 0.012))
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr]
-                           + ([os.path.basename(odsz)] if odsz else []))
+                           + ([os.path.basename(odsz)] if odsz else [])
+                           + ([f_in, f_out] if (f_in, f_out) != (0.012, 0.012) else []))
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
         uzyte.add(z_bufora)
+        if odsz:
+            # bez tego sprzątanie bufora kasowało odszumione nagranie i każdy podgląd odszumiał je od nowa
+            uzyte.add(odsz)
         # cel bywa twardym linkiem do pliku w buforze, więc usuwamy go, zamiast nadpisywać w miejscu
         if os.path.exists(cel):
             os.remove(cel)
@@ -440,7 +447,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
                "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
                "-g", 30, "-keyint_min", 30,
                "-af", f"volume={wzm}dB,alimiter=limit=0.841:level=0,"
-                      f"afade=t=in:d=0.012,afade=t=out:st={dl - 0.012:.3f}:d=0.012",
+                      f"afade=t=in:d={f_in:.3f},afade=t=out:st={dl - f_out:.3f}:d={f_out:.3f}",
                "-c:a", "aac", "-b:a", "192k", cel)
         # strażnik: segment bez dźwięku to zawsze błąd cięcia, nie cisza w nagraniu
         r = subprocess.run(["ffmpeg", "-hide_banner", "-i", cel, "-af", "volumedetect",
@@ -460,7 +467,9 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         os.link(cel, z_bufora)
         pliki.append(cel)
     # nieużywane wpisy bufora: zostaje kilkanaście najnowszych (cofnięcie cięcia), reszta znika
-    stare = sorted((os.path.join(bufor, f) for f in os.listdir(bufor) if os.path.join(bufor, f) not in uzyte),
+    # (foldery robocze, np. _odsz_* po przerwanym odszumianiu, zostają: os.remove ich nie usunie)
+    stare = sorted((os.path.join(bufor, f) for f in os.listdir(bufor)
+                    if os.path.join(bufor, f) not in uzyte and os.path.isfile(os.path.join(bufor, f))),
                    key=os.path.getmtime, reverse=True)
     for f in stare[12:]:
         os.remove(f)

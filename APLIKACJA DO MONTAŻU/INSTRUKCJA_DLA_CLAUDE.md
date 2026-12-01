@@ -515,6 +515,21 @@ npx hyperframes@0.8.193 snapshot "<projekt>/MONTAZ_HF" --at 0.5,3.2,7.9 --no-end
   renderu finalnego** (`--render`), bo robi go aplikacja na prośbę Mikołaja.
 - Tryb `poprawki`: wprowadź `uwagi`. Jeśli segmenty (cięcia) się nie zmieniły, buduj
   z `--bez-ciecia`, bo tak jest szybciej.
+- **Odsłuch cięć (obowiązkowy, 1.12).** Po każdej zmianie cięć zrób podgląd (`--podglad`) i uruchom
+  `python3 "<APLIKACJA>/odsluch_ciec.py" "<projekt>"`. Każdy punkt z „PROBLEMY” poprawiasz, zanim skończysz:
+  UCIĘTA GŁOSKA = przesuń granicę do ciszy (cała głoska albo wcale), URWANY DŹWIĘK = tnij tam, gdzie słowo
+  samo wygasa, albo daj segmentowi `"wygas_s": 0.05`, UCIĘTA/CICHA SAMOGŁOSKA = weź całe słowo (najlepiej
+  z innego podejścia, gdzie mówi je płynnie), PRZERWA = skróć, ODSZUMIANIE ZJADŁO MOWĘ = `"odszumianie": false`
+  w tym segmencie. Przeczytaj też „Tekst podglądu” z zaznaczonymi cięciami (│): każde zdanie przez cięcie musi
+  brzmieć jak jedno zdanie. Granice szukaj w obwiedni dźwięku co 10 ms, nie w czasach Whispera.
+- Przyspieszonego obrazu (setpts/atempo) nie zostawiaj na twarzy: chowaj go pod b-rollem (LEKCJE §106).
+- **Percepcja zamiast zgadywania z tekstu (1.12).** Czasy słów z mapy mowy/Whispera mijają się z dźwiękiem
+  (do 0,5 s), a Whisper dokleja „eee” i powtórzenia do słów. Przed każdym cięciem:
+  `python3 "<INSTRUCTIONS>/scripts/percepcja/wyrownaj_slowa.py" "<nagranie>" --napis "<słowa>" --od S --do S --tekst`
+  (czasy z modelu akustycznego) i na sklejce `--sprawdz` (DŹWIĘK SPOZA TEKSTU = wytnij). B-roll z filmu:
+  `python3 "<INSTRUCTIONS>/scripts/percepcja/obraz.py" "<wideo>" --tekst --arkusz "<projekt>/.montaz/arkusz.jpg"`
+  i obejrzyj arkusz — bierz tylko ujęcia „akcja” pasujące do zdania, kadr 9:16 z `kadr_9x16_x`. Opis: README.md
+  w tym folderze.
 
 ### Polecenia w tle
 

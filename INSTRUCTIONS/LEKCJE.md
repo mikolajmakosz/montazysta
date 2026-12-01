@@ -1233,3 +1233,22 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    i sklejaj (cięcia z `select='gt(scene,0.12)'`, każdy kawałek sprawdź arkuszem klatek). Kadr 9:16 ustaw na akcję
    (`crop` z własnym x, a gdy akcja jedzie w bok, x zmienny w czasie); arkusz gotowego b-rolla oglądasz przed wstawieniem.
 3. **Przed oddaniem: arkusz klatek z gotowego podglądu w każdym miejscu, które zmieniłem** (8–20 kl./s), nie tylko odsłuch.
+
+## 107. Feedback z czatu: ZASADY GETAFE, „dziwny dźwięk przed »więc«” i ciche „że” — percepcja zamiast tekstu (1.12.2026)
+> Mikołaj: „Dalej, przed »więc«, jest taki lekki, dziwny dźwięk… »jeżeli myślisz, że« … takie ucięte, takie ciche…
+> to musi być płynne. Nie wiem, dlaczego tyle razy muszę cię prosić. Znajdź jakiś sposób, żebyś po prostu lepiej słuchał.”
+
+1. **Przyczyna wszystkich powtórek: decyzje o cięciach z czasów słów Whispera.** Mijają się z dźwiękiem o 50–500 ms,
+   a „eee” i powtórzenia Whisper dokleja do słów albo scala („że… eee możesz” zapisał jako „że możesz”, „nie ma…
+   nie ma cię” jako „nie ma cię”). Tak przez kilka rund w filmie siedziały: „eee” przed „czyli skarpetki”, „eee”
+   przed „możesz”, powtórzone „nie ma”, strzęp „w” przed „więc” (ujęcie zaczynało się 5 ms przed końcem tej głoski).
+2. **Od teraz percepcja (scripts/percepcja/, README tam):** `wyrownaj_slowa.py` (model akustyczny MMS: czasy słów
+   z dźwięku, `--sprawdz` = mowa spoza tekstu), `dzwiek.py` (pauzy, oddechy, bezpieczne cięcia, przeciągnięcia),
+   `obraz.py` (ujęcia b-rolla: akcja/wywiad/pusty, kadr 9:16 na akcję, arkusz), a po każdym podglądzie
+   `odsluch_ciec.py` (aplikacja uruchamia sama). Nic nie oddaję, dopóki odsłuch ma PROBLEMY.
+3. **Ciągła mowa sklejana bez pauzy = jeden plik z `acrossfade` 20–40 ms**, nie dwa segmenty (każdy ma wyciszenie
+   12 ms → dołek do zera, słychać „ucięte”). Ujęcie, które kończy się na słowie płynącym dalej: `"wygas_s"` 0,06–0,09.
+4. **Ręcznie ustawione granice zawsze z `"reczne_granice": true`** — inaczej aplikacja dociąga początek do mapy mowy
+   i przywraca wycięte „eee” (tak wróciło „eee czyli”).
+5. Generator: odszumiony dźwięk nie jest już kasowany przy sprzątaniu bufora (każdy podgląd odszumiał całe nagranie
+   od nowa), segment może mieć własne `wygas_s`/`wejscie_s`.

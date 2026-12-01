@@ -106,6 +106,20 @@ Gdy wybór nie jest oczywisty — zapytaj, pokazując tabelę: czas, treść, oc
 
 ## 3. Cięcia
 
+**Percepcja przed cięciem (1.12.2026, twarda zasada).** Nie decyduj o cięciu ani o b-rollu z samego tekstu
+transkrypcji: Whisper dobrze rozpoznaje SŁOWA, ale ich CZASY mijają się z dźwiękiem o 50–500 ms i gubi
+„eee”/powtórzenia (dokleja je do słów). Narzędzia (`scripts/percepcja/`, opis w `README.md` tam):
+- `wyrownaj_slowa.py` (venv `~/.cache/montazysta-percepcja/venv/bin/python`) — kładzie tekst na dźwięk modelem
+  akustycznym; `--sprawdz` wypisuje DŹWIĘK SPOZA TEKSTU (eee, powtórzenie, strzęp, oddech). Każdy kandydat na
+  cięcie: wyrównaj, a sklejkę przepuść przez `--sprawdz` i Whisper — oba muszą dać czyste zdanie.
+- `dzwiek.py` — pauzy, oddechy, bezpieczne punkty cięcia (60 ms za końcem słowa / 50 ms przed początkiem),
+  przeciągnięte samogłoski, dynamika słów.
+- `obraz.py` — ujęcia b-rolla z etykietami (akcja / wywiad / pusty / nieostre), ruch, kadr 9:16 na akcję,
+  arkusz klatek (`--arkusz`, obejrzyj go). Do b-rolla bierz tylko „akcja” zgodną z treścią zdania.
+- Po podglądzie: `APLIKACJA DO MONTAŻU/odsluch_ciec.py <projekt>` — każdy punkt z PROBLEMY poprawiasz.
+- Gdy dwa kawałki ciągłej mowy trzeba skleić bez pauzy („jeżeli | nie macie”), zrób jeden plik w
+  `MATERIAŁY/` z `acrossfade` 20–40 ms (dwa segmenty = dwa wyciszenia 12 ms = słyszalny dołek).
+
 - Granice segmentu = granice fragmentu mowy z mapy: wejście 0,06 s przed
   startem, wyjście 0,08 s po końcu. **Nigdy nie tnij wewnątrz fragmentu.**
 - Pauzy między zdaniami dłuższe niż ~0,35 s wycinaj (twarde cięcie) —

@@ -1517,6 +1517,23 @@ def render_podgladu(z, folder):
     if pliki and min(map(os.path.getmtime, pliki)) > os.path.getmtime(plan):
         polecenie.append("--bez-ciecia")
     proces(z, polecenie, cwd=hf, env=env_subskrypcji())
+    odsluch_podgladu(z, folder)
+
+
+def odsluch_podgladu(z, folder):
+    """1.12 (Zasady Getafe): „Znajdź jakiś sposób, żebyś po prostu lepiej słuchał”. Po każdym podglądzie
+    odsłuch cięć liczbami (ucięte głoski, urwane słowa, przerwy, mowa zjedzona przez odszumianie);
+    raport w MONTAZ_HF/out/odsluch.txt, problemy w logu zadania."""
+    r = subprocess.run([sys.executable, os.path.join(APP, "odsluch_ciec.py"), folder, "--bez-whispera"],
+                       capture_output=True, text=True)
+    linie = [l for l in r.stdout.splitlines() if l.startswith(" - ")]
+    if r.returncode == 1:
+        z.pisz("— ⚠ Odsłuch cięć: " + str(sum(1 for l in r.stdout.split("Do przesłuchania")[0].splitlines()
+                                                 if l.startswith(" - "))) + " problemów (MONTAZ_HF/out/odsluch.txt)")
+        for l in linie[:8]:
+            z.pisz(l)
+    elif r.returncode == 0:
+        z.pisz("— Odsłuch cięć: bez problemów")
 
 
 def opis_narzedzia(blok):
