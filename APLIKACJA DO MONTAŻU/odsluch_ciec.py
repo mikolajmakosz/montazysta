@@ -15,6 +15,7 @@ Ten skrypt sprawdza każde cięcie liczbami:
   3. UCIĘTA / CICHA SAMOGŁOSKA przy cięciu: dźwięczny kawałek krótszy niż 60 ms albo o ≥ 10 dB cichszy od sąsiednich
      (tak brzmiało ucięte, ciche „że”).
   4. ODSZUMIANIE ZJADŁO MOWĘ: w ujęciu surowe nagranie ma mowę (> 65 dB), a odszumione jest o > 25 dB ciszej.
+  3b. SYK PRZED/PO SŁOWIE: ujęcie zaczyna się (kończy) sykiem s/c/oddechu, którego nie ma w słowie (np. „c więc”).
   4b. DŹWIĘK SPOZA TEKSTU: tekst napisów wyrównany akustycznie (percepcja/wyrownaj_slowa.py, model MMS) do
      podglądu; mowa, której nie pokrywa żadne słowo („eee”, strzęp, oddech, przeciągnięcie) = problem.
   5. Tekst podglądu z zaznaczonymi cięciami (│), żeby przeczytać każde zdanie przez cięcie.
@@ -206,6 +207,48 @@ def main():
             elif sas and szczyt < float(np.median(sas)) - 10:
                 problemy.append(f"CICHA SAMOGŁOSKA [{mmss(a)}] przy cięciu: {float(np.median(sas)) - szczyt:.0f} dB "
                                 "ciszej niż sąsiednie → słychać jak ucięte")
+
+    # 3b. syk na cięciu (1.12: „przed »więc« pojawia się takie C”): ujęcie zaczyna się syczącym dźwiękiem
+    # (s/c/oddech, środek widma > 3,5 kHz), a pierwsze słowo napisu po cięciu nie zaczyna się od głoski szumiącej
+    # — albo kończy się sykiem, którego nie ma w ostatnim słowie przed cięciem.
+    SZUM_POCZ = ("s", "ś", "z", "ż", "ź", "c", "ć", "f", "h", "ch", "t", "k", "p")
+    SZUM_KON = ("s", "ś", "z", "ż", "ź", "c", "ć", "f", "h", "ch", "t", "k", "p", "w", "ł")
+    napisy = sorted(((w[1], w[0]) for fr in plan.get("frazy", []) for w in fr if isinstance(w, list) and len(w) >= 2))
+    f_ax = np.fft.rfftfreq(H, 1 / SR)
+    okno_h = np.hanning(H)
+
+    def syk(k):
+        x = film[k * H:(k + 1) * H]
+        if len(x) < H:
+            return False
+        sp = np.abs(np.fft.rfft(x * okno_h))
+        return db[k] >= poziom - 36 and (sp * f_ax).sum() / (sp.sum() + 1e-9) > 3500
+
+    for k_s, s in enumerate(segs):
+        if k_s == 0 or ciaglosc(segs[k_s - 1], s):
+            continue
+        plan_seg = plan["segmenty"][s["nr"] - 1]
+        pierwsze = [tx for tt, tx in napisy if plan_seg["od"] - 0.05 <= tt <= plan_seg["do"]]
+        p_slowo = (pierwsze[0] if pierwsze else "").lower().strip("„”\"'.,?!")
+        k = int(round(s["t0"] / 0.01))
+        start = next((k + j for j in range(-2, 5) if syk(k + j)), None)   # syk zaczyna się do 40 ms po cięciu
+        dl = 0
+        while start is not None and dl < 30 and syk(start + dl):
+            dl += 1
+        if dl >= 4 and p_slowo and not p_slowo.startswith(SZUM_POCZ):
+            problemy.append(f"SYK PRZED SŁOWEM [{mmss(s['t0'])}] ujęcie {s['nr']} zaczyna się {dl * 10} ms syczącego "
+                            f"dźwięku (s/c/oddech), a pierwsze słowo to „{p_slowo}” → brzmi jak „c {p_slowo}”; "
+                            "przesuń początek ujęcia za syk, na pierwszą dźwięczną klatkę słowa")
+        poprz = plan["segmenty"][s["nr"] - 2]
+        ostatnie = [tx for tt, tx in napisy if poprz["od"] - 0.05 <= tt <= poprz["do"]]
+        o_slowo = (ostatnie[-1] if ostatnie else "").lower().strip("„”\"'.,?!")
+        koniec = next((k - j for j in range(1, 6) if syk(k - j)), None)
+        dl = 0
+        while koniec is not None and dl < 30 and syk(koniec - dl):
+            dl += 1
+        if dl >= 6 and o_slowo and not o_slowo.endswith(SZUM_KON):
+            problemy.append(f"SYK PO SŁOWIE [{mmss(s['t0'])}] ujęcie {s['nr'] - 1} kończy się {dl * 10} ms syczącego "
+                            f"dźwięku po „{o_slowo}” → skróć koniec ujęcia do wygaśnięcia słowa")
 
     # 4. odszumianie zjadło mowę
     if plan.get("odszumianie"):

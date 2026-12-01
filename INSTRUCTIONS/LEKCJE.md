@@ -1252,3 +1252,15 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    i przywraca wycięte „eee” (tak wróciło „eee czyli”).
 5. Generator: odszumiony dźwięk nie jest już kasowany przy sprzątaniu bufora (każdy podgląd odszumiał całe nagranie
    od nowa), segment może mieć własne `wygas_s`/`wejscie_s`.
+
+## 108. Feedback z czatu: ZASADY GETAFE, „c więc” (1.12.2026)
+> Mikołaj: „przed tym, jak on mówi »więc tak to wygląda«, tam się pojawia jakieś takie C… A ma być po prostu
+> »więc tak to wygląda«. Oceń to i powiedz, co było problemem, i popraw.”
+
+1. **Syk przed słowem to nie jego głoska — sprawdź WIDMO, nie tylko głośność.** Przed „więc” było 150 ms syku
+   ze środkiem widma ~5,2 kHz (tak brzmi s/c/oddech). Uznałem go za bezdźwięczne „w” i dołączyłem cały → „c więc”.
+   „w”, „m”, „n”, „l”, „j” i samogłoski są dźwięczne (środek widma < 1,5 kHz); syk > 3,5 kHz może należeć tylko do
+   słowa, które zaczyna się (kończy) od s/sz/ś/c/cz/ć/z/ż/f/h/ch (lub zwarcia t/k/p). Inaczej to szum — ujęcie zaczyna
+   się na pierwszej dźwięcznej klatce słowa (tu 121,75 s), z krótkim wejściem `"wejscie_s": 0.008`.
+2. Odsłuch cięć ma regułę SYK PRZED/PO SŁOWIE (porównuje syk na cięciu z pierwszą/ostatnią literą napisu) —
+   złapała ten błąd na starym podglądzie i nic poza nim.
