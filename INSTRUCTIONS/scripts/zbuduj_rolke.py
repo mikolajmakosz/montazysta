@@ -1279,8 +1279,17 @@ def main():
         if wolne < os_czasu.dlugosc * 60e6 * 1.5:
             print(f"  mało miejsca na dysku ({wolne / 1e9:.1f} GB) → render jednym wątkiem, bez klatek na dysku")
             polecenie += ["--workers", "1"]
+        # 1.12 (ZASADY GETAFE): w nocy, przy uśpionym ekranie, macOS wstrzymuje grafikę i Chrome z GPU wisiał na
+        # każdej klatce (Page.captureScreenshot timed out, 3 renderu po 25–50 min). Najpierw zwykły render z krótszym
+        # limitem, a gdy padnie na zawieszeniu przeglądarki — od razu drugi w trybie programowym (SwiftShader).
         with open(log, "w") as lf:
-            r = subprocess.run(polecenie, cwd=proj, stdout=lf, stderr=subprocess.STDOUT)
+            r = subprocess.run(polecenie + ["--protocol-timeout", "90000"], cwd=proj, stdout=lf, stderr=subprocess.STDOUT)
+        if r.returncode != 0 and re.search(r"timed out|Runtime\.evaluate|captureScreenshot", open(log, errors="ignore").read()):
+            print("  przeglądarka z GPU się zawiesiła (uśpiony ekran?) → render jeszcze raz bez GPU")
+            with open(log, "a") as lf:
+                lf.write("\n\n==== drugie podejście: --no-browser-gpu ====\n")
+                lf.flush()
+                r = subprocess.run(polecenie + ["--no-browser-gpu"], cwd=proj, stdout=lf, stderr=subprocess.STDOUT)
         if r.returncode != 0:
             sys.exit(f"✗ render nie powiódł się — pełny log: {log}")
         if a.podglad:
