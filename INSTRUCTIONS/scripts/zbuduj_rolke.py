@@ -881,33 +881,30 @@ def tekst_w_grafice(html):
 
 
 def wycinek_osoby(proj, os_czasu, on, off, wy):
-    """30.11 (ZASADY GETAFE): postać wycięta z tła na czas przebitki [on, off] (czas filmu), zawsze z AKTUALNYCH
-    segmentów. Wcześniej Claude robił seg_N_person.webm raz, a aplikacja przy przebudowie przesuwała start ujęcia
-    (dopelnij_konce) i wycinek rozjeżdżał się z nagraniem (podwójny obraz). Przebitka pisze src="{{osoba}}"
-    i data-duration="{{osoba_dl}}"; generator robi wycinek przy każdym budowaniu (bufor po treści segmentów)."""
+    """30.11/1.12 (ZASADY GETAFE): postać wycięta z tła na czas przebitki [on, off] (czas filmu), z AKTUALNYCH
+    segmentów, osobny wycinek dla każdego ujęcia. Jeden sklejony wycinek rozjeżdżał się z nagraniem o klatkę
+    na każdym cięciu (podwójny człowiek). Zwraca [(ścieżka, start względem przebitki, długość)]."""
     kat = os.path.join(proj, "assets/wideo")
-    czesci = []
+    wynik = []
     for n, (od, do, w) in enumerate(os_czasu.seg, 1):
         a, b = max(on, w), min(off, w + do - od)
-        if b - a > 0.01:
-            sc = os.path.join(kat, f"seg_{n}.mp4")
-            czesci.append((sc, os.path.getmtime(sc), round(a - w, 3), round(b - a, 3)))
-    klucz = hashlib.sha1(json.dumps(czesci).encode()).hexdigest()[:12]
-    cel = os.path.join(kat, f"osoba_{klucz}.webm")
-    if not os.path.exists(cel):
-        tmp = os.path.join(kat, f"_osoba_{klucz}.mp4")
-        wej = [x for sc, _, a, d in czesci for x in ("-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", sc)]
-        filtr = "".join(f"[{k}:v]setpts=PTS-STARTPTS[v{k}];" for k in range(len(czesci))) + \
-            "".join(f"[v{k}]" for k in range(len(czesci))) + f"concat=n={len(czesci)}:v=1:a=0[v]"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *wej, "-filter_complex", filtr, "-map", "[v]",
-                        "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", tmp], check=True)
-        glowa_karty(tmp, wy, cel)
-        os.remove(tmp)
-        for z in (cel + ".pas",):
-            if os.path.exists(z):
-                os.remove(z)
-        print(f"  wycinek postaci {on:.2f}–{off:.2f} s → {os.path.basename(cel)}")
-    return os.path.relpath(cel, proj), round(off - on, 3)
+        if b - a <= 0.01:
+            continue
+        sc = os.path.join(kat, f"seg_{n}.mp4")
+        czesc = (sc, os.path.getmtime(sc), round(a - w, 3), round(b - a, 3))
+        klucz = hashlib.sha1(json.dumps(czesc).encode()).hexdigest()[:12]
+        cel = os.path.join(kat, f"osoba_{klucz}.webm")
+        if not os.path.exists(cel):
+            tmp = os.path.join(kat, f"_osoba_{klucz}.mp4")
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{a - w:.3f}", "-t", f"{b - a:.3f}", "-i", sc,
+                            "-an", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", tmp], check=True)
+            glowa_karty(tmp, wy, cel)
+            os.remove(tmp)
+            if os.path.exists(cel + ".pas"):
+                os.remove(cel + ".pas")
+            print(f"  wycinek postaci (ujęcie {n}) {a:.2f}–{b:.2f} s → {os.path.basename(cel)}")
+        wynik.append((os.path.relpath(cel, proj), round(a - on, 3), round(b - a, 3)))
+    return wynik
 
 
 def ruch_osoby(segmenty, os_czasu, on, off, sel):
@@ -971,15 +968,26 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
             return f"{t - on:.3f}"
         html = re.sub(r"\{\{t:([\d.]+)\}\}", wzgl, html).replace("{{id}}", cid)
         if "{{osoba}}" in html:
-            sc_osoby, dl_osoby = wycinek_osoby(proj, os_czasu, on, off, wy)
+            czesci = wycinek_osoby(proj, os_czasu, on, off, wy)
+            m = re.search(r'<video\b[^>]*src="\{\{osoba\}\}"[^>]*>\s*</video>', html)
+            if not m:
+                sys.exit(f"✗ przebitka {i}: {{{{osoba}}}} musi być w src elementu <video>")
+            wzor = m.group(0)
+            # osobny <video> na każde ujęcie: przełącza się w tej samej chwili co nagranie pod spodem
+            filmy = []
+            for k, (sc, st, dl) in enumerate(czesci):
+                v = re.sub(r'\bid="([^"]*)"', lambda x: f'id="{x.group(1)}-{k}"', wzor, count=1)
+                v = re.sub(r'data-start="[^"]*"', f'data-start="{st:.3f}"', v, count=1)
+                v = v.replace("{{osoba}}", sc).replace("{{osoba_dl}}", f"{dl:.3f}")
+                v = re.sub(r'data-duration="[^"]*"', f'data-duration="{dl:.3f}"', v, count=1)
+                filmy.append(v)
             # wycinek w opakowaniu, które dostaje ten sam ruch kadru co nagranie (.clip nie wolno transformować)
-            html = re.sub(r'(<video\b[^>]*src="\{\{osoba\}\}"[^>]*>\s*</video>)',
-                          r'<div class="osoba-kadr" style="position:absolute;inset:0">\1</div>', html, count=1)
+            html = html.replace(wzor, '<div class="osoba-kadr" style="position:absolute;inset:0">'
+                                + "".join(filmy) + "</div>", 1)
             ruch = ruch_osoby(segmenty, os_czasu, on, off, ".osoba-kadr")
             if ruch and "window.__timelines" in html:
                 i_tl = html.rfind("window.__timelines")
                 html = html[:i_tl] + "// ruch kadru pod spodem (generator)\n" + ruch + "\n    " + html[i_tl:]
-            html = html.replace("{{osoba}}", sc_osoby).replace("{{osoba_dl}}", f"{dl_osoby:.3f}")
         # styl Apple (presety/apple): <script>{{apple}}</script> = biblioteka ruchu i wyglądu Apple
         if "{{apple}}" in html:
             tekst = tekst_w_grafice(html)
