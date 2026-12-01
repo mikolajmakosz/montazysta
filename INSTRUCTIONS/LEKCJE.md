@@ -1264,3 +1264,19 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    się na pierwszej dźwięcznej klatce słowa (tu 121,75 s), z krótkim wejściem `"wejscie_s": 0.008`.
 2. Odsłuch cięć ma regułę SYK PRZED/PO SŁOWIE (porównuje syk na cięciu z pierwszą/ostatnią literą napisu) —
    złapała ten błąd na starym podglądzie i nic poza nim.
+
+## 109. Feedback z czatu: ZASADY GETAFE, „między »tygodniu« a »więc« dziwny dźwięk, nie ma flow” (1.12.2026)
+> Mikołaj: „tam dalej jest problem pomiędzy tym, jak on mówi »dwa razy w tygodniu«, a »więc tak to wygląda«. Tam jest
+> jakiś taki dziwny dźwięk, nie ma takiego ładnego flow. Coś tu nie gra.”
+
+1. **Prawdziwy układ nagrania: „tygodniu. [pauza] Więc… [e] więc tak to wygląda”** — dwa „więc” i samogłoska wahania
+   między nimi. Ani Whisper (całość: „Więc tak to wygląda”), ani ja tego nie widzieliśmy, bo słuchaliśmy całych zdań.
+   §108 brał „c” pierwszego „więc” za syk, a cięcie 121,75 s startowało na samogłosce wahania („e-więc”).
+   **Od teraz:** każde miejsce, które Mikołaj zgłasza drugi raz, rozbieram na kawałki 0,15–0,4 s i przepisuję
+   każdy osobno (Whisper) + wyrównuję z WARIANTAMI tekstu (np. „więc tak” i „więc więc tak”) — dopiero wtedy wiem,
+   co tam naprawdę jest.
+2. Między zdaniami zostaw ~0,15 s naturalnej ciszy z nagrania (nie dokładaj słowa do słowa) — tu „tygodniu.” +
+   0,15 s + „więc tak to wygląda” z drugiego, płynnego podejścia, od pierwszej klatki „w”.
+3. Sklejki próbne rób `percepcja/sklej.py` (dokładne długości); ręczny łańcuch ffmpeg z wieloma wejściami
+   wydłużył mi sklejki o 0,3–1,6 s i Whisper „słyszał” powtórzenia, których nie było.
+4. Odsłuch cięć ma regułę DŹWIĘK PRZED SŁOWEM (mowa rusza na cięciu, a pierwsze wyrównane słowo > 90 ms później).

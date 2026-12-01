@@ -278,7 +278,20 @@ def main():
             subprocess.run([WYROWNAJ_PY, WYROWNAJ, podglad, "--napis", " ".join(slowa_napisow), "--sprawdz",
                             "--json", wyj], capture_output=True, text=True)
             if os.path.exists(wyj) and os.path.getmtime(wyj) >= os.path.getmtime(podglad):
-                for z in json.load(open(wyj)).get("poza_tekstem", []):
+                wyr = json.load(open(wyj))
+                # 1.12 („między »tygodniu« a »więc« jakiś dziwny dźwięk”): ujęcie zaczynało się od 120 ms samogłoski
+                # wahania przed „więc” — za krótkiej na DŹWIĘK SPOZA TEKSTU. Początki słów z wyrównania są pewne,
+                # więc: mowa rusza na cięciu, a pierwsze słowo dopiero > 90 ms później = coś przed słowem.
+                for c in ciecia_t:
+                    k = int(round(c / 0.01))
+                    start = next((j for j in range(k, min(k + 30, len(db))) if db[j] >= poziom - 20), None)
+                    slowo = next((w for w in wyr.get("slowa", []) if w["start"] >= c - 0.03), None)
+                    if start is not None and slowo and slowo["start"] - start * 0.01 > 0.09 \
+                            and slowo["start"] - c < 0.6:
+                        problemy.append(f"DŹWIĘK PRZED SŁOWEM [{mmss(c)}] mowa rusza na cięciu, a „{slowo['tekst']}” "
+                                        f"zaczyna się {(slowo['start'] - start * 0.01) * 1000:.0f} ms później → na początku "
+                                        "ujęcia jest strzęp innego słowa / wahanie; zacznij ujęcie na pierwszej głosce słowa")
+                for z in wyr.get("poza_tekstem", []):
                     problemy.append(f"DŹWIĘK SPOZA TEKSTU [{mmss(z['od'])}–{mmss(z['do'])}] "
                                     + ("szum (oddech / strzęp głoski)" if z["szum"] else "dźwięczny („eee” / przeciągnięta samogłoska)")
                                     + " — nie należy do żadnego słowa napisów → wytnij go albo weź słowo z innego podejścia")
