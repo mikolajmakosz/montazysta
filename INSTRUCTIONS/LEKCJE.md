@@ -1159,3 +1159,21 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    w środku zdania tnij do ~0,05 s z każdej strony.
 4. **Przybliżenie w rytm:** skok kadru razem z cięciem albo na akcentowanym słowie (wejście nowego mówiącego od razu
    blisko, drugi skok na słowie-kluczu), nie 0,1–0,2 s po nim. Efekt (poświata) startuje razem z frazą, którą opisuje.
+
+## 101. Feedback z czatu: ZASADY GETAFE, druga runda cięć (1.12.2026)
+> Mikołaj: „ucięte jest słowo «druga zasada» (…) «jeżeli nie ma, nie macie na treningu» — tam są te powtórzenia (…)
+> powinno być «jeżeli nie macie na treningu, to nie grasz meczu» (…) musisz znaleźć jakiś odpowiedni klip (…) trójka
+> pojawia się przed nim na moment (…) «ale jesteś najlepszy w zespole» — b-roll z treningu, inny niż ostatnio”.
+
+1. **Nielogiczne zdanie → poszukaj słowa w innym podejściu i doklej pod b-rollem.** „…to nie trenujesz” zamienione na
+   „to nie grasz meczu” z innego take'u (250,90–251,85 s); pod pełnoekranowym b-rollem doklejenia nie widać. Taki
+   kawałek dostaje własne "przesuniecie", żeby w planie stał po kolei. Zawsze odsłuchaj całe sklejone zdanie.
+2. **Nie tnij na styk końca słowa** („druga zasada” ucięte): koniec ~0,1 s po energii słowa, sprawdzony odsłuchem
+   kandydatów (110,20 / 110,30 / 110,40 → wybierz ostatni czysty).
+3. **Przeciągnięte głoski** („że…”, „tygodniuuu”, „najważnieeejsza”) → osobny plik z samym tym kawałkiem
+   przyspieszonym (atempo 1,35–1,9, obraz razem), nie cięcie w środku samogłoski (to brzmi jak „error”).
+4. **B-roll dzielisz zdaniem:** „możesz zawalić egzamin” = klasa, „ale jesteś najlepszy w zespole, więc będziesz grał”
+   = trening (inny fragment niż poprzedni b-roll treningu).
+5. **Efekt „za osobą” (cyfry 1/2/3) startuje ~0,4 s wcześniej, w poprzednim ujęciu z tą osobą** — wycinek potrzebuje
+   ~0,15 s na pierwszą klatkę, inaczej cyfra miga przed twarzą. Kawałki wycinka nie zachodzą na siebie (zakładka =
+   klatka podwójnego człowieka). Przebitkę, która przez to wchodzi pod inną (logo we wstępie), daj niżej ("z": 1).

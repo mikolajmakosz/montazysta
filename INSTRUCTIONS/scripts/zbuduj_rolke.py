@@ -274,7 +274,9 @@ def glowa_karty(wideo, pas, cel):
     maski = subprocess.Popen([bin_, wideo, str(pas)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wideo,
                         "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{pas}", "-r", fps, "-i", "pipe:0",
-                        "-filter_complex", f"[0:v]crop={W}:{pas}:0:0,format=rgba[c];[1:v]format=gray[m];"
+                        "-filter_complex", f"[0:v]crop={W}:{pas}:0:0,format=rgba[c];[1:v]format=gray,"
+                                           # 1.12: domknięcie maski (dziury przy szyi/dłoniach — prześwitywała cyfra)
+                                           "dilation,dilation,dilation,erosion,erosion,erosion[m];"
                                            "[c][m]alphamerge,format=yuva420p",
                         "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-deadline", "realtime", "-cpu-used", "8",
                         "-row-mt", "1", "-crf", "24", "-b:v", "0", "-an", cel], stdin=maski.stdout)
@@ -976,6 +978,9 @@ def przebitki(lista, os_czasu, proj, styl, segmenty=()):
             # osobny <video> na każde ujęcie: przełącza się w tej samej chwili co nagranie pod spodem
             filmy = []
             for k, (sc, st, dl) in enumerate(czesci):
+                # 1.12: kawałki NIE zachodzą na siebie (zakładka dawała klatkę podwójnego człowieka na cięciu).
+                # Wycinek potrzebuje ~0,15 s na pierwszą klatkę: przebitkę z efektem „za osobą” zaczynaj ~0,4 s
+                # wcześniej, w poprzednim ujęciu z tą osobą (LEKCJE §101).
                 v = re.sub(r'\bid="([^"]*)"', lambda x: f'id="{x.group(1)}-{k}"', wzor, count=1)
                 v = re.sub(r'data-start="[^"]*"', f'data-start="{st:.3f}"', v, count=1)
                 v = v.replace("{{osoba}}", sc).replace("{{osoba_dl}}", f"{dl:.3f}")
