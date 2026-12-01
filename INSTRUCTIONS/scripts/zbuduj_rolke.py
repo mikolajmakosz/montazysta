@@ -400,7 +400,11 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         jasn = s.get("jasnosc", styl.get("jasnosc"))
         korekta = ",".join(k for k in (krzywa_jasnosci(jasn) if jasn else None, styl.get("korekta_obrazu"),
                                        s.get("korekta_obrazu")) if k)
-        odsz = odszumiony_dzwiek(s["_zrodlo"], bufor) if styl.get("odszumianie") else None
+        # 1.12 (Zasady Getafe: „po »jeżeli myślisz, że« dalej jest za długa przerwa”): DeepFilterNet potrafi
+        # zjeść szumiącą głoskę w środku słowa („mo…żesz” = 0,25 s ciszy). Segment z "odszumianie": false
+        # bierze surowy dźwięk (LEKCJE §104).
+        odsz = (odszumiony_dzwiek(s["_zrodlo"], bufor)
+                if styl.get("odszumianie") and s.get("odszumianie", True) else None)
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr]
                            + ([os.path.basename(odsz)] if odsz else []))

@@ -1177,3 +1177,40 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 5. **Efekt „za osobą” (cyfry 1/2/3) startuje ~0,4 s wcześniej, w poprzednim ujęciu z tą osobą** — wycinek potrzebuje
    ~0,15 s na pierwszą klatkę, inaczej cyfra miga przed twarzą. Kawałki wycinka nie zachodzą na siebie (zakładka =
    klatka podwójnego człowieka). Przebitkę, która przez to wchodzi pod inną (logo we wstępie), daj niżej ("z": 1).
+
+## 102. Feedback z aplikacji: ZASADY GETAFE (01.12.2026)
+> Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:17.1] Tutaj jest nagle takie: „jeżeli ma, to ma być, jeżeli nie ma cię na treningu”. Tutaj wstawiasz jakieś randomowe, a nie wiem, po co. - [podgląd 0:22.1] Tutaj coś napisał cięło, bo nie ma wszystkich napisów, które mówi. - [podgląd 0:26.5] Przed tym, jak on mówi: „jeżeli myślisz, że i tam jest takie jakieś e, takie dziwne”, chcę, żeby się usunął i żebyś przeszedł od razu. Możesz, no możesz.”
+
+1. **Bełkot na cięciu = długie słowo przecięte w pół; sklej i przesłuchaj Whisperem, zanim oddasz.** Powiedział: „jest nagle takie »jeżeli ma, to ma być, jeżeli nie ma cię na treningu«… wstawiasz jakieś randomowe”. To powtórka §100.1 i §101.2 (granice w dźwięku, nie w transkrypcji) — czyli pilnuj tego najmocniej. **Od teraz:** każdy kandydat na cięcie sklejam (ffmpeg concat) i przepisuję Whisperem — musi wyjść dokładnie czyste zdanie, nigdy start/koniec w środku słowa (szczególnie długich jak „nie” 0,64 s).
+
+2. **„Nie odsłucham w trybie bez okna” to nie jest usprawiedliwienie — mapa mowy nie wystarcza do cięć.** W raporcie napisał sam zastrzeżenie, że cięcia opiera na mapie mowy, i właśnie te cięcia Mikołaj zgłosił jako bełkot i ucięte napisy. **Od teraz:** skoro nie słyszę dźwięku, tym bardziej weryfikuję każde cięcie Whisperem na sklejonym fragmencie (§100.1); nie oddaję montażu z adnotacją „gdyby zgrzytało, podaj czas” — to zrzucanie na niego roboty, którą mam zrobić skryptem.
+
+3. **Napisy muszą pokrywać WSZYSTKO, co pada — brak frazy = błąd, nie detal.** Powiedział: „coś cięło, bo nie ma wszystkich napisów, które mówi”. Powtórka §89 i §2 (pełne napisy). **Od teraz:** po każdej zmianie planu transkrybuję gotowy MP4 i porównuję słowo po słowie z napisami; brakująca fraza („w tygodniu”, „Więc tak to wygląda”) wychodzi natychmiast i nie przepuszczam renderu z dziurą w captionach.
+
+4. **„Usuń się i przejdź od razu” = wytnij filler z pauzą i zrób czyste cięcie, nie zostawiaj „e”.** Powiedział: „przed »jeżeli myślisz« jest takie dziwne »e«, chcę żebyś się usunął i przeszedł od razu”. Powtórka §100.6 i §101.3 (wtrącenia + martwe pauzy wycinaj razem). **Od teraz:** przed oddaniem przeglądam każde przejście pod kątem wtrąceń („e”, „no to”) i resztek sąsiedniego słowa i dociskam cięcie tak, żeby następna myśl wchodziła bez zacięcia.
+
+## 103. Feedback z aplikacji: ZASADY GETAFE (01.12.2026)
+> Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:23.8] Przed tym więc jest jakiś taki dziwny, krótki dźwięk. Coś mi tu nie pasuje. Popraw to, żeby było lepsze flow. - [podgląd 0:26.4] Zamiast „po, że takie krótkie e”, i chciałbym, żeby się wyciął. To ma być: „jeżeli myślisz, że możesz”, a nie „jeżeli myślisz, że e możesz”.”
+
+1. **Przyspieszony/samodzielnie zrobiony plik dźwięku może mieć na końcu pusty ogon, który w renderze staje się cyfrowym zerem i trzaska.** Mikołaj: „przed tym jest jakiś taki dziwny, krótki dźwięk, coś mi tu nie pasuje, popraw to, żeby było lepsze flow”. Tu wstawka atempo („w tygodniu”) miała ogon pustej ścieżki = cisza na −210 dB, czyli klik na szwie. **Od teraz:** każdy plik, który sam robię (atempo, concat, przyspieszenia z §99.6/§101.3), po wygenerowaniu przycinam do samej mowy i sprawdzam obwiednię końcówki — żadnej próbki na cyfrowym zerze przy cięciu; szew ma schodzić do szumu tła (~−57 dB), nie do −210 dB. Pustego ogona nie zostawiam i nie „ratuję” go wymianą na inny fragment, tylko domykam źródło.
+
+2. **Przeciągnięta głoska na końcu wstawki brzmi jak osobne „e” — to powtórka §100.6 / §101.3 / §102.4 (wtrącenia i przeciągnięte głoski tnij do czystego słowa), więc pilnuj tego najmocniej.** Mikołaj: „ma być »jeżeli myślisz, że możesz«, a nie »że e możesz«”. Przyciąłem ogon „że” — ten sam błąd zgłaszany już wielokrotnie.
+
+3. **Nie oddawaj montażu z adnotacją „nie dało się odsłuchać, sprawdziłem po energii / jak wolisz inaczej, powiedz” — to powtórka §102.2 (weryfikuj Whisperem, nie zrzucaj wyboru na niego).** W raporcie znów zrobiłem zastrzeżenie o braku odsłuchu i zostawiłem mu decyzję „przyspieszona czy naturalna, wtedy trzask może wrócić”. **Od teraz:** rozwiązuję to sam (zostawiam wersję, której chciał, i usuwam trzask u źródła), a każdy szew weryfikuję przez sklejenie + Whisper, a nie samą obwiednią.
+
+## 104. Feedback z czatu: ZASADY GETAFE, „że” wciąż za długie (1.12.2026)
+> Mikołaj: „po tym »jeżeli myślisz, że« dalej jest za długa przerwa. Od razu ma wjechać »możesz zawalić egzamin«”.
+
+1. **Przeciągniętą samogłoskę skracasz do naturalnej długości (~0,1–0,15 s), a nie tylko przyspieszasz.** Przyspieszenie
+   ×1,9 zrobiło z 0,7 s „eee” nadal 0,37 s — dla ucha to pauza. Działa: początek samogłoski (~0,08 s) + jej
+   naturalne wygaszenie z końca (~0,09 s), sklejone `acrossfade` 30 ms (ta sama wysokość tonu, szwu nie słychać);
+   obraz z tego kawałka przyspieszony do tej samej długości. Szukaj samogłoski po obwiedni + dźwięczności
+   (autokorelacja) i udziale wysokich częstotliwości (sz/ś/ż), nie po czasach Whispera — on rozkłada je równo.
+2. **Cisza między słowami po cięciu: najwyżej ~0,05 s, gdy mówca ciągnie myśl dalej.** Sprawdź obwiednię sklejonego
+   fragmentu i przepisz go Whisperem (§102.1).
+3. Przy wycinaniu z 4K zawsze `-ss` przed `-i`; `atrim` od zera dekoduje cały plik (minuty zamiast sekund).
+
+## 105. Feedback z aplikacji: ZASADY GETAFE (01.12.2026)
+> Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:02.0] Niech to logo odrazu wjedzie jak on zacznie mówić”
+
+1. **Logo wstępu/brandu wjeżdża z pierwszym słowem, nie czeka na swoje słowo‑nazwę.** Mikołaj: „niech to logo odrazu wjedzie jak on zacznie mówić". To doprecyzowanie (częściowo kontra) §60/§97.3/§99.3, które mówią „logo wchodzi na słowo, które je nazywa" — ta reguła dotyczy loga pojawiającego się w środku, gdy pada jego nazwa. **Od teraz:** rozróżniaj dwa przypadki. Logo/herb drużyny w otwarciu (wstęp, scena „kto to jest") traktuj jak element tożsamości sceny i wpuszczaj je animacją dokładnie na pierwszym słowie ujęcia, żeby górna połówka nie stała pusta (spójne z §29/§96 — coś na ekranie od pierwszego słowa). Logo wywoływane nazwą w narracji dalej wjeżdża na tym słowie. Gdy masz wątpliwość, czy dane ujęcie to „otwarcie", pytaj, bo źle zgadnięty moment wjazdu to uwaga, którą zauważa od razu.
