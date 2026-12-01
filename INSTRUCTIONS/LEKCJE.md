@@ -1219,3 +1219,17 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 > Mikołaj: „Komentarze z osi czasu (czas „podgląd” = gotowy film MONTAZ_HF/out/podglad.mp4; przy klipie = czas surowego nagrania). Każdy dotyczy sceny w tym miejscu — obejrzyj tę klatkę, zanim poprawisz: - [podgląd 0:02.0] Niech to logo odrazu wjedzie jak on zacznie mówić”
 
 1. **Logo wstępu/brandu wjeżdża z pierwszym słowem, nie czeka na swoje słowo‑nazwę.** Mikołaj: „niech to logo odrazu wjedzie jak on zacznie mówić". To doprecyzowanie (częściowo kontra) §60/§97.3/§99.3, które mówią „logo wchodzi na słowo, które je nazywa" — ta reguła dotyczy loga pojawiającego się w środku, gdy pada jego nazwa. **Od teraz:** rozróżniaj dwa przypadki. Logo/herb drużyny w otwarciu (wstęp, scena „kto to jest") traktuj jak element tożsamości sceny i wpuszczaj je animacją dokładnie na pierwszym słowie ujęcia, żeby górna połówka nie stała pusta (spójne z §29/§96 — coś na ekranie od pierwszego słowa). Logo wywoływane nazwą w narracji dalej wjeżdża na tym słowie. Gdy masz wątpliwość, czy dane ujęcie to „otwarcie", pytaj, bo źle zgadnięty moment wjazdu to uwaga, którą zauważa od razu.
+
+## 106. Feedback z czatu: ZASADY GETAFE, przyspieszony obraz i b-roll z wywiadami (1.12.2026)
+> Mikołaj: „Znowu jest problem, że tak nagle przyspiesza ten klip, więc zrób tak, że b-roll pojawia się po tym, jak mówię
+> »jeżeli myślisz«… klipy z treningu, tam są momenty wywiadów. Chodzi mi o to, żeby cały czas było widać, jak piłkarze
+> grają, najlepiej piłkarze z pola… dziesiąty raz poprawiasz to samo. Skup się na tym, żeby po prostu dobrze ciąć.”
+
+1. **Przyspieszony fragment (atempo + setpts) ZAWSZE chowasz pod b-rollem.** Przyspieszony dźwięk przejdzie, przyspieszona
+   twarz nie: widać szarpnięcie. B-roll zaczyna się tuż przed przyspieszeniem, na granicy słów („jeżeli myślisz” → b-roll →
+   „że możesz…”). Jeśli nie ma czym zakryć, nie przyspieszaj obrazu.
+2. **B-roll „trening/gra” = w każdej klatce zawodnicy z pola przy piłce.** Żadnych wywiadów, gadających głów, gestów do
+   kamery, pustej murawy, siatki bramki, bramkarza, masażu, rozciągania. Ze zwiastuna bierz 0,4–0,9 s kawałki samej gry
+   i sklejaj (cięcia z `select='gt(scene,0.12)'`, każdy kawałek sprawdź arkuszem klatek). Kadr 9:16 ustaw na akcję
+   (`crop` z własnym x, a gdy akcja jedzie w bok, x zmienny w czasie); arkusz gotowego b-rolla oglądasz przed wstawieniem.
+3. **Przed oddaniem: arkusz klatek z gotowego podglądu w każdym miejscu, które zmieniłem** (8–20 kl./s), nie tylko odsłuch.
