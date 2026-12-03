@@ -1280,3 +1280,30 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 3. Sklejki próbne rób `percepcja/sklej.py` (dokładne długości); ręczny łańcuch ffmpeg z wieloma wejściami
    wydłużył mi sklejki o 0,3–1,6 s i Whisper „słyszał” powtórzenia, których nie było.
 4. Odsłuch cięć ma regułę DŹWIĘK PRZED SŁOWEM (mowa rusza na cięciu, a pierwsze wyrównane słowo > 90 ms później).
+
+## 110. Feedback z czatu: SECRET BALL ŚWIĘTA, scenka z grafikami (3.12.2026)
+> Mikołaj: „nie rób podziału, tylko zrób tak, żeby widać było moje całe tło. Jest po prostu wycięty ten pasek tła
+> i widać, jak wpisuję”; „nie ma być biroli, to ma być po prostu wycięty taki kwadracik nade mną”; „ty to tak
+> zedytowałeś, że to wygląda mega scam (…) widać, że wrzuciłeś jakiś biały kwadrat”; „efekt anielski (…) ma być
+> jakby za koszulką, nie nachodzić”; „kod rabatowy na zielono na końcu, tak jak w pozostałych filmach”.
+
+1. **Grafika w scence = okienko wycięte w ścianie NAD głową, nie Division i nie pełnoekranowy B-roll.** Pełny kadr
+   mówiącego, w tle nad głową zaokrąglone okienko (pasek tła rozsuwa się od środka), postać wycięta z tła
+   (`{{osoba}}`) na wierzchu, kadr segmentu stały (`kadry_reczne` + `[[od, 1.0]]`), żeby ściana się nie ruszała.
+   Wzór: `timeforfootball/SECRETBALL/Scenka na świeta/.montaz/narzedzia/przebitki.py` (funkcja `okno`).
+2. **Czynność pokazuj nagraniem, nie zrzutem** („widać, jak wpisuję”): kawałek nagrania ekranu w okienku,
+   mocno przybliżony, w razie potrzeby zwolniony.
+3. **Nigdy nie przerabiaj zrzutu ekranu łatkami** (biały prostokąt na usuniętym wierszu, podmieniona liczba).
+   Liczba, której nie ma na stronie (198,55 zł) = czysta karta zbudowana od zera w HTML, jedną czcionką, w stylu
+   strony (jak karta „Podsumowanie” Kuby). Prawdziwy zrzut tylko bez zmian (np. pasek koszyka 209 zł, klatka bez kursora).
+4. **Efekt „za przedmiotem” (anielska poświata za koszulką) = poświata pod wyciętą postacią.** Maska Apple Vision
+   łapie trzymaną koszulkę razem z człowiekiem. Delikatnie: poświata ≤ 0,75, promienie ≤ 0,5.
+5. **Kod rabatowy Secret Ball na końcu, jak w filmach Kuby Batora:** „KOD: MIKOŁAJ5”, Bebas Neue, #0DFF01, twardy
+   czarny cień, wskakuje na słowo „kodem”. Gdy góra kadru jest zajęta okienkiem, kod idzie na klatkę piersiową
+   pod brodą (nad napisami).
+6. **Kwestia z opisu, której nie ma w nagraniach projektu, bywa w pliku obok** (C3482 nie był dodany do projektu
+   i nie miał mapy mowy): przepisz go, zanim powiesz, że czegoś nie nagrano. Mapa mowy z wysokim progiem
+   potrafi pominąć cichszy początek klipu; puść ją jeszcze raz z niższym `--prog`.
+7. **Aligner MMS potrafi dać start słowa 0,1–0,2 s za późno** („Weź”, „Dobra”, „Stary”), a wtedy cięcie wypada
+   w środku pierwszej głoski. Początek ujęcia ustawiaj na obwiedni dźwięku (pierwszy skok > ~45 dB), a regułę
+   „DŹWIĘK PRZED SŁOWEM” sprawdzaj obwiednią, zanim cokolwiek przesuniesz.
