@@ -3144,6 +3144,13 @@ def dopelnij_konce(z, folder):
                 cel = min(cel, k["dlugosc"] + prz - 0.02)
             if n + 1 < len(seg):
                 cel = min(cel, seg[n + 1]["od"] - 0.01)
+            if rozmowa:
+                # 3.12 (SECRET BALL, puenta-grafika bez głosu): cisza po ostatnim słowie była zostawiona
+                # POD przebitkę, która w niej startuje. Przycięcie do ROZMOWA_PO wyrzucało przebitkę poza
+                # film („przebitka 6 poza wyciętymi segmentami”) i podgląd się nie budował.
+                for pb in plan.get("przebitki", []):
+                    if cel - 0.01 <= pb["od"] < s["do"] - 0.01:
+                        cel = max(cel, min(pb["do"], s["do"]))
             if cel > s["do"] + 0.01:
                 dodane += cel - s["do"]
                 s["do"] = round(cel, 3)
