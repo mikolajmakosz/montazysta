@@ -1307,3 +1307,19 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 7. **Aligner MMS potrafi dać start słowa 0,1–0,2 s za późno** („Weź”, „Dobra”, „Stary”), a wtedy cięcie wypada
    w środku pierwszej głoski. Początek ujęcia ustawiaj na obwiedni dźwięku (pierwszy skok > ~45 dB), a regułę
    „DŹWIĘK PRZED SŁOWEM” sprawdzaj obwiednią, zanim cokolwiek przesuniesz.
+
+### 110.2 Druga runda (3.12.2026): TikTok, przejścia, tempo
+> Mikołaj: „grafiki aż tak wysoko nie były, bo będą zahaczały o napis »dla ciebie« na TikToku”; „pojawia się zdjęcie,
+> a jedno jeszcze nie zeszło — ma być, że jedno znika i drugie się pojawia w tym samym momencie”; „po »Leo Messi
+> wielki« od razu ucinaj”; „nie chcę tej części z pudełkiem, bo to za długo trwa”.
+
+1. **Bezpieczna góra kadru TikToka: nic ważnego powyżej ~220 px** (pasek „Obserwowani | Dla Ciebie”). Okienka nad
+   głową od 225 px; żeby było na nie miejsce, ujęcie przybliż od góry (`kadry` `[[od, 1.3]]` +
+   `srodek_przyblizenia: "540px 0px"`) — głowa zjeżdża niżej, wycinek postaci idzie za kadrem sam.
+2. **Dwie grafiki pod rząd = ten sam prostokąt i podmiana w jednej klatce**, bez drugiego rozsuwania i bez
+   przenikania (przenikanie przez białe tło okienka dawało biały błysk). Sprawdzaj klatki ±0,05 s wokół cięcia.
+3. **Reakcja kończy się na słowie-puencie** („wielki!”) — cięcie ~0,05 s po jego końcu, bez śmiechu i ruchu po nim.
+4. **Czynność, która nic nie mówi (otwieranie pudełka), wylatuje** — od kwestii od razu do efektu (obrót koszulki),
+   a efekt dźwiękowy (chór) startuje razem z ujęciem, nie dopiero na odsłonięciu.
+5. **Kwestia o cenie = zdjęcie produktu z ceną ze screenów Mikołaja** (folder Desktop/SCREENY), w okienku nad głową,
+   ułożone obok siebie: zdjęcie + nazwa i cena, bez zmian w pikselach.
