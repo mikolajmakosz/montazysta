@@ -783,12 +783,15 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
         znaki = n.get("usun_znaki", "") if n.get("obrys") else ""
         linie = [[[s[0].rstrip(znaki) or s[0], *s[1:]] for s in linia] for linia in linie]
         linie_html, slowa_js = [], []
+        # 4.12 (BUTY-AUTA): {"skala": 0.8, "max_szerokosc_px": 560} — mniejsza fraza obok twarzy, nie na niej
+        font_frazy = font_px * opcje.get("skala", 1)
+        max_szer = opcje.get("max_szerokosc_px", n["max_szerokosc_linii_px"])
         for li, linia in enumerate(linie):
             tekst = " ".join(s[0].upper() for s in linia)
-            px = font_px
+            px = font_frazy
             # za długa linia dostaje mniejszy krój, tak jak w przykładach
-            if szerokosc(tekst, px) > n["max_szerokosc_linii_px"]:
-                px = font_px * n["max_szerokosc_linii_px"] / szerokosc(tekst, px)
+            if szerokosc(tekst, px) > max_szer:
+                px = font_frazy * max_szer / szerokosc(tekst, px)
             spany = []
             for si, s in enumerate(linia):
                 t = os_czasu(s[1], luz=0.05)
@@ -803,8 +806,14 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
             linie_html.append(f'<div class="linia" style="font-size:{px:.1f}px">{" ".join(spany)}</div>')
         if not slowa_js:
             continue
-        poz = (f' style="top:{opcje["srodek_y_px"] - font_px * n["interlinia"] / 2:.0f}px"'
-               if "srodek_y_px" in opcje else "")
+        styl_frazy = []
+        if "srodek_y_px" in opcje:
+            styl_frazy.append(f'top:{opcje["srodek_y_px"] - font_frazy * n["interlinia"] / 2:.0f}px')
+        # {"srodek_x_px": 330}: fraza wyśrodkowana w tym miejscu zamiast na środku kadru (np. obok postaci)
+        if "srodek_x_px" in opcje:
+            dx = opcje["srodek_x_px"] - sz / 2
+            styl_frazy.append(f"left:{dx:.0f}px;right:{-dx:.0f}px")
+        poz = f' style="{";".join(styl_frazy)}"' if styl_frazy else ""
         # {"kolor": …}: jednolity kolor frazy bez obrysu, poświaty i blasku (układ „karta”: czarne na jasnym tle)
         if opcje.get("kolor"):
             poz += f' data-kolor="{esc(opcje["kolor"])}"'
