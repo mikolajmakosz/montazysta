@@ -1323,3 +1323,17 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
    a efekt dźwiękowy (chór) startuje razem z ujęciem, nie dopiero na odsłonięciu.
 5. **Kwestia o cenie = zdjęcie produktu z ceną ze screenów Mikołaja** (folder Desktop/SCREENY), w okienku nad głową,
    ułożone obok siebie: zdjęcie + nazwa i cena, bez zmian w pikselach.
+
+## 111. Feedback z czatu: BUTY – AUTA, „tak jak we wzorze” (4.12.2026)
+
+- **Film-wzór znaczy wygląd wzoru, nie luźna inspiracja.** Wzór (peterreitano): zdjęcie auta na CAŁY ekran, produkt
+  wycięty unosi się nad nim, autor mały w rogu. Białe/pastelowe tło z kartami i pusty biały „stół” pod postacią to
+  inny styl — Mikołaj odrzucił. Przy zdjęciach poziomych: rozmyte tło z tego samego zdjęcia + ostry pas z autem
+  (maska zanikająca góra/dół), dół przyciemniony gradientem, żeby nie było szarej plamy.
+- **Zdjęcie z opisu, którego nie ma na dysku, = pytanie do Mikołaja od razu**, nie cichy wstęp bez zdjęcia.
+- **Zrzuty sklepu: jego czyste zrzuty z Desktop/SCREENY mają pierwszeństwo** przed zrzutami z linku (tam wyskakuje
+  okno cookies na pół karty).
+- **Nie szlifuj w nieskończoność.** Claude w aplikacji przebudował film 44 razy przez 3 h, gonił fałszywe alarmy
+  odsłuchu („FG”, „1979” mówione całością), a Mikołaj czekał bez podglądu. Fałszywy alarm odsłuchu = zostaw i oddaj film.
+- **Wycinki postaci w VP8 z alfą** (zbuduj_rolke, glowa_karty). VP9 hyperframes check konwertował przy każdej
+  przebudowie (~40 min, „Generuję… ~75%” bez ruchu). Po zmianie podgląd 8 min.
