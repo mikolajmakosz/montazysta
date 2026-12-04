@@ -1350,3 +1350,17 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   rzędzie poziomo, nisko pod paskiem „Dla Ciebie” (top ≥ 290 px).
 - **Whisper potrafi dopisać sylabę („STO-by”)**, której nie ma. Zanim skrócisz ujęcie, sprawdź głośność: cięcie w
   środku głoski = „URWANY DŹWIĘK” w odsłuchu. Tnij w dołku głośności.
+
+### 111.3 Trzecia runda (4.12.2026): napisy, twarz, pisownia
+- **Napis nie wchodzi na twarz.** Postać mała w dolnym rogu, napis OBOK twarzy po przeciwnej stronie
+  (frazy: "srodek_x_px", "skala" ~0.8, "max_szerokosc_px"). Postać nie zasłania auta: zdjęcie przybliżone od dołu
+  (transform-origin 50% 100%, ~1.2×), but tuż nad autem — bez dziury między butem a autem.
+- **Nazwy jak w oryginale:** Huracan (bez akcentu), Mercurial (przez C), LFA razem. Słowa z modelu marki
+  (Copa, LFA) aligner gubi („Aida”, „le fej”) — dopisz je z czasem z pauz w nagraniu.
+- **Nie ucinaj kwestii.** „bym powiedział” było rozbite na dwa podejścia (cichy „bym” + głośny „powiedział”):
+  sklej oba, głośniejsze ściszone "korekta_db": -5, koniec "wygas_s": 0.05.
+- **Transkrypcja podglądu w out/odsluch bywa STARA** (aplikacja nie odpala Whispera) — zanim powołasz się na
+  „Whisper słyszy…”, zrób świeżą: transkrybuj.py --lokalnie na aktualnym podglądzie (~10 s).
+- **Whisper źle podaje czasy słów** (±0.5–1 s w miejscach); o momencie napisu decyduje mapa + pauzy w nagraniu.
+- **Jedna myśl = jedno zdjęcie** („zarazem LFA, jak i korki Mizuno…” nie przeskakuje na cięciu).
+- **Klipy z Mikołajem lekko rozjaśnione** (jasnosc 1.15) — z kamery są za ciemne.
