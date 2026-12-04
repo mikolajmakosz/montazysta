@@ -1337,3 +1337,16 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   odsłuchu („FG”, „1979” mówione całością), a Mikołaj czekał bez podglądu. Fałszywy alarm odsłuchu = zostaw i oddaj film.
 - **Wycinki postaci w VP8 z alfą** (zbuduj_rolke, glowa_karty). VP9 hyperframes check konwertował przy każdej
   przebudowie (~40 min, „Generuję… ~75%” bez ruchu). Po zmianie podgląd 8 min.
+
+### 111.2 Druga runda (4.12.2026): styl wzoru = zero animacji
+- **Postać nie jeździ.** Zmiana miejsca = twarde cięcie na cięciu nagrania (tl.set), jak u gościa z wzoru. Żadnych
+  wjazdów, rozmyć, sprężyn, „pop” buta, Ken Burnsa na zdjęciach. Zdjęcia, buty i postać przełączają się w jednej klatce.
+- **Cały film w wycięciu**, także wstęp i ujęcia bez tematu — żadnych ujęć „ja na tle biura” pomiędzy.
+- **Zdjęcie wypełnia cały ekran** (pionowe zdjęcia od Mikołaja), bez rozmytego pasa góra/dół. Zdjęcia < ~650 px
+  szerokości odrzucaj (po powiększeniu do 1080 rozmyte). Sprawdzaj rogi: znaki wodne (✦) przycinaj.
+- **Postać podniesiona** ~330 px (dół TikToka zasłania opis), skala ~0.36.
+- **Bez dźwięków efektów** (pikanie, plumkanie) w tym formacie.
+- **Kod rabatowy w stylu napisów TFF** (Staatliches, biel + #FE90FF, ciemny obrys), logo na białej pigułce, w jednym
+  rzędzie poziomo, nisko pod paskiem „Dla Ciebie” (top ≥ 290 px).
+- **Whisper potrafi dopisać sylabę („STO-by”)**, której nie ma. Zanim skrócisz ujęcie, sprawdź głośność: cięcie w
+  środku głoski = „URWANY DŹWIĘK” w odsłuchu. Tnij w dołku głośności.
