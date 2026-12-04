@@ -1364,3 +1364,14 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - **Whisper źle podaje czasy słów** (±0.5–1 s w miejscach); o momencie napisu decyduje mapa + pauzy w nagraniu.
 - **Jedna myśl = jedno zdjęcie** („zarazem LFA, jak i korki Mizuno…” nie przeskakuje na cięciu).
 - **Klipy z Mikołajem lekko rozjaśnione** (jasnosc 1.15) — z kamery są za ciemne.
+
+### 111.4 Czwarta runda (4.12.2026): „przeskok” postaci, dubel kwestii
+- **Wycięta postać znikała na 1 klatkę na każdym cięciu** („dziwny efekt przeskoku”). Przyczyna: kawałek nagrania
+  startuje od 0.02 s, czytnik Apple dokłada wtedy pustą klatkę → pierwsza klatka wycinka przezroczysta, maski o klatkę
+  za obrazem. Naprawa: glowa_karty zeruje czas (setpts) przed maskami; glowa_wideo.swift bierze maskę poprzedniej
+  klatki, gdy Vision odda pustą. Sprawdzaj: limonkowa koszulka w każdej klatce wokół cięcia.
+- **Grafiki z wpisanymi na sztywno granicami ujęć rozjeżdżają się z cięciem**, bo aplikacja przesuwa granice przy
+  każdej przebudowie. Granice brać z plan.json i zamrażać ("reczne_granice": true).
+- **Fraza napisów nie przechodzi przez cięcie** — dziel ją na cięciu, bo postać zmienia stronę i napis wchodzi na twarz.
+- **Mapa słów potrafi źle nazwać podejście** („powiedział” było naprawdę „No bo wie…” innego take'u) → przed sklejeniem
+  słowa z innego podejścia przepisz ten kawałek nagrania osobno (transkrybuj.py na wycinku audio).

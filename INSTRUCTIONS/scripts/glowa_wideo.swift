@@ -42,6 +42,7 @@ let ctx = CIContext(options: [.workingColorSpace: NSNull(), .outputColorSpace: N
 let stdout = FileHandle.standardOutput
 var n = 0
 var bufor = [UInt8]()
+var poprzednia = [UInt8]()
 
 if czubek {
     let wszystkie = max(Int(CMTimeGetSeconds(zasob.duration) * Double(sciezka.nominalFrameRate)), 1)
@@ -96,6 +97,29 @@ while let probka = wyjscie.copyNextSampleBuffer() {
     } catch {
         for i in 0..<bufor.count { bufor[i] = 0 }
     }
+    // 4.12 (BUTY-AUTA): sekwencja Vision potrafi oddać PUSTĄ maskę na pierwszej klatce (rozgrzewanie)
+    // albo pojedynczej klatce w środku → wycięta postać znikała na 1 klatkę na każdym cięciu („przeskok”).
+    // Pusta maska: pierwsza klatka liczona jeszcze raz bez sekwencji, każda następna bierze maskę poprzedniej.
+    if !bufor.contains(where: { $0 > 128 }) {
+        if n == 0 {
+            let z = VNGeneratePersonSegmentationRequest()
+            z.qualityLevel = .accurate
+            z.outputPixelFormat = kCVPixelFormatType_OneComponent8
+            if (try? VNImageRequestHandler(cvPixelBuffer: klatka, options: [:]).perform([z])) != nil,
+               let m = z.results?.first?.pixelBuffer {
+                var maska = CIImage(cvPixelBuffer: m)
+                maska = maska.transformed(by: CGAffineTransform(scaleX: CGFloat(W) / maska.extent.width,
+                                                                y: CGFloat(H) / maska.extent.height))
+                bufor.withUnsafeMutableBytes { p in
+                    ctx.render(maska, toBitmap: p.baseAddress!, rowBytes: W,
+                               bounds: CGRect(x: 0, y: H - h, width: W, height: h), format: .L8, colorSpace: nil)
+                }
+            }
+        } else if !poprzednia.isEmpty {
+            bufor = poprzednia
+        }
+    }
+    poprzednia = bufor
     stdout.write(Data(bufor))
     n += 1
 }

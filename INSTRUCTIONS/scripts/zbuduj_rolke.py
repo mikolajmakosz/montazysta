@@ -271,6 +271,18 @@ def glowa_karty(wideo, pas, cel):
     if not os.path.exists(bin_) or os.path.getmtime(bin_) < os.path.getmtime(bin_ + ".swift"):
         subprocess.run(["swiftc", "-O", bin_ + ".swift", "-o", bin_], check=True, capture_output=True)
     W, _, fps = wymiary(wideo)
+    # 4.12 (BUTY-AUTA, „przeskok” postaci na cięciu): kawałki nagrania zaczynają się od 0.02 s (jedna klatka
+    # przesunięcia). Czytnik Apple dokładał wtedy na początku PUSTĄ klatkę: pierwsza klatka wycinka była
+    # przezroczysta (postać znikała na 1 klatkę na każdym cięciu), a maski szły o klatkę za obrazem.
+    # Czas od zera = tyle samo masek co klatek, pierwsza pełna.
+    start = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=start_time",
+                            "-of", "csv=p=0", wideo], capture_output=True, text=True).stdout.strip()
+    zerowany = None
+    if start and start != "N/A" and float(start) > 0.001:
+        zerowany = cel + ".zero.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wideo, "-an", "-vf", "setpts=PTS-STARTPTS",
+                        "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", zerowany], check=True)
+        wideo = zerowany
     maski = subprocess.Popen([bin_, wideo, str(pas)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wideo,
                         "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{pas}", "-r", fps, "-i", "pipe:0",
@@ -285,7 +297,10 @@ def glowa_karty(wideo, pas, cel):
                         "-metadata:s:v:0", "alpha_mode=1", "-deadline", "realtime", "-cpu-used", "16",
                         "-threads", "8", "-crf", "16", "-b:v", "6M", "-an", cel], stdin=maski.stdout)
     maski.stdout.close()
-    if maski.wait() != 0 or r.returncode != 0:
+    ok = maski.wait() == 0 and r.returncode == 0
+    if zerowany and os.path.exists(zerowany):
+        os.remove(zerowany)
+    if not ok:
         sys.exit(f"✗ nie udało się wyciąć głowy z {os.path.basename(wideo)}: {maski.stderr.read().decode()[-300:]}")
     with open(znacznik, "w") as f:
         f.write(str(pas))
