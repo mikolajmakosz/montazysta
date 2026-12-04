@@ -261,7 +261,7 @@ def kadr_karty(wideo, karta, reczny=None):
 
 
 def glowa_karty(wideo, pas, cel):
-    """Górny pas nagrania z wyciętym tłem (WebM VP9 z kanałem alfa) — głowa nad kartą.
+    """Górny pas nagrania z wyciętym tłem (WebM VP8 z kanałem alfa) — głowa nad kartą.
     Maska z Apple Vision dla każdej klatki (glowa_wideo.swift), kolor z oryginału."""
     znacznik = cel + ".pas"
     if (os.path.exists(cel) and os.path.getmtime(cel) >= os.path.getmtime(wideo)
@@ -278,8 +278,12 @@ def glowa_karty(wideo, pas, cel):
                                            # 1.12: domknięcie maski (dziury przy szyi/dłoniach — prześwitywała cyfra)
                                            "dilation,dilation,dilation,erosion,erosion,erosion[m];"
                                            "[c][m]alphamerge,format=yuva420p",
-                        "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-deadline", "realtime", "-cpu-used", "8",
-                        "-row-mt", "1", "-crf", "24", "-b:v", "0", "-an", cel], stdin=maski.stdout)
+                        # 4.12 (BUTY-AUTA): VP8, nie VP9. hyperframes check uznaje VP9 za „nieczytelne dla
+                        # przeglądarki” i przy KAŻDEJ przebudowie robił z każdego wycinka kopię VP8 (~40 min,
+                        # podgląd wyglądał na zawieszony). VP8 z alfą przechodzi bez kopii.
+                        "-c:v", "libvpx", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0",
+                        "-metadata:s:v:0", "alpha_mode=1", "-deadline", "realtime", "-cpu-used", "16",
+                        "-threads", "8", "-crf", "16", "-b:v", "6M", "-an", cel], stdin=maski.stdout)
     maski.stdout.close()
     if maski.wait() != 0 or r.returncode != 0:
         sys.exit(f"✗ nie udało się wyciąć głowy z {os.path.basename(wideo)}: {maski.stderr.read().decode()[-300:]}")
