@@ -312,7 +312,8 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
     zrodla = list(dict.fromkeys(s["_zrodlo"] for s in segmenty))
     wynik = {z: wspolne for z in zrodla}
     if not wyrownaj:
-        return [wspolne] * len(segmenty)
+        # "korekta_db" w segmencie (patrz niżej) działa też bez wyrównania klipów
+        return [wspolne + (s.get("korekta_db") or 0) for s in segmenty]
     granice = {}
     print(f"  wyrównanie głośności klipów (cel {cel_lufs} LUFS):")
     for z in zrodla:
@@ -345,6 +346,11 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
             if abs(nowe - w) >= 1:
                 print(f"    segment {i + 1}: {l:.1f} LUFS → {nowe:+.1f} dB (klip {w:+.1f})")
             w = nowe
+        # 4.12 (BUTY-AUTA): ręczna korekta jednego ujęcia, np. słowo z innego, głośniejszego podejścia
+        # („bym” cicho z jednego take'u + „powiedział” z drugiego) → "korekta_db": -5 w segmencie planu
+        if s.get("korekta_db"):
+            w += s["korekta_db"]
+            print(f"    segment {i + 1}: ręczna korekta {s['korekta_db']:+.1f} dB")
         per_seg.append(w)
     return per_seg
 
