@@ -1398,3 +1398,9 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   ~0,5 s obrazu, żeby animacja obserwowania wybrzmiała.
 - **Animacja obserwowania nad głową, gdy Mikołaj tak prosi** ("obserwuj": "nad_glowa": true, "srodek_x_px",
   "srodek_y_px"): kółko nad głową osoby, która mówi „zaobserwuj”, nie na jej klatce piersiowej.
+- **Osoba mówiąca puentę ma być na środku kadru** („niech on będzie bardziej wycentrowany, zarazem animacja, jak
+  i on”). Gdy w pionowym nagraniu stoi z boku, wytnij kadr z oryginału 4K (ffmpeg crop wokół głowy, osobny plik
+  dla tego ujęcia) zamiast przybliżać gotowy obraz 1080 — zostaje ostry. Kółko obserwowania na środku nad głową,
+  poniżej górnego paska TikToka (góra kółka ≥ ~300 px).
+- **Ćwiczenie ma wybrzmieć** („niech on trochę dłużej robi to military press”): pokaż co najmniej dwa pełne
+  powtórzenia, cięcie na szczycie ostatniego.
