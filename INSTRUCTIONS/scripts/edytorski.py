@@ -202,7 +202,9 @@ def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara, division=True):
     # przezroczysta, tak samo jak na przykładach tych filmów dialogowych”. Kremowy papier należy tylko do
     # układu Division (górna połówka). Bez Division: samo kółko nad nagraniem, na klatce piersiowej pod
     # brodą (jak w EXAMPLES), nigdy w górnej połowie, bo tam jest twarz.
-    if not division and cy < wy / 2:
+    # 5.12 (GETAFE Siłownia 2: „chciałbym, żeby ta animacja była nad jego głową, nie pod jego głową”):
+    # "nad_glowa": true = Mikołaj wprost chce kółko nad głową; wtedy srodek_y_px/srodek_x_px biorę dosłownie.
+    if not division and cy < wy / 2 and not cfg.get("nad_glowa"):
         cy = 1470
     odznaka = round(D * 0.36)
     # 5.11 (UCL): na nagraniu napis zasłaniał dół kółka i odznakę „+”. Awatar na nagraniu (poniżej połowy kadru)
@@ -220,7 +222,7 @@ def scena_obserwuj(cfg, os_czasu, styl, proj, sciezka_awatara, division=True):
     klik = os_czasu(cfg["klik"], luz=0.05)
     os.makedirs(os.path.join(proj, "assets/img"), exist_ok=True)
     wytnij_awatar(sciezka_awatara, os.path.join(proj, "assets/img/awatar.png"), D)
-    lewo, gora = (sz - D) / 2, cy - D / 2
+    lewo, gora = cfg.get("srodek_x_px", sz / 2) - D / 2, cy - D / 2
     z = styl["zdjecie"]
     # 1.11 (Mikołaj): animacja obserwowania stoi na tym samym kremowym papierze co wycinanki Paper PNG,
     # nie na czerni. Awatar w górnej połówce (Division) → papier tylko na górze, nagranie zostaje pod spodem;

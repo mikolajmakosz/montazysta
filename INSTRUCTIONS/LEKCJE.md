@@ -1391,3 +1391,10 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   lądowania). Głos: "odszumianie": false; ćwiczenie: "odszumianie": 12 (liczba = szum ściszony najwyżej o tyle dB).
   Przełącznik projektu „Usuń szumy tła” nadpisuje plan przy każdym podglądzie, więc musi być włączony w projekt.json.
 - **Raport z pracy aplikacji może się rozjechać z planem** (raport: „odszumianie włączone”, plan: false). Sprawdzaj plan.
+- **Outro: Mikołaj ma zaczynać mówić od razu po cięciu** („szybciej muszę zacząć mówić”). Ujęcie startuje 0–2 klatki
+  przed pierwszą głoską (mierz głośność, nie mapę), a poprzednie ćwiczenie tnij na szczycie ruchu, nie po
+  opuszczeniu ciężaru (cisza w końcówce ćwiczenia = „zamuła” przed outro).
+- **Ostatnie słowo filmu nie może kończyć się na ostatniej klatce** („pod koniec jest ucięte”): po „profil” zostaje
+  ~0,5 s obrazu, żeby animacja obserwowania wybrzmiała.
+- **Animacja obserwowania nad głową, gdy Mikołaj tak prosi** ("obserwuj": "nad_glowa": true, "srodek_x_px",
+  "srodek_y_px"): kółko nad głową osoby, która mówi „zaobserwuj”, nie na jej klatce piersiowej.
