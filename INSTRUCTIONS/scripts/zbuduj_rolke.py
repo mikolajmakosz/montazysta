@@ -373,11 +373,14 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
 DEEP_FILTER = os.path.expanduser("~/.cache/deepfilter/deep-filter")
 
 
-def odszumiony_dzwiek(zrodlo, bufor):
+def odszumiony_dzwiek(zrodlo, bufor, limit_db=None):
     """27.11 (Reakcje piłkarza Getafe: „tam są szumy tła, dzieci krzyczą, czy jesteś w stanie to wyciąć?”).
     Ścieżka dźwięku całego nagrania przez DeepFilterNet 3 (lokalnie, offline), raz na plik — wynik w buforze.
     W przerwach tło spada z ok. −40 do −70…−80 dB, mowa bez zmian (test: Whisper 115/115 tych samych słów)."""
-    klucz = hashlib.sha1(json.dumps([zrodlo, os.path.getmtime(zrodlo), "df056-pf"]).encode()).hexdigest()[:16]
+    # 5.12 (GETAFE Siłownia 2): pełne odszumianie zerowało dźwięk ćwiczenia (−85 dB, znikał nawet stuk
+    # lądowania na skrzyni). limit_db = o ile najwyżej ściszyć szum (DeepFilterNet --atten-lim-db), bez post-filtra.
+    wersja = "df056-pf" if limit_db is None else f"df056-a{limit_db:g}"
+    klucz = hashlib.sha1(json.dumps([zrodlo, os.path.getmtime(zrodlo), wersja]).encode()).hexdigest()[:16]
     cel = os.path.join(bufor, f"odsz_{klucz}.wav")
     if os.path.exists(cel):
         return cel
@@ -387,10 +390,11 @@ def odszumiony_dzwiek(zrodlo, bufor):
     os.makedirs(tmp, exist_ok=True)
     wej = os.path.join(tmp, "dzwiek.wav")
     ffmpeg("-i", zrodlo, "-vn", "-ar", 48000, "-c:a", "pcm_s16le", wej)
-    subprocess.run([DEEP_FILTER, "-D", "--pf", "-o", os.path.join(tmp, "out"), wej], check=True, capture_output=True)
+    opcje = ["--pf"] if limit_db is None else ["-a", f"{limit_db:g}"]
+    subprocess.run([DEEP_FILTER, "-D", *opcje, "-o", os.path.join(tmp, "out"), wej], check=True, capture_output=True)
     os.replace(os.path.join(tmp, "out", "dzwiek.wav"), cel)
     shutil.rmtree(tmp, ignore_errors=True)
-    print(f"  odszumione: {os.path.basename(zrodlo)}")
+    print(f"  odszumione: {os.path.basename(zrodlo)}" + (f" (szum ściszony najwyżej o {limit_db:g} dB)" if limit_db else ""))
     return cel
 
 
@@ -428,8 +432,10 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         # 1.12 (Zasady Getafe: „po »jeżeli myślisz, że« dalej jest za długa przerwa”): DeepFilterNet potrafi
         # zjeść szumiącą głoskę w środku słowa („mo…żesz” = 0,25 s ciszy). Segment z "odszumianie": false
         # bierze surowy dźwięk (LEKCJE §104).
-        odsz = (odszumiony_dzwiek(s["_zrodlo"], bufor)
-                if styl.get("odszumianie") and s.get("odszumianie", True) else None)
+        # "odszumianie": liczba = łagodne odszumianie, szum ściszony najwyżej o tyle dB (5.12)
+        o = s.get("odszumianie", True)
+        odsz = (odszumiony_dzwiek(s["_zrodlo"], bufor, o if (type(o) in (int, float) and o is not True) else None)
+                if styl.get("odszumianie") and o else None)
         # 1.12 (Zasady Getafe: „»że« jest takie ucięte, ciche”): słowo, które w nagraniu płynie dalej, urwane
         # wyciszeniem 12 ms brzmi jak ucięte. Segment może mieć dłuższe "wygas_s" / "wejscie_s" (LEKCJE §107).
         f_in, f_out = float(s.get("wejscie_s", 0.012)), float(s.get("wygas_s", 0.012))

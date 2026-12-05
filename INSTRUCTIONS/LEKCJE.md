@@ -1375,3 +1375,19 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - **Fraza napisów nie przechodzi przez cięcie** — dziel ją na cięciu, bo postać zmienia stronę i napis wchodzi na twarz.
 - **Mapa słów potrafi źle nazwać podejście** („powiedział” było naprawdę „No bo wie…” innego take'u) → przed sklejeniem
   słowa z innego podejścia przepisz ten kawałek nagrania osobno (transkrybuj.py na wycinku audio).
+
+## 112. Feedback z czatu: GETAFE SIŁOWNIA 2, ćwiczenia i dyktafon (5.12.2026)
+- **Cisza w ujęciu z ćwiczeniem to akcja, nie pauza.** Automat aplikacji (wytnij_pauzy) wyciął 0,75 s ze środka skoku
+  na skrzynię i 0,2 s między „military” a „press” („jak skoczę na boks, widać, że coś pocięte”, „rób military press
+  też ucięte”). Ujęcia z ćwiczeniem i całą krótką kwestią: segment z "bez_ciecia_pauz": true (serwer go pomija).
+  Kwestia płynnie w całości, dopiero potem cięcie na ćwiczenie.
+- **Stabilizacja z ręki:** scripts/stabilizuj.py (OpenCV, wygładzanie ~12 klatek, przybliżenie 1.06, korekta nie
+  większa niż zapas, szarpnięcia > 60 px zostają jako ruch zamierzony). Kolor 1:1, bo klatki idą w YUV, nie przez RGB
+  (przez RGB obraz ciemniał o 3–5 poziomów). Wynik w .montaz/stab/, NIE w assets/ (1 GB plików spowalnia render).
+- **Napisy = to, co słychać, nie scenariusz.** W scenariuszu „skoki na box / skoki boczne z nogi na nogę”, a mówi
+  „rób skoki na skrzynię”, „to rób dynamiczne skoki w bok”. Cichą kwestię zza kamery przepisz osobno na wycinku
+  (large-v3, z kontekstem zdania).
+- **Pełne odszumianie (DeepFilterNet) zjada cichy głos zza kamery** i zeruje dźwięk ćwiczenia (−85 dB, znika stuk
+  lądowania). Głos: "odszumianie": false; ćwiczenie: "odszumianie": 12 (liczba = szum ściszony najwyżej o tyle dB).
+  Przełącznik projektu „Usuń szumy tła” nadpisuje plan przy każdym podglądzie, więc musi być włączony w projekt.json.
+- **Raport z pracy aplikacji może się rozjechać z planem** (raport: „odszumianie włączone”, plan: false). Sprawdzaj plan.

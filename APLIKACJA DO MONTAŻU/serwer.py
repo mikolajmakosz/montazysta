@@ -2921,6 +2921,10 @@ def wytnij_pauzy(z, folder):
             if w1["n"] != w2["n"] or w2["s"] - w1["e"] <= PRZERWA_SLOW:
                 continue
             s = seg[w1["n"]]
+            # 5.12 (GETAFE Siłownia 2: „jak skoczę na boks, widać, że jest coś pocięte… chcę, żeby skok był
+            # płynny”): cisza w ujęciu z ćwiczeniem to akcja, nie pauza. Segment z "bez_ciecia_pauz" zostaje cały.
+            if s.get("bez_ciecia_pauz"):
+                continue
             prz = s.get("przesuniecie", 0)
             plik = os.path.normpath(os.path.join(hf, s.get("zrodlo", plan.get("zrodlo", ""))))
             c = cisza_miedzy(plik, w1["e"] - prz, w2["s"] - prz)
