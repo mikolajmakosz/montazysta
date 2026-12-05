@@ -1404,3 +1404,7 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   poniżej górnego paska TikToka (góra kółka ≥ ~300 px).
 - **Ćwiczenie ma wybrzmieć** („niech on trochę dłużej robi to military press”): pokaż co najmniej dwa pełne
   powtórzenia, cięcie na szczycie ostatniego.
+- **Odpowiedź od razu po pytaniu** („niech szybciej powie »rób military press«”): hasło z dyktafonu tnij ~0,06 s po
+  końcu ostatniego słowa, odpowiedź zaczynaj 0,04 s przed pierwszą głoską — razem ≤ 0,15 s ciszy.
+- **Ćwiczenie kończy się PRZED krzykiem/stęknięciem** („niech się zakończy przed tym krzykiem na końcu”): znajdź
+  skok głośności w ćwiczeniu i tnij tuż przed nim, nawet jeśli ruch nie dobił do szczytu.
