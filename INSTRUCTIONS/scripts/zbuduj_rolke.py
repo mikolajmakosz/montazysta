@@ -601,9 +601,11 @@ def kadry_dynamiczne(s, nr, slowa, cfg):
     return kadry
 
 
-def srodek_przyblizenia(wideo, sz, smax):
+def srodek_przyblizenia(wideo, sz, smax, kotwica=None):
     """Środek przybliżenia na twarzy, ale nie wyżej niż trzeba, żeby przy największej skali nie uciąć
-    włosów (włosy ≈ pół wysokości twarzy nad ramką Vision). None, gdy nie widać twarzy."""
+    włosów (włosy ≈ pół wysokości twarzy nad ramką Vision). None, gdy nie widać twarzy.
+    kotwica="broda" (8.12, POLSKA KADRA: „za często mi te zdjęcia nachodzą na twarz”): przybliżenie
+    wokół brody — twarz rośnie w górę, broda stoi w miejscu, więc nie zjeżdża na zdjęcia pod nią."""
     bin_ = os.path.join(TU, "twarz")
     if not os.path.exists(bin_):
         subprocess.run(["swiftc", "-O", os.path.join(TU, "twarz.swift"), "-o", bin_],
@@ -621,6 +623,8 @@ def srodek_przyblizenia(wideo, sz, smax):
     cy = med([t["y"] + t["h"] / 2 for t in twarze]) * k
     wlosy = med([t["y"] - 0.5 * t["h"] for t in twarze]) * k
     oy = min(cy, (wlosy * smax - 12) / (smax - 1)) if smax > 1 else cy
+    if kotwica == "broda":
+        oy = med([t["y"] + t["h"] for t in twarze]) * k
     return f"{cx:.0f}px {max(oy, 0):.0f}px"
 
 
@@ -1238,7 +1242,7 @@ def main():
             cfg = {**PRZYBLIZENIA, **styl.get("przyblizenia", {})}
             s["kadry"] = kadry_dynamiczne(s, i - 1, slowa_planu(plan.get("frazy")), cfg)
             srodek = srodek_przyblizenia(os.path.join(proj, f"assets/wideo/seg_{i}.mp4"), styl["kadr"]["szer"],
-                                         cfg["blisko"] + cfg["najazd_max"])
+                                         cfg["blisko"] + cfg["najazd_max"], plan.get("przyblizenia_kotwica"))
             print(f"  segment {i}: {len(s['kadry'])} przybliżeń (dynamiczne), środek {srodek or 'ze stylu'}")
         kadry = [[round(k[0] - s["od"], 3), *k[1:]] for k in s.get("kadry", [[s["od"], 1.0]])]
         # dla wycinka postaci w przebitkach ({{osoba}}): ten sam ruch kadru co pod spodem

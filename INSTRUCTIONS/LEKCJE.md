@@ -1414,6 +1414,11 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - **Zdjęcia nie mogą wchodzić na twarz** („nachodzą te grafiki na moją twarz”). W ujęciu „gadająca głowa” broda
   kończy się ok. 800–830 px (1080×1920); kafelki i duże zdjęcie zaczynaj od ~850 px, a kończ nad napisami
   (napis ~1275 px). Zawsze sprawdź klatkę z kafelkami, czy nie zasłaniają ust ani brody.
+- **Druga runda (8.12): „za często mi te zdjęcia nachodzą na twarz”.** Winne były dynamiczne przybliżenia: skala
+  wokół środka twarzy spycha brodę w dół (~+50–150 px), prosto na zdjęcia. Gdy pod twarzą stoją zdjęcia, plan ma
+  `"przyblizenia_kotwica": "broda"` (przybliżenie wokół brody — twarz rośnie w górę, broda stoi), napisy
+  `styl.napis.srodek_pierwszej_linii_px` ~1460, zdjęcia od ~930 px (bliskie ujęcie ~960 px). Sprawdzaj brodę w
+  KAŻDEJ klatce ze zdjęciem (Vision, kontur twarzy; Vision zawyża brodę o ~50 px), nie na 3 przykładowych.
 - **Trzy kafelki „X, Y, Z → zawód”: wszystkie wchodzą RAZEM i od razu rozmyte, a każdy wyostrza się NAGLE
   (~0,12 s), gdy pada jego słowo** („żeby się tak nagle odblurowywały”). Nie wchodzą po kolei z niczego. Ta
   konkretna prośba wygrywa z ogólną zasadą „bez wskakiwania z rozmycia”.
