@@ -1408,3 +1408,16 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   końcu ostatniego słowa, odpowiedź zaczynaj 0,04 s przed pierwszą głoską — razem ≤ 0,15 s ciszy.
 - **Ćwiczenie kończy się PRZED krzykiem/stęknięciem** („niech się zakończy przed tym krzykiem na końcu”): znajdź
   skok głośności w ćwiczeniu i tnij tuż przed nim, nawet jeśli ruch nie dobił do szczytu.
+
+## 113. Feedback z czatu: POLSKA KADRA, kafelki na twarzy i złe zdjęcia (8.12.2026)
+
+- **Zdjęcia nie mogą wchodzić na twarz** („nachodzą te grafiki na moją twarz”). W ujęciu „gadająca głowa” broda
+  kończy się ok. 800–830 px (1080×1920); kafelki i duże zdjęcie zaczynaj od ~850 px, a kończ nad napisami
+  (napis ~1275 px). Zawsze sprawdź klatkę z kafelkami, czy nie zasłaniają ust ani brody.
+- **Trzy kafelki „X, Y, Z → zawód”: wszystkie wchodzą RAZEM i od razu rozmyte, a każdy wyostrza się NAGLE
+  (~0,12 s), gdy pada jego słowo** („żeby się tak nagle odblurowywały”). Nie wchodzą po kolei z niczego. Ta
+  konkretna prośba wygrywa z ogólną zasadą „bez wskakiwania z rozmycia”.
+- **Zdjęcia od Mikołaja (Pobrane, ten sam dzień) zastępują dobrane przeze mnie.** Zestaw je z kwestiami po treści
+  (budzik 3:00 → „do trzeciej nad ranem”, oko → „oczy dookoła głowy”, polscy kibice → „tłum 500”). Zdjęcia
+  „stockowe na siłę” z Commons (ochroniarz Putina, CCTV zamiast oczu, budzik 6:37 przy „trzeciej”) były
+  „kompletnie złe”: zdjęcie ma pokazywać DOKŁADNIE to, co pada w kwestii, z piłkarskim kontekstem, jeśli się da.
