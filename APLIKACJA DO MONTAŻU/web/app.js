@@ -1345,7 +1345,12 @@ function renderInspektor(tylkoGdyZmiana = false) {
 // ---------------------------------------------------------------- generowanie
 
 function zadanieTrwa(rodzaj) { return st.zadania.find((z) => z.rodzaj === rodzaj && (z.status === "trwa" || z.status === "czeka")); }
-function ostatnie(rodzaje) { return [...st.zadania].reverse().find((z) => rodzaje.includes(z.rodzaj)); }
+// 9.12 (UNITED CZY UNITED): zdublowany start z błędem był na liście za trwającym montażem, więc panel
+// pokazywał czerwony błąd, a montaż szedł niewidoczny. Praca w toku ma pierwszeństwo przed ostatnią na liście.
+function ostatnie(rodzaje) {
+  const l = [...st.zadania].reverse().filter((z) => rodzaje.includes(z.rodzaj));
+  return l.find((z) => z.status === "trwa" || z.status === "czeka") || l[0];
+}
 
 function renderLog(z) {
   const log = el("div", { class: "log" }, z.log.map((l) => el("div", {
