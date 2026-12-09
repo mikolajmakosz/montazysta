@@ -1558,7 +1558,19 @@ def odcisk_instrukcji():
         return hashlib.sha1(f.read()).hexdigest()[:12]
 
 
+# 9.12 (UNITED CZY UNITED): 5 kliknięć „Montuj według opisu” w tej samej sekundzie → 5 montaży naraz.
+# Sprawdzenie „czy coś trwa” i zapisanie zadania dzieli kilkaset ms (zlecenie, polecenie), więc każde
+# żądanie przechodziło test; 4 padły na „Directory already exists: MONTAZ_HF” (czerwona kropka).
+# Blokada: start montażu w danej chwili tylko jeden, drugi widzi już zapisane zadanie.
+blokada_generowania = threading.Lock()
+
+
 def generuj(folder, tryb, uwagi):
+    with blokada_generowania:
+        return _generuj(folder, tryb, uwagi)
+
+
+def _generuj(folder, tryb, uwagi):
     if trwa(folder, "claude") or trwa(folder, "render") or trwa(folder, "podglad"):
         raise RuntimeError("Coś już się generuje w tym projekcie")
     claude = shutil.which("claude", path=env_subskrypcji()["PATH"])
