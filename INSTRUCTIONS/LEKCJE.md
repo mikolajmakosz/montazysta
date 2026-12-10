@@ -1426,3 +1426,28 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   (budzik 3:00 → „do trzeciej nad ranem”, oko → „oczy dookoła głowy”, polscy kibice → „tłum 500”). Zdjęcia
   „stockowe na siłę” z Commons (ochroniarz Putina, CCTV zamiast oczu, budzik 6:37 przy „trzeciej”) były
   „kompletnie złe”: zdjęcie ma pokazywać DOKŁADNIE to, co pada w kwestii, z piłkarskim kontekstem, jeśli się da.
+
+## 114. Feedback z czatu: UNITED CZY UNITED, wycięcie z tła i zdjęcia drużyn (10.12.2026)
+
+- **„Jestem wycięty z tła, za mną zdjęcia” = układ z BUTY – AUTA (§111), nie postać na cały ekran.** Mikołaj mały
+  w dolnym rogu (skala ~0.34, dół ~1600 px), na każdym cięciu przeskakuje na drugą stronę (tl.set, bez ruchu),
+  napis obok twarzy po przeciwnej stronie (frazy: srodek_x_px 320/760, srodek_y_px 1120, skala 0.8).
+  W środku jednej kwestii przeciętej pauzą postać zostaje po tej samej stronie.
+- **Zdjęcia dynamicznie: „hop, hop, hop”.** Nowe zdjęcie na cały ekran co ~0,3 s i na każdym cięciu, każde inne.
+  Jeden kolaż na całą kwestię („wklej i tyle”) = źle.
+- **Bez przejść i bez ciemnego gradientu.** Żadnych zanikań, winiet, ciemnych teł kolażu, Ken Burnsa — twarde cięcia.
+- **Jakość zdjęć to wymaganie, nie dodatek.** Sukces = kinowe, ładne (podnoszenie pucharu, konfetti, race,
+  drużyna z trofeum), porażka = widać, że drużyna jest smutna (głowy w dłoniach, płacz, na kolanach), dramat
+  z okładki/ostatniej strony gazety. Kadr 9:16 ze zdjęcia ma mieć ≥ 700 px szerokości (pionowe ≥ 700 px szer.,
+  poziome ≥ 1250 px wys.), bez znaków wodnych, bez napisów stron, bez zrzutów ekranu wyników. Zastępniki „w
+  nastroju” z Commons (kibice zamiast spadku, płaczący Messi w stroju Argentyny przy Barcelonie) = za słabe:
+  szukaj w artykułach portali (Guardian, BBC, Marca, kicker, strona klubu), większe wersje z parametrów CDN.
+- **Zdjęcia od Mikołaja mogą leżeć w Pobranych**, nie w folderze projektu: gdy opis mówi „popobierałem zdjęcia”,
+  sprawdź ~/Downloads z tego dnia, zanim powiesz, że ich nie ma. Jego niskiej rozdzielczości (< 650 px) i zrzuty
+  wyników/tabel, których nie da się przyciąć do pionu, zastąp lepszymi z tej samej chwili.
+- **Słowo pod progiem mapy mowy.** Mapa przy progu −45 dB zgubiła ciche „kibicujesz” przed „Schalke” (mikrofon
+  odłożony) i w filmie zostało samo „Schalke”, choć napis mówił „kibicujesz?”. Przy cichym nagraniu policz mapę
+  jeszcze raz z --prog −55 dla każdej kwestii i porównaj granice segmentów z obwiednią głośności.
+- **„Wow” + cięcie + „kibicujesz Schalke” = źle**; zostaje samo pełne „Kibicujesz Schalke?”.
+- **Sprawdź, co naprawdę jest w planie, zanim opiszesz to w raporcie:** raport mówił o odszumianiu DeepFilterNet,
+  a plan miał "odszumianie": false.
