@@ -373,9 +373,10 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
 DEEP_FILTER = os.path.expanduser("~/.cache/deepfilter/deep-filter")
 # 10.12 (UNITED CZY UNITED): głos nagrany z odłożonego mikrofonu miał 200–500 Hz o ~8 dB nad 1–4 kHz (dudni,
 # mało wyrazu). Ten łańcuch: obcięcie dudnienia, mniej „pudła”, więcej obecności i powietrza, łagodny kompresor.
+# makeup to MNOŻNIK (2 = +6 dB, nie dB). 2 dawało film −18,9 LUFS przy celu −16, 5 dawało −12,1; 2,8 = cel.
 FILTR_GLOSU_DALEKI = ("highpass=f=90,equalizer=f=250:t=o:w=1.2:g=-6,equalizer=f=450:t=o:w=1:g=-3,"
                       "equalizer=f=2800:t=o:w=1.5:g=5,highshelf=f=6500:g=3,"
-                      "acompressor=threshold=-24dB:ratio=3:attack=5:release=90:makeup=2")
+                      "acompressor=threshold=-24dB:ratio=3:attack=5:release=90:makeup=2.8")
 
 
 def odszumiony_dzwiek(zrodlo, bufor, limit_db=None):
