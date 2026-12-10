@@ -1451,3 +1451,14 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - **„Wow” + cięcie + „kibicujesz Schalke” = źle**; zostaje samo pełne „Kibicujesz Schalke?”.
 - **Sprawdź, co naprawdę jest w planie, zanim opiszesz to w raporcie:** raport mówił o odszumianiu DeepFilterNet,
   a plan miał "odszumianie": false.
+
+### 114.1 Druga runda (10.12.2026): strona = nastrój, porażka ciemniej i wolniej, głos
+- **Strona postaci zależy od nastroju, nie od cięcia.** Ekscytacja (sukces) zawsze po jednej stronie, spokojne
+  „Czy… kibicujesz X” (porażka) zawsze po drugiej. Przeskok na każdym cięciu = „za często switchowałeś”.
+- **Część negatywna:** zdjęcia 2× rzadziej (~0,6 s, tempo liczone po całym bloku, bez dodatkowej zmiany na cięciu
+  „Czy…” → kwestia), przyciemnione (brightness ~0.55, lekko mniej nasycone), postać też przyciemniona (~0.72)
+  i trochę większa (0.34 → 0.42). Zmiana wyglądu postaci twardo, na granicy sukces/porażka.
+- **Jego ujęcia trochę jaśniejsze** ("jasnosc" segmentu ~1.15; wycinek postaci powstaje z segmentów, więc też).
+- **Głos z odłożonego mikrofonu:** samo odszumianie nie wystarcza — dudni (200–500 Hz ~8 dB nad 1–4 kHz) i jest
+  cichy (−19 LUFS). Plan: "filtr_glosu": true (FILTR_GLOSU_DALEKI w zbuduj_rolke.py: highpass 90, −6 dB @250,
+  −3 dB @450, +5 dB @2,8 kHz, +3 dB półka 6,5 kHz, kompresor 3:1). Sprawdzaj pasma i LUFS gotowego podglądu.

@@ -371,6 +371,11 @@ def wzmocnienia(segmenty, cel_lufs, wyrownaj):
 
 
 DEEP_FILTER = os.path.expanduser("~/.cache/deepfilter/deep-filter")
+# 10.12 (UNITED CZY UNITED): głos nagrany z odłożonego mikrofonu miał 200–500 Hz o ~8 dB nad 1–4 kHz (dudni,
+# mało wyrazu). Ten łańcuch: obcięcie dudnienia, mniej „pudła”, więcej obecności i powietrza, łagodny kompresor.
+FILTR_GLOSU_DALEKI = ("highpass=f=90,equalizer=f=250:t=o:w=1.2:g=-6,equalizer=f=450:t=o:w=1:g=-3,"
+                      "equalizer=f=2800:t=o:w=1.5:g=5,highshelf=f=6500:g=3,"
+                      "acompressor=threshold=-24dB:ratio=3:attack=5:release=90:makeup=2")
 
 
 def odszumiony_dzwiek(zrodlo, bufor, limit_db=None):
@@ -442,6 +447,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
                             wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr]
                            + ([os.path.basename(odsz)] if odsz else [])
+                           + ([styl["filtr_glosu"]] if styl.get("filtr_glosu") else [])
                            + ([f_in, f_out] if (f_in, f_out) != (0.012, 0.012) else []))
         z_bufora = os.path.join(bufor, hashlib.sha1(klucz.encode()).hexdigest()[:16] + ".mp4")
         uzyte.add(z_bufora)
@@ -477,7 +483,8 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
                "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{korekta}" if korekta else ""),
                "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
                "-g", 30, "-keyint_min", 30,
-               "-af", f"volume={wzm}dB,alimiter=limit=0.841:level=0,"
+               "-af", f"volume={wzm}dB," + (f"{styl['filtr_glosu']}," if styl.get("filtr_glosu") else "")
+                      + "alimiter=limit=0.841:level=0,"
                       f"afade=t=in:d={f_in:.3f},afade=t=out:st={dl - f_out:.3f}:d={f_out:.3f}",
                "-c:a", "aac", "-b:a", "192k", cel)
         # strażnik: segment bez dźwięku to zawsze błąd cięcia, nie cisza w nagraniu
@@ -1190,6 +1197,11 @@ def main():
     if "fps" in plan:
         styl["kadr"]["fps"] = plan["fps"]
     styl["odszumianie"] = bool(plan.get("odszumianie"))
+    # 10.12 (UNITED CZY UNITED, mikrofon odłożony obok: „popraw jeszcze raz dźwięk”): "filtr_glosu" = łańcuch
+    # filtrów ffmpeg na głos każdego segmentu (po wzmocnieniu do LUFS, przed limiterem), np. EQ + kompresor.
+    # "filtr_glosu": true = FILTR_GLOSU_DALEKI (głos z daleka: mniej dudnienia, więcej wyrazistości).
+    fg = plan.get("filtr_glosu")
+    styl["filtr_glosu"] = FILTR_GLOSU_DALEKI if fg is True else (fg or None)
 
     font_zr = os.path.join(INSTR, styl["font"]["plik"])
     pil = ImageFont.truetype(font_zr, 1000)
