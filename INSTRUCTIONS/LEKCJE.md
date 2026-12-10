@@ -1462,3 +1462,15 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - **Głos z odłożonego mikrofonu:** samo odszumianie nie wystarcza — dudni (200–500 Hz ~8 dB nad 1–4 kHz) i jest
   cichy (−19 LUFS). Plan: "filtr_glosu": true (FILTR_GLOSU_DALEKI w zbuduj_rolke.py: highpass 90, −6 dB @250,
   −3 dB @450, +5 dB @2,8 kHz, +3 dB półka 6,5 kHz, kompresor 3:1). Sprawdzaj pasma i LUFS gotowego podglądu.
+  „makeup” w acompressor to MNOŻNIK, nie dB (5 = +14 dB, film wyszedł −12 LUFS); 2,8 daje −16 LUFS.
+
+### 114.2 Trzecia runda (10.12.2026): muzyka z memów pod nastrój
+- **Mikołaj sam pobiera muzykę** (tu dwa memy Mr Incredible do ~/Downloads: „Becoming Canny” = coraz radośniej,
+  „Becoming Uncanny” = coraz mroczniej). Szukaj świeżych mp3 w Pobranych, kopiuj do assets/dzwieki.
+- **Taki utwór to ciąg krótkich części** (każda ~3–4 s). „N-ty dźwięk od początku” = N-ta część. Granice
+  znajdź na spektrogramie (ffmpeg showspectrumpic: pionowe cięcia) i potwierdź skokiem głośności w oknach 10 ms.
+  Uncanny: 4. część = 11,08–14,80 s.
+- **Pod entuzjazm część pozytywna, pod spokojne pytanie część negatywna**, jeden dźwięk na cały blok nastroju
+  (nie osobno na każde cięcie). Kolejne drużyny dostają coraz dalsze, mocniejsze części rosnącego utworu.
+- Wycinek przycięty do długości bloku, 0,15 s wyciszenia na końcu, każdy wyrównany do −25 LUFS (≈9 dB pod
+  głosem −16), w planie "dzwieki" z "glosnosc": 1.
