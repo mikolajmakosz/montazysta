@@ -1474,3 +1474,38 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   (nie osobno na każde cięcie). Kolejne drużyny dostają coraz dalsze, mocniejsze części rosnącego utworu.
 - Wycinek przycięty do długości bloku, 0,15 s wyciszenia na końcu, każdy wyrównany do −25 LUFS (≈9 dB pod
   głosem −16), w planie "dzwieki" z "glosnosc": 1.
+
+## 115. Feedback z aplikacji: CS GO (12.12.2026)
+> Mikołaj: „Brakuje przejść pomiędzy klipami, na przykład, żeby było widać, że biorę pudełko, otwieram i jest strzał, nie? Nie masz pokazywać klipu ze strzałem z pistoletu, tylko ma być sam dźwięk. Strzał ma się pojawić od razu, gdy otwieram pudełko, za każdym razem. Jak masz te skrzynki z sesa, to masz pokazać od razu już ten klip, jak te skrzynki się przesuwają, prawda? Jak jest to losowanie Jak mówię, jest koszulka piłkarska, to fajnie, żeby te trzy koszulki były tak razem obok siebie, żeby one miały taki lekki cień za sobą, ale żeby były PNG, żeby nie były na białym tle. I po tym, jak mówię: „jest koszulka piłkarska”, to żeby było cięcie, bo w tym momencie jest taka przerwa, że odkładam pudełko i ta”
+
+1. **Rzecz, do której się odwołujesz dźwiękiem, pokazuj dźwiękiem, nie klipem — i zgraj go z akcją na ekranie.** Mikołaj: „nie masz pokazywać klipu ze strzałem z pistoletu, tylko ma być sam dźwięk… strzał ma się pojawić od razu, gdy otwieram pudełko". **Od teraz:** efekt dźwiękowy (strzał, chór) startuje dokładnie w klatce akcji na nagraniu (otwarcie pudełka), a źródłowego klipu, do którego się odnosi, nie wstawiam w obraz. Pokrewne §110.2.4 (dźwięk startuje z ujęciem, nie na odsłonięciu).
+
+2. **Gdy on reaguje głosem, otwieranie/reakcję ZOSTAW; wycinaj tylko czynność niemą.** Mikołaj: „przed boxem z Messim musi być widać, jak otwieram, parę sekund… mówię »o kurde« i pokazuję koszulkę". **Od teraz:** to doprecyzowanie §110.2.4 (tam niemе otwieranie pudełka wylatywało). Rozróżniaj: akcja bez słowa → wytnij; akcja z reakcją/mową („o kurde") → pokaż kilka sekund przed odsłonięciem. Ustal jeden schemat (otwieram → reakcja → strzał → koszulka) i trzymaj go.
+
+3. **Ustalony schemat stosuj do KAŻDEGO powtórzenia, nie tylko pierwszego.** Mikołaj: „za każdym razem", „w przypadku Arsenalu zabrakło procesu", „w przypadku Liverpoolu też zabrakło". **Od teraz:** kiedy wypracuję wzorzec sceny (otwieranie+reakcja+strzał, karta ceny, ikonografika), przechodzę po wszystkich wystąpieniach i sprawdzam, że każde jest zrobione tak samo. Brak konsekwencji między boxami to uwaga, którą zauważa od razu.
+
+4. **Klip, do którego się odnosisz („losowanie", przesuwające się skrzynki), pokaż od razu na słowie, które go nazywa.** Mikołaj: „jak masz te skrzynki z cs-a, to masz pokazać od razu już ten klip, jak te skrzynki się przesuwają… jak jest to losowanie". **Od teraz:** gdy narracja odwołuje się do konkretnej animacji/klipu, wstawiam go dokładnie na tej kwestii, zamiast opisywać słowem.
+
+5. **Grupę produktów pokazuj jako wycinki PNG z miękkim cieniem, nigdy na białym tle.** Mikołaj: „żeby te trzy koszulki były obok siebie, lekki cień za sobą, ale żeby były PNG, żeby nie były na białym tle". **Od teraz:** kilka produktów układam obok siebie jako PNG z przezroczystością + delikatny cień (powiązane §41/§47 — szukaj gotowego PNG, białe tło zdejmij wypełnieniem od brzegu).
+
+6. **Karta ceny = mało napisów, produkt po lewej, cena po prawej, wg jego screena.** Mikołaj: „przemodeluj, żeby było mniej napisów, żeby było widać ten box i po prawej cenę, tak jak kiedyś mi to zrobiłeś". Powtórka §110.2.5 i §79 (zdjęcie + cena, bez zmian w pikselach, ze screenów z Desktop/SCREENY) — pilnuj tego najmocniej.
+
+7. **Po kwestii-kluczu tnij od razu, nie zostawiaj martwej przerwy (odkładanie, bezruch).** Mikołaj: „po »jest koszulka piłkarska« żeby było cięcie, bo w tym momencie jest przerwa, że odkładam pudełko i nie chcę tego". Powtórka §100.6/§101.3/§102.4 (wtrącenia i martwe pauzy wycinaj) — rozciągnięta na pauzy wypełnione niemą czynnością.
+
+8. **Nie dodawaj ozdobnych strzałek/wskaźników, jeśli o nie nie prosił.** Mikołaj: „usuń tę strzałkę, bo nie podoba mi się". **Od teraz:** do kierowania uwagi używam ruchu/światła/skali, nie dorysowuję strzałek na własną rękę.
+
+9. **Podsumowanie buduj jako czystą ikonografikę wg jego struktury, z animowanym ujawnieniem rabatu.** Mikołaj: „małe ikonografiki trzech boxów… łączna suma koszulek, poniżej koszt 209 × 3 i profit… jak przekreślasz kodem, niech suma zniknie i pojawi się obniżona o -5% i nowy profit… gdzie pokazuję palcem, pokaż kod zielony »MIKOLAJ5« jak w starych filmach". **Od teraz:** składam HTML w jego kolejności (suma produktów → koszt → profit), rabat ujawniam przez zniknięcie starej liczby i pojawienie się nowej, a zielony kod wpuszczam dokładnie na geście/słowie, które go wywołuje. Zielony kod na cue to powtórka §110.5.
+
+## 115. Feedback z czatu: SECRET BALL – BOX CS (12.12.2026)
+- **„Losowanie” ze skrzynki CS = moment, gdy skiny przesuwają się w pasku**, nie zamknięta skrzynka na starcie
+  nagrania z gry. Wycinek z linku zaczynaj od pierwszej klatki paska (tu 7,25 s z 16 s nagrania). Sprawdź
+  kontaktówką samego pliku w assets, czy pierwsza klatka to już ruch. Montażysta dwa razy wziął początek
+  nagrania (stojąca skrzynka), choć notatka w planie mówiła „losowanie od razu”.
+- **Otwieranie boxa przed każdą koszulką**: krótko widać, jak otwiera, plus jego reakcja. Sam dźwięk strzału
+  (bez obrazu pistoletu) w chwili otwarcia, za każdym razem.
+- **Plansza ceny** = sam produkt plus duża cena po prawej, prawie bez napisów, bez strzałek. Ceny z jego
+  zrzutów; euro przeliczane na zł (kurs w raporcie).
+- **Podsumowanie** = ikonki 3 koszulek z sumą, ikonki 3 boxów z kosztem, zysk. Po „z moim kodem” stary koszt
+  się przekreśla, wchodzi koszt −5% i nowy zysk, a pod palcem zielony kod MIKOLAJ5.
+- Limit użycia w trakcie montażu w aplikacji („You've hit your session limit”) zatrzymuje zadanie jako błąd.
+  Po odnowieniu wznów „poprawki” w tej samej sesji, zamiast zaczynać od nowa.
