@@ -1509,3 +1509,20 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   się przekreśla, wchodzi koszt −5% i nowy zysk, a pod palcem zielony kod MIKOLAJ5.
 - Limit użycia w trakcie montażu w aplikacji („You've hit your session limit”) zatrzymuje zadanie jako błąd.
   Po odnowieniu wznów „poprawki” w tej samej sesji, zamiast zaczynać od nowa.
+- **(runda 2, ten sam dzień) Przy poprawkach sprawdzaj CAŁY pierwotny opis, nie tylko ostatni feedback.**
+  Mikołaj wkleił ponownie cały opis montażu. Po sprawdzeniu brakowało trzech rzeczy z pierwszej wersji opisu:
+  - wycentrowania („klip jest przesunięty za bardzo do prawej”);
+  - licznika „ile wychodzimy na plus” przy kwestii o cenie;
+  - szybkich cięć otwierania pierwszego boxa (zrywanie pasków → wieko → „o kurde”).
+  **Od teraz:** przed każdym podglądem przechodzę punkt po punkcie przez `opis_montazu` z projekt.json.
+- **Wycentrowanie = `"przytnij": [x, y, szer, wys]` w segmencie** (piksele nagrania po obrocie, proporcja 9:16).
+  Wycinek robiony jest przed skalowaniem, więc z 4K nie traci ostrości. Gdzie jest twarz, mierzy
+  `scripts/twarz` na segmencie. Tu twarz była przy x ≈ 690/1080. Ujęcia z koszulką w rękach zostają
+  szerokie, bo koszulka wypełnia prawą stronę.
+- **Dźwięk z jego linku ma pochodzić z tego linku.** Montażysta podpisał jako „strzał” syntetyczny szum
+  (anoisesrc), zamiast wyciąć strzał z filmu z linku. **Od teraz:** efekt wycinam z pobranego pliku (tu
+  szczyt przy 3,2 s) i sprawdzam w logu, skąd wziął się każdy plik w assets.
+- **Licznik zysku** = biała liczba w zielonej pastylce, rośnie od 0 do zysku na słowie „plusie” / „na plusie”.
+  Stawiaj go tam, gdzie nie ma głowy (przy Messim pod kartą produktu). Zielony tekst nad włosami był
+  nieczytelny, a szary „BOX −209 ZŁ” zlewał się ze ścianą, więc dla szarego używaj #3a3a3c.
+  Przy kolejnej koszulce rośnie dalej, łącznie. Licznik liczy setter (onUpdate nie działa w renderze, §85).

@@ -445,8 +445,13 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         # 1.12 (Zasady Getafe: „»że« jest takie ucięte, ciche”): słowo, które w nagraniu płynie dalej, urwane
         # wyciszeniem 12 ms brzmi jak ucięte. Segment może mieć dłuższe "wygas_s" / "wejscie_s" (LEKCJE §107).
         f_in, f_out = float(s.get("wejscie_s", 0.012)), float(s.get("wygas_s", 0.012))
+        # 12.12 (BOX CS: „klip jest przesunięty za bardzo do prawej, wycentruj”): "przytnij": [x, y, szer, wys]
+        # w pikselach nagrania (po obrocie z telefonu) — wycinek przed skalowaniem, więc bez utraty ostrości.
+        # Proporcje wycinka muszą być takie jak kadru (9:16), inaczej obraz się rozciągnie.
+        przyc = s.get("przytnij")
+        przyc_f = f"crop={przyc[2]}:{przyc[3]}:{przyc[0]}:{przyc[1]}," if przyc else ""
         klucz = json.dumps([s["_zrodlo"], os.path.getmtime(s["_zrodlo"]), round(s["_od"], 3), round(dl, 3),
-                            wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr]
+                            wzm, sz, wy, korekta or None, styl["kadr"]["fps"], hdr, przyc_f or None]
                            + ([os.path.basename(odsz)] if odsz else [])
                            + ([styl["filtr_glosu"]] if styl.get("filtr_glosu") else [])
                            + ([f_in, f_out] if (f_in, f_out) != (0.012, 0.012) else []))
@@ -481,7 +486,7 @@ def wytnij(segmenty, katalog, cel_lufs, styl, wyrownaj=False):
         # odszumiony dźwięk to osobne wejście, cięte w tym samym miejscu nagrania co obraz
         dzwiek = ["-ss", s["_od"], "-i", odsz, "-map", "0:v:0", "-map", "1:a:0"] if odsz else []
         ffmpeg("-ss", ss, "-i", wejscie, *dzwiek, "-t", dl,
-               "-vf", f"scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{korekta}" if korekta else ""),
+               "-vf", f"{przyc_f}scale={sz}:{wy}:flags=lanczos,setsar=1" + (f",{korekta}" if korekta else ""),
                "-c:v", "libx264", "-crf", 16, "-preset", "medium", "-pix_fmt", "yuv420p",
                "-g", 30, "-keyint_min", 30,
                "-af", f"volume={wzm}dB," + (f"{styl['filtr_glosu']}," if styl.get("filtr_glosu") else "")
