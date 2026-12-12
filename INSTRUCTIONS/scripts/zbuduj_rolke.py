@@ -874,6 +874,10 @@ def scena_napisow(frazy, os_czasu, styl, font_sciezka):
         # („napisy niedopasowane”). Fraza znika razem z ujęciem, do którego należy.
         if koniec_seg is not None and off is not None:
             off = min(off, max(koniec_seg + 0.02, on + 0.5))
+        # 12.12 (BOX CS): ostatnia fraza nie miała końca i wisiała na następnych ujęciach bez napisów
+        # (przy kodzie MIKOLAJ5 Mikołaj chciał czysty kadr). Ona też znika razem ze swoim ujęciem.
+        if off is None and koniec_seg is not None:
+            off = max(koniec_seg + 0.02, on + 0.5)
         js.append(f'    tl.set("#{fid}", {{ opacity: 1 }}, {on:.3f});')
         if off is not None:
             js.append(f'    tl.set("#{fid}", {{ opacity: 0 }}, {off:.3f});')

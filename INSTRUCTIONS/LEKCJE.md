@@ -1548,3 +1548,18 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   następną kwestią).
 - **PNG obok siebie: przytnij do treści i daj równe kolumny.** Różne marginesy w plikach przesunęły koszulkę
   Man Utd w prawo.
+
+### 115.2 Czwarta runda BOX CS (12.12.2026): riser + błysk, kod przy palcach
+- **Każde podniesienie koszulki to klimaks.** Lekko przed nim (1,6 s) narasta riser i urywa się dokładnie w chwili,
+  gdy koszulka jest w górze. Wtedy przez koszulkę przechodzi skośny pas światła z cichym „dzyń”.
+  Riser musi naprawdę rosnąć od ciszy: gotowy `riser.wav` z PUCHAROWICZE od 0,8 s był płaski, więc
+  zrobiłem własny `riser_koszulka.wav`.
+- **Błysk tylko po koszulce:** maska z klatki po kolorze koszulki (czarna/różowa, czerwona, turkusowa). Maska
+  musi mieć PRZEZROCZYSTOŚĆ (RGBA), bo szary PNG przepuszcza wszystko i pas szedł przez cały kadr. Adres
+  maski podaję z ukrytego `<img>` (`mk.src`), nie z `url()` w CSS szablonu.
+- **Kod pokazywany gestem stoi tam, gdzie są palce,** a nie nad głową. Rozciąga się od środka razem z
+  rozsuwaniem dłoni. Pod nim nie ma jego napisów. Budownik ma teraz poprawkę: ostatnia fraza znika z
+  końcem swojego ujęcia, zamiast wisieć do końca filmu.
+- Słowo zapowiadające przed lepszą kwestią („Lionel” przed „The one and only Leo Messi”) wycinam.
+- Własne dźwięki trzymam w `assets/materialy`, bo budownik sam kopiuje do `assets/sfx` i wywraca się na tym
+  samym pliku.
