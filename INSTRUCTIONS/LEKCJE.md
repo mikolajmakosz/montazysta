@@ -1563,3 +1563,13 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
 - Słowo zapowiadające przed lepszą kwestią („Lionel” przed „The one and only Leo Messi”) wycinam.
 - Własne dźwięki trzymam w `assets/materialy`, bo budownik sam kopiuje do `assets/sfx` i wywraca się na tym
   samym pliku.
+
+### 115.3 Piąta runda BOX CS (12.12.2026): bez risera, błysk w ramach koszulki
+- **Riser wycięty w całości** („jakiś do kitu, nie chcę w ogóle risera”). Mój syntetyczny riser się nie sprawdził.
+  Riserów nie dodaję, dopóki Mikołaj sam o nie nie poprosi z konkretnym przykładem. **Dźwięk błysku zostaje**
+  (`blysk.wav`, „bardzo dobry”).
+- **Błysk NIE może wyjść poza koszulkę.** Jedna maska z jednej klatki nie wystarcza, gdy koszulka się rusza (przy
+  Messim pas wychodził poza czarną koszulkę). Robię maskę DLA KAŻDEJ KLATKI (30/s) z czystego źródła, w tym samym
+  kadrze co w filmie (przybliżenie i przesunięcie dopasowane do podglądu), i podmieniam ją setterem. Maska:
+  największy spójny kawałek, bez krawędzi pudełka i półki, lekko zwężona (erozja 3 px). Lepiej, żeby błysk nie
+  doszedł do samej krawędzi, niż żeby wyszedł poza nią.
