@@ -1526,3 +1526,25 @@ Powtórka §92.1 i §93.1, trzeci raz w dwa dni: pilnuj najmocniej. Ustawienie z
   Stawiaj go tam, gdzie nie ma głowy (przy Messim pod kartą produktu). Zielony tekst nad włosami był
   nieczytelny, a szary „BOX −209 ZŁ” zlewał się ze ścianą, więc dla szarego używaj #3a3a3c.
   Przy kolejnej koszulce rośnie dalej, łącznie. Licznik liczy setter (onUpdate nie działa w renderze, §85).
+
+### 115.1 Trzecia runda BOX CS (12.12.2026): karty cen, cisza w cięciach, kod jak u Kuby
+- **Karta ceny = POZIOMO, jak listing w sklepie:** zdjęcie po lewej, tytuł i opis po prawej, cena pod spodem.
+  Robiona jako JEDEN obrazek (`.montaz/karty_cen.py`, Avenir Next), a nie zrzut pionowy ani obrazek z tekstem
+  dołożonym obok jako osobny obiekt. Gdy cena ma być zaakcentowana (tu box), **czerwony flamaster** podkreśla ją
+  na słowie o cenie (`Apple.linia`, dwie kreski).
+- **Wszystkie ceny w grafikach zawsze w złotówkach.** Euro ze zrzutu przeliczam po kursie z dnia (tu 4,45).
+- **Bez liczników różnicy przy koszulkach.** Przy każdej koszulce pokazuję samą cenę. Bilans jest dopiero w
+  podsumowaniu.
+- **Podsumowanie = biały blok jak wklejona grafika z Canvy:** 3 koszulki obok siebie + cena, 3 boxy obok siebie
+  + cena, pod spodem zysk. Jedno białe tło, wszystko w jednym obrazku. Stan „z kodem −5%” to drugi obrazek,
+  który się podmienia. Box = wycinanka z jego zdjęcia produktu.
+- **Kod rabatowy = styl z jego wcześniejszego filmu, nie mój pomysł.** Najpierw szukam wzoru na Drive (tu
+  „secret2.2.mp4” Kuby Batora): jaskrawozielony #0AFE00, Anton, czarny cień, nad głową, wjazd z rozmyciem.
+  Mikołaj: „dajesz po prostu swoje założenia i nie sprawdziłeś tego”.
+- **Wycinaj każdą chwilę bez mowy:** odkładanie pudełka po zdaniu (stuk), przebieranie koszulki w pudełku,
+  zawieszenie w środku zdania („Kurde, ale… aż się nie spodziewałem” = dwa cięcia).
+- **Kolejność kwestii od Mikołaja to scenariusz.** Usuwam to, czego nie chce słyszeć (tu „biorąc pod uwagę cenę
+  boxa i koszulki”), i zaczynam część od momentu, który wskazał (wieczko + „chwila prawdy”, strzał przed
+  następną kwestią).
+- **PNG obok siebie: przytnij do treści i daj równe kolumny.** Różne marginesy w plikach przesunęły koszulkę
+  Man Utd w prawo.
