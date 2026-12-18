@@ -4019,6 +4019,21 @@ def samoczynny_restart():
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--bez-przegladarki"])
 
 
+def zbuduj_serwery(host, port):
+    """Serwer na komputerze (127.0.0.1) i — gdy host to 0.0.0.0 — osobne gniazdo na adresie
+    sieci lokalnej. Dzięki temu działają i tunel (celuje w 127.0.0.1), i telefon w Wi-Fi,
+    a zajęty port przez inną aplikację na IPv6 (np. stary http.server) nie przewraca startu."""
+    if host in ("0.0.0.0", "::", "", "*"):
+        serwery = [ThreadingHTTPServer(("127.0.0.1", port), Obsluga)]
+        for ip in telefon.adresy_lan():
+            try:
+                serwery.append(ThreadingHTTPServer((ip, port), Obsluga))
+            except OSError:
+                pass   # adres chwilowo niedostępny — lokalny serwer i tak działa
+        return serwery
+    return [ThreadingHTTPServer((host, port), Obsluga)]
+
+
 def main():
     global PORT_SERWERA
     ap = argparse.ArgumentParser()
@@ -4029,17 +4044,20 @@ def main():
     PORT_SERWERA = a.port
     os.makedirs(PRESETY, exist_ok=True)
     os.makedirs(PROJEKTY, exist_ok=True)
-    serwer = ThreadingHTTPServer((a.host, a.port), Obsluga)
+    serwery = zbuduj_serwery(a.host, a.port)
     adres = f"http://127.0.0.1:{a.port}"
     print(f"Aplikacja do montażu działa: {adres}  (Ctrl+C kończy)")
     for ip in telefon.adresy_lan():
-        print(f"  Telefon w tej samej sieci Wi-Fi: http://{ip}:{a.port}/m")
+        if any(s.server_address[0] == ip for s in serwery):
+            print(f"  Telefon w tej samej sieci Wi-Fi: http://{ip}:{a.port}/m")
     TELEFON.przy_starcie()
     if not a.bez_przegladarki:
         threading.Timer(0.6, lambda: webbrowser.open(adres)).start()
     threading.Thread(target=samoczynny_restart, daemon=True).start()
+    for s in serwery[1:]:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
     try:
-        serwer.serve_forever()
+        serwery[0].serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
