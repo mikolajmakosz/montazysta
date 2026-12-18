@@ -5,7 +5,7 @@ Wrzucasz nagrania, zaznaczasz tekst w transkrypcji, wybierasz typ fragmentu i st
 Claude buduje montaż w HyperFrames, a aplikacja renderuje gotowy film. Umie też napisać
 scenariusz (scenka albo news) z tematu lub linku do artykułu.
 
-Repozytorium jest prywatne. Autor: Mikołaj Makosz.
+Repozytorium jest publiczne. Autor: Mikołaj Makosz.
 
 ## Co jest w repozytorium
 
