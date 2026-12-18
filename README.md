@@ -27,6 +27,10 @@ Repozytorium jest publiczne. Autor: Mikołaj Makosz.
   ogląda podgląd i gotowy film. Działa w domowej Wi-Fi od razu, a przez internet tunelem
   Cloudflare (szybki tunel albo stały adres z nazwanego tunelu). Architektura, bezpieczeństwo
   i ograniczenia: [`APLIKACJA DO MONTAŻU/TELEFON.md`](APLIKACJA%20DO%20MONTA%C5%BBU/TELEFON.md).
+- **Model montażu:** domyślnie **DeepSeek V4.1 Flash przez OpenRouter** (klucz z OpenCode jest
+  importowany sam; szczegóły i przełącznik na Claude w
+  [`APLIKACJA DO MONTAŻU/README.md`](APLIKACJA%20DO%20MONTA%C5%BBU/README.md), sekcja
+  „Bezpieczeństwo i koszty”).
 
 ## Dokumentacja
 

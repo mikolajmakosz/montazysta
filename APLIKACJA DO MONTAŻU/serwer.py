@@ -29,6 +29,7 @@ import mimetypes
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -60,7 +61,7 @@ WIDEO = {".mov", ".mp4", ".m4v", ".mkv", ".webm", ".avi"}
 AUDIO = {".m4a", ".mp3", ".wav", ".aac"}
 OBRAZY = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic"}
 TYPY = {"ja", "division", "broll", "wytnij"}
-DOMYSLNE = {"model": "opus", "ostatnie": []}
+DOMYSLNE = {"model": "opus", "ostatnie": [], "silnik": "", "openrouter_model": "deepseek/deepseek-v4.1-flash-1214"}
 
 # Co Claude może robić w tle. Bez ogólnego dostępu do terminala: tylko narzędzia
 # montażu, a polecenia spoza listy Claude Code odrzuca (tryb -p nie pyta).
@@ -1461,12 +1462,109 @@ def czas_mmss(t):
     return f"{int(t // 60)}:{t % 60:04.1f}"
 
 
+def klucz_z_opencode():
+    """Klucz OpenRouter zapisany w OpenCode (~/.local/share/opencode/opencode.db, tabela credential)."""
+    baza = os.path.expanduser("~/.local/share/opencode/opencode.db")
+    if os.path.exists(baza):
+        try:
+            con = sqlite3.connect("file:" + urllib.parse.quote(baza) + "?mode=ro", uri=True, timeout=2)
+            try:
+                wiersz = con.execute("select value from credential where integration_id='openrouter' and active=1").fetchone()
+            finally:
+                con.close()
+            if wiersz:
+                d = json.loads(wiersz[0])
+                k = (d.get("key") or d.get("apiKey") or "").strip()
+                if k:
+                    return k
+        except Exception:
+            pass
+    try:
+        d = json.load(open(os.path.expanduser("~/.local/share/opencode/auth.json"), encoding="utf-8"))
+        k = ((d.get("openrouter") or {}).get("key") or "").strip()
+        if k:
+            return k
+    except Exception:
+        pass
+    return ""
+
+
+def klucz_openrouter(zapisz=False):
+    """Klucz OpenRouter: zmienna środowiskowa, potem dane/ustawienia.json, potem OpenCode."""
+    k = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
+    if not k:
+        k = (ustawienia().get("openrouter_klucz") or "").strip()
+    if not k:
+        k = klucz_z_opencode()
+        if k and zapisz:
+            zapisz_ustawienia({"openrouter_klucz": k})
+    return k
+
+
+def przygotuj_silnik():
+    """Przy starcie: domyślny model OpenRouter i import klucza z OpenCode, jeśli nie ma go w ustawieniach."""
+    ust = ustawienia()
+    zmiany = {}
+    if not ust.get("openrouter_model"):
+        zmiany["openrouter_model"] = "deepseek/deepseek-v4.1-flash-1214"
+    k = (ust.get("openrouter_klucz") or "").strip()
+    if not k and not os.environ.get("OPENROUTER_API_KEY"):
+        k = klucz_z_opencode()
+        if k:
+            zmiany["openrouter_klucz"] = k
+    if not (ust.get("silnik") or "").strip():
+        zmiany["silnik"] = "openrouter" if (k or os.environ.get("OPENROUTER_API_KEY")) else "claude"
+    if zmiany:
+        zapisz_ustawienia(zmiany)
+
+
+def tryb_silnika():
+    """'openrouter' (DeepSeek itd. przez OpenRouter) albo 'claude' (Claude Code z subskrypcji claude.ai)."""
+    t = (ustawienia().get("silnik") or "").strip().lower()
+    if t in ("openrouter", "claude"):
+        return t
+    return "openrouter" if klucz_openrouter() else "claude"
+
+
+def model_silnika():
+    ust = ustawienia()
+    if tryb_silnika() == "openrouter":
+        return (ust.get("openrouter_model") or "deepseek/deepseek-v4.1-flash-1214").strip()
+    return ust.get("model", "opus")
+
+
+def etykieta_silnika():
+    if tryb_silnika() == "openrouter":
+        m = model_silnika().split("/")[-1]
+        znane = {"deepseek-v4.1-flash-1214": "DeepSeek V4.1 Flash"}
+        return f"{znane.get(m, m)} (OpenRouter)"
+    return "Claude Code (subskrypcja claude.ai)"
+
+
+def etykieta_asystenta():
+    return "DeepSeek" if tryb_silnika() == "openrouter" else "Claude"
+
+
 def env_subskrypcji():
-    """Środowisko bez kluczy API: Claude Code użyje logowania claude.ai (subskrypcja)."""
+    """Środowisko dla Claude Code. Domyślnie Claude Code łączy się z OpenRouterem (klucz z ustawień
+    albo zaimportowany z OpenCode) i używa modelu z ustawień (np. deepseek/deepseek-v4.1-flash-1214).
+    W trybie 'claude' klucze API są usuwane, więc działa logowanie claude.ai (subskrypcja)."""
     env = dict(os.environ)
-    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"):
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
+              "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+              "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL"):
         env.pop(k, None)
     env["PATH"] = env.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin"
+    if tryb_silnika() == "openrouter":
+        klucz = klucz_openrouter()
+        if klucz:
+            model = model_silnika()
+            env["ANTHROPIC_BASE_URL"] = "https://openrouter.ai/api"
+            env["ANTHROPIC_AUTH_TOKEN"] = klucz
+            for k in ("ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+                      "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL"):
+                env[k] = model
+            env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
     return env
 
 
@@ -1608,6 +1706,9 @@ def _generuj(folder, tryb, uwagi):
     claude = shutil.which("claude", path=env_subskrypcji()["PATH"])
     if not claude:
         raise RuntimeError("Nie znalazłem polecenia 'claude' (Claude Code)")
+    if tryb_silnika() == "openrouter" and not klucz_openrouter():
+        raise RuntimeError("Brak klucza OpenRouter. Dodaj „openrouter_klucz” w dane/ustawienia.json "
+                           "albo zaloguj OpenRouter w OpenCode.")
     p = wczytaj(folder)
     if not p["klipy"] or any(k.get("stan") != "gotowe" for k in p["klipy"]):
         raise RuntimeError("Poczekaj, aż wszystkie klipy będą przygotowane (transkrypcja)")
@@ -1776,11 +1877,11 @@ def _generuj(folder, tryb, uwagi):
     # foldery materiałów spoza projektu (np. folder wyżej): bez tego Claude nie przeczyta ich plików
     dodatkowe = [a for f in foldery_materialow(folder, p) + katalogi_wzoru if f != folder for a in ("--add-dir", f)]
     polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
-                 "--model", ustawienia().get("model", "opus"),
+                 "--model", model_silnika(),
                  "--allowedTools", *UPRAWNIENIA, "--add-dir", INSTR, "--add-dir", APP, *dodatkowe]
     if tryb == "poprawki":
         polecenie += ["--resume", p["claude_sesja"]]
-    z = Zadanie(folder, "claude", "Claude: " + ("pierwszy podgląd" if tryb == "podglad" else "poprawki"))
+    z = Zadanie(folder, "claude", etykieta_asystenta() + ": " + ("pierwszy podgląd" if tryb == "podglad" else "poprawki"))
     log_plik = os.path.join(folder, ".montaz", "logi", time.strftime("claude_%Y%m%d_%H%M%S.jsonl"))
     os.makedirs(os.path.dirname(log_plik), exist_ok=True)
 
@@ -1821,15 +1922,19 @@ def _generuj(folder, tryb, uwagi):
                     for b in d.get("message", {}).get("content", []):
                         if b.get("type") == "text" and b.get("text", "").strip():
                             for w in b["text"].strip().splitlines():
-                                z.pisz("Claude: " + w)
+                                z.pisz(etykieta_asystenta() + ": " + w)
                         elif b.get("type") == "tool_use":
                             z.pisz(opis_narzedzia(b))
                 elif d.get("type") == "result":
                     z.podsumowanie = d.get("result")
                     for odm in d.get("permission_denials", []):
                         z.pisz(f"  ⚠ odrzucone (poza listą uprawnień): {opis_narzedzia({'name': odm.get('tool_name'), 'input': odm.get('tool_input', {})})}")
+                    if d.get("usage"):
+                        u = d["usage"]
+                        z.pisz(f"— tokeny: wejście {u.get('input_tokens', 0)}, wyjście {u.get('output_tokens', 0)}, "
+                               f"cache {u.get('cache_read_input_tokens', 0)}")
                     if d.get("is_error"):
-                        sesja["blad"] = d.get("result") or "Claude zakończył się błędem"
+                        sesja["blad"] = d.get("result") or f"{etykieta_asystenta()} zakończył się błędem"
             def uruchom(po_bledzie):
                 sesja["blad"] = z.podsumowanie = None
                 reszta = polecenie[3:-2] if "--resume" in polecenie[-2:] else polecenie[3:]
@@ -2185,15 +2290,15 @@ def _uruchom_claude_miniaturki(z, folder, tekst, poprzedni):
                 for b in d.get("message", {}).get("content", []):
                     if b.get("type") == "text" and b.get("text", "").strip():
                         for w in b["text"].strip().splitlines():
-                            z.pisz("Claude: " + w)
+                            z.pisz(etykieta_asystenta() + ": " + w)
                     elif b.get("type") == "tool_use":
                         z.pisz(opis_narzedzia(b))
             elif d.get("type") == "result":
                 z.podsumowanie = d.get("result")
                 if d.get("is_error"):
-                    blad["tekst"] = d.get("result") or "Claude zakończył się błędem"
+                    blad["tekst"] = d.get("result") or f"{etykieta_asystenta()} zakończył się błędem"
         polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
-                     "--model", ustawienia().get("model", "opus"),
+                     "--model", model_silnika(),
                      "--allowedTools", *UPRAWNIENIA, "WebFetch",
                      "--add-dir", APP, "--add-dir", THUMB]
         proces(z, polecenie, cwd=folder, env=env_subskrypcji(), linia_cb=linia)
@@ -2236,17 +2341,17 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
                 if b.get("type") == "text" and b.get("text", "").strip():
                     z.teksty.append(b["text"])
                     for w in b["text"].strip().splitlines():
-                        z.pisz("Claude: " + w)
+                        z.pisz(etykieta_asystenta() + ": " + w)
                 elif b.get("type") == "tool_use":
                     z.pisz(opis_narzedzia(b))
         elif d.get("type") == "result":
             z.podsumowanie = d.get("result")
             if d.get("is_error"):
-                wynik["blad"] = d.get("result") or "Claude zakończył się błędem"
+                wynik["blad"] = d.get("result") or f"{etykieta_asystenta()} zakończył się błędem"
     def uruchom(po_bledzie):
         wynik["blad"] = z.podsumowanie = None
         polecenie = [claude, "-p", getattr(z, "tekst_wznowienia", KONTYNUUJ) if po_bledzie else tekst, "--output-format", "stream-json", "--verbose",
-                     *ZAKAZANE, "--model", ustawienia().get("model", "opus"),
+                     *ZAKAZANE, "--model", model_silnika(),
                      "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
         if effort:
             polecenie += ["--effort", effort]
@@ -3551,13 +3656,16 @@ class Obsluga(BaseHTTPRequestHandler):
                 ust = ustawienia()
                 ostatnie = [{"folder": f, "nazwa": (wczytaj(f) or {}).get("nazwa", os.path.basename(f))}
                             for f in ust["ostatnie"] if os.path.exists(sciezka_projektu(f))]
+                silnik = {"tryb": tryb_silnika(), "model": model_silnika(), "etykieta": etykieta_silnika(),
+                          "klucz": bool(klucz_openrouter())}
                 if self.zdalne:
                     # telefon nie potrzebuje adresu e-mail ani ciasteczek yt-dlp
                     return self.json({"ustawienia": {"model": ust.get("model")}, "ostatnie": ostatnie,
                                       "presety": lista_presetow(), "animations": PROJEKTY,
-                                      "wersja_strony": wersja_strony(), "zdalne": True})
+                                      "wersja_strony": wersja_strony(), "zdalne": True,
+                                      "silnik": {"tryb": silnik["tryb"], "etykieta": silnik["etykieta"]}})
                 return self.json({"ustawienia": ust, "ostatnie": ostatnie, "presety": lista_presetow(),
-                                  "animations": PROJEKTY, "wersja_strony": wersja_strony()})
+                                  "animations": PROJEKTY, "wersja_strony": wersja_strony(), "silnik": silnik})
             if u.path == "/api/telefon":
                 if self.zdalne:
                     return self.blad("zabronione", 403)
@@ -3936,7 +4044,8 @@ class Obsluga(BaseHTTPRequestHandler):
         return {"ok": True}
 
     def api_ustawienia(self, d):
-        return zapisz_ustawienia({k: d[k] for k in ("model", "imessage") if k in d})
+        return zapisz_ustawienia({k: d[k] for k in ("model", "imessage", "silnik", "openrouter_model",
+                                                    "openrouter_klucz") if k in d})
 
     def api_wybierz_folder(self, d):
         """Systemowe okno wyboru folderu macOS."""
@@ -4044,9 +4153,11 @@ def main():
     PORT_SERWERA = a.port
     os.makedirs(PRESETY, exist_ok=True)
     os.makedirs(PROJEKTY, exist_ok=True)
+    przygotuj_silnik()
     serwery = zbuduj_serwery(a.host, a.port)
     adres = f"http://127.0.0.1:{a.port}"
     print(f"Aplikacja do montażu działa: {adres}  (Ctrl+C kończy)")
+    print(f"  Model montażu: {etykieta_silnika()}")
     for ip in telefon.adresy_lan():
         if any(s.server_address[0] == ip for s in serwery):
             print(f"  Telefon w tej samej sieci Wi-Fi: http://{ip}:{a.port}/m")

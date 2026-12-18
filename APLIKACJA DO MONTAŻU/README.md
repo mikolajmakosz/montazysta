@@ -133,11 +133,18 @@ sama czeka 30 s, 90 s, 180 s i wznawia tę samą rozmowę Claude'a od miejsca pr
 
 ## Bezpieczeństwo i koszty
 
-- Claude w tle działa przez Claude Code (`claude -p`) zalogowany na claude.ai.
-  Aplikacja usuwa ze środowiska klucze API, więc nic nie idzie przez płatne API.
-  Zużywa limit Twojego planu tak samo jak zwykła rozmowa z Claude Code.
-- Claude w tle ma tylko listę poleceń potrzebnych do montażu (`python3`, `ffmpeg`,
+- Montaż w tle prowadzi Claude Code (`claude -p`) jako silnik narzędzi, ale **domyślnie łączy się
+  z OpenRouterem** i używa modelu **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1214`).
+  Klucz OpenRouter jest brany z `dane/ustawienia.json` (`"openrouter_klucz"`), ze zmiennej
+  `OPENROUTER_API_KEY` albo — gdy ich nie ma — importowany automatycznie z OpenCode
+  (`~/.local/share/opencode/opencode.db`, wpis `openrouter`). Płatność idzie z kredytu OpenRouter
+  (cennik DeepSeek V4.1 Flash: $0,034/1M wejścia, $0,55/1M wyjścia, cache $0,0135/1M — jedna
+  sesja montażu to zwykle $0,15–0,40).
+- Powrót do Claude'a z subskrypcji claude.ai: `"silnik": "claude"` w `dane/ustawienia.json`
+  (albo `POST /api/ustawienia {"silnik": "claude"}`). Wtedy aplikacja znowu usuwa klucze API
+  ze środowiska i działa przez zalogowany Claude Code (`"model": "opus"` albo `"sonnet"`).
+  Inny model OpenRouter: `"openrouter_model": "…"` (np. inny model DeepSeek z OpenRoutera).
+- Silnik w tle ma tylko listę poleceń potrzebnych do montażu (`python3`, `ffmpeg`,
   `ffprobe`, `npx hyperframes`, `curl`, `mkdir`, `ls`, `cp`, czytanie i zapis plików,
-  wyszukiwarka). Innych poleceń Claude Code mu nie wykona. Lista: `UPRAWNIENIA` w `serwer.py`.
-- Model ustawiasz w `dane/ustawienia.json` (`"model": "opus"` albo `"sonnet"`). Sonnet
-  zużywa mniej limitu, Opus lepiej radzi sobie z animacjami.
+  wyszukiwarka). Innych poleceń nie wykona. Lista: `UPRAWNIENIA` w `serwer.py`.
+- W logu zadania przy każdym przebiegu widać model i tokeny (`— tokeny: wejście …, wyjście …`).
