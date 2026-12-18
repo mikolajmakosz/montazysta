@@ -5,6 +5,9 @@
 !/README.md
 !/APLIKACJA DO MONTAŻU/
 !/INSTRUCTIONS/
+!/DESKTOP/
+/DESKTOP/build/
+!/.github/
 
 # plany montażu, z których aplikacja bierze wzory stylów napisów (serwer.py, STYLE_NAPISOW)
 !/RONALDO 1000/

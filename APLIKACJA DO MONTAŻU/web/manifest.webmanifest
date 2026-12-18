@@ -1,0 +1,16 @@
+{
+  "name": "Montażysta",
+  "short_name": "Montażysta",
+  "description": "Montaż rolek 9:16 z telefonu i komputera",
+  "lang": "pl",
+  "start_url": "/m",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6e6e9",
+  "theme_color": "#111114",
+  "icons": [
+    { "src": "/web/ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/web/ikona-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

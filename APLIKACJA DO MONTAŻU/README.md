@@ -5,11 +5,24 @@ subskrypcji claude.ai (Enterprise), bez klucza API i bez dokupowania tokenów.
 
 ## Uruchomienie
 
-Dwuklik na **`Montażysta.command`**. Otworzy się Terminal (zostaw go otwartego, bo to
-jest serwer aplikacji) i przeglądarka z adresem `http://127.0.0.1:8765`.
+**Aplikacja desktopowa (zalecane):** pobierz `Montazysta-<wersja>.dmg` z
+[GitHub Releases](https://github.com/mikolajmakosz/montazysta/releases), przeciągnij
+`Montazysta.app` do Aplikacji i uruchom (pierwszy raz: prawy przycisk → Otwórz). To natywne okno
+bez Terminala i przeglądarki; aplikacja sama pilnuje serwera, instaluje brakujące narzędzia
+i aktualizuje się z GitHub Releases. Szczegóły, budowanie i podpisywanie:
+[`DESKTOP/README.md`](../DESKTOP/README.md).
 
+**Wersja terminalowa:** dwuklik na **`Montażysta.command`**. Otworzy się Terminal (zostaw go
+otwartego, bo to jest serwer aplikacji) i przeglądarka z adresem `http://127.0.0.1:8765`.
 Za pierwszym razem macOS może zapytać, czy otworzyć plik z internetu: prawy klik →
 Otwórz. Wyłączenie: zamknij okno Terminala albo Ctrl+C.
+
+**Telefon:** w oknie aplikacji na ekranie startowym jest sekcja **Telefon** — pokaż kod QR
+i zeskanuj go aparatem (ta sama sieć Wi-Fi działa od razu; „Dostęp z internetu” włącza tunel
+Cloudflare, a „Stały adres z internetu” — nazwany tunel z własną domeną). Na telefonie
+otwiera się mobilna wersja aplikacji (`/m`): wrzucasz klipy z galerii, zaznaczasz tekst,
+zlecasz montaż, poprawki i render, oglądasz podgląd i gotowy film. Architektura, bezpieczeństwo
+i ograniczenia: [`TELEFON.md`](TELEFON.md).
 
 Po zmianie kodu serwera (`serwer.py`) aplikacja sama uruchamia się od nowa w tym samym
 oknie Terminala, gdy nic nie trwa. Zmiany w interfejsie widać po odświeżeniu strony (Cmd+R).
@@ -109,7 +122,9 @@ sama czeka 30 s, 90 s, 180 s i wznawia tę samą rozmowę Claude'a od miejsca pr
 | Ścieżka | Co |
 | --- | --- |
 | `serwer.py` | serwer aplikacji (Python, bez dodatkowych bibliotek) |
-| `web/` | interfejs |
+| `telefon.py` | dostęp z telefonu: parowanie QR, tokeny urządzeń, tunel Cloudflare (`TELEFON.md`) |
+| `web/` | interfejs na komputer (`index.html`, `app.js`, `style.css`) i na telefon (`m.html`, `m.js`, `m.css`, `manifest.webmanifest`, `qrcode.js`) |
+| `../DESKTOP/` | natywna aplikacja macOS (`Montazysta.app`), budowa DMG, aktualizacje, instalator narzędzi |
 | `INSTRUKCJA_DLA_CLAUDE.md` | jak Claude zamienia Twoje zaznaczenia na montaż. Popraw ją, gdy chcesz zmienić jego zachowanie |
 | `presety/` | Twoje style animacji |
 | `dane/ustawienia.json` | ostatnie projekty, model Claude'a |

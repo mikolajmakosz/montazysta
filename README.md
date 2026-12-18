@@ -11,9 +11,22 @@ Repozytorium jest publiczne. Autor: Mikołaj Makosz.
 
 | Folder | Co |
 | --- | --- |
-| [`APLIKACJA DO MONTAŻU/`](APLIKACJA%20DO%20MONTA%C5%BBU/) | sama aplikacja: serwer, interfejs, style animacji, budowa stylów, scenariusze |
+| [`APLIKACJA DO MONTAŻU/`](APLIKACJA%20DO%20MONTA%C5%BBU/) | sama aplikacja: serwer, interfejs (komputer + telefon), style animacji, budowa stylów, scenariusze |
+| [`DESKTOP/`](DESKTOP/) | natywna aplikacja macOS (`Montazysta.app`), budowa DMG, aktualizacje z GitHub Releases, instalator narzędzi |
 | [`INSTRUCTIONS/`](INSTRUCTIONS/) | skill `rolka-tff`: zasady montażu, style napisów, fonty, skrypty (transkrypcja, budowa rolki, kontrola) |
 | `RONALDO 1000/…/plan.json` i inne `plan.json` | gotowe plany montażu, z których aplikacja bierze wzory stylów napisów |
+
+## Aplikacja desktopowa i telefon
+
+- **Montażysta.app / DMG:** pobierz `Montazysta-<wersja>.dmg` z
+  [GitHub Releases](https://github.com/mikolajmakosz/montazysta/releases), przeciągnij do
+  Aplikacji i uruchom (pierwszy raz: prawy przycisk → Otwórz). To natywne okno na macOS —
+  bez Terminala i przeglądarki, z autoaktualizacją. Budowa: [`DESKTOP/README.md`](DESKTOP/README.md).
+- **Telefon:** w oknie na komputerze jest sekcja **Telefon** z kodem QR. Telefon otwiera mobilną
+  wersję aplikacji: wrzuca klipy z galerii, zaznacza tekst, zleca montaż, poprawki i render,
+  ogląda podgląd i gotowy film. Działa w domowej Wi-Fi od razu, a przez internet tunelem
+  Cloudflare (szybki tunel albo stały adres z nazwanego tunelu). Architektura, bezpieczeństwo
+  i ograniczenia: [`APLIKACJA DO MONTAŻU/TELEFON.md`](APLIKACJA%20DO%20MONTA%C5%BBU/TELEFON.md).
 
 ## Dokumentacja
 
@@ -58,11 +71,14 @@ Potrzebny jest Mac z Apple Silicon i konto claude.ai z Claude Code.
    ```bash
    npx --yes hyperframes@0.8.193 models install parakeet
    ```
-7. Uruchom: dwuklik na `APLIKACJA DO MONTAŻU/Montażysta.command`. Aplikacja otworzy się pod
-   `http://127.0.0.1:8765`.
+7. Uruchom: pobierz DMG z GitHub Releases (albo zbuduj `DESKTOP/build.sh`) i uruchom
+   `Montazysta.app`. Wersja terminalowa: dwuklik na `APLIKACJA DO MONTAŻU/Montażysta.command` —
+   aplikacja otworzy się pod `http://127.0.0.1:8765`.
 
-Projekty filmów zakładaj w folderze repozytorium (obok `APLIKACJA DO MONTAŻU`). Git ich nie
-widzi, więc nagrania nie trafiają na GitHuba.
+Aplikacja desktopowa domyślnie zapisuje projekty w `~/Movies/Montażysta/` (wersja terminalowa:
+w folderze repozytorium obok `APLIKACJA DO MONTAŻU`). Git ich nie widzi, więc nagrania nie trafiają
+na GitHuba. Przy pierwszym uruchomieniu aplikacja desktopowa przenosi ustawienia (listę ostatnich
+projektów, model, iMessage) i korpus scenariuszy z `~/.montazysta/app`, jeśli ta wersja była używana.
 
 ## Czego nie ma w repozytorium
 

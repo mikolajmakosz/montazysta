@@ -42,9 +42,13 @@ import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import autociecie   # obok serwer.py: wcześniejsze podejścia → „Wytnij” zaraz po transkrypcji
+import telefon      # dostęp z telefonu: parowanie, tokeny urządzeń, tunel Cloudflare
 
 APP = os.path.dirname(os.path.abspath(__file__))
 ANIM = os.path.dirname(APP)
+# W aplikacji desktopowej projekty leżą poza folderem aplikacji (domyślnie ~/Movies/Montażysta).
+# Bez tej zmiennej środowiskowej wszystko działa jak dotąd: projekty w ANIM.
+PROJEKTY = os.path.abspath(os.path.expanduser(os.environ.get("MONTAZYSTA_PROJEKTY") or ANIM))
 INSTR = os.path.join(ANIM, "INSTRUCTIONS")
 SKRYPTY = os.path.join(INSTR, "scripts")
 WEB = os.path.join(APP, "web")
@@ -72,6 +76,14 @@ HF = ["npx", "--yes", "hyperframes@0.8.193"]   # ta sama wersja co w zbuduj_rolk
 
 blokady = collections.defaultdict(threading.Lock)   # jedna na projekt.json
 przygotowanie = threading.Semaphore(1)               # Parakeet naraz tylko raz
+PORT_SERWERA = 8765
+TELEFON = telefon.Telefon(DANE, lambda: PORT_SERWERA, lambda: ustawienia())
+# Trasy, które telefon może wywołać (tylko po sparowaniu). Reszta — ustawienia, foldery
+# na dysku, style, scenariusze — jest wyłącznie dla okna na komputerze.
+ZDALNE_TRASY = {"upload", "projekt_otworz", "projekt_zapisz", "generuj", "render", "zatrzymaj",
+                "wytnij", "cofnij_ciecie", "glosnosc", "odszumianie", "jasnosc", "popraw_slowo",
+                "przebuduj_podglad", "klipy_kolejnosc", "klipy_usun", "klipy_skanuj", "klipy_ponow",
+                "media_usun", "telefon_paruj", "telefon_projekt"}
 
 
 # --------------------------------------------------------------------------
@@ -133,8 +145,28 @@ def wolna_sciezka(katalog, nazwa):
 def dozwolona(sciezka):
     """Serwer oddaje tylko pliki z ANIMATIONS, aplikacji i znanych projektów."""
     p = os.path.realpath(sciezka)
-    korzenie = [ANIM, APP] + ustawienia()["ostatnie"]
+    korzenie = [ANIM, APP, PROJEKTY] + ustawienia()["ostatnie"]
     return any(p == os.path.realpath(k) or p.startswith(os.path.realpath(k) + os.sep) for k in korzenie)
+
+
+def dozwolona_zdalnie(sciezka):
+    """Z telefonu tylko pliki projektów (nagrania, podglądy, materiały) — nigdy kodu, stylów ani ustawień."""
+    p = os.path.realpath(sciezka)
+    korzenie = [PROJEKTY] + ustawienia()["ostatnie"]
+    return any(p.startswith(os.path.realpath(k) + os.sep) and
+               os.path.realpath(k) not in (os.path.realpath(APP), os.path.realpath(ANIM)) for k in korzenie)
+
+
+def folder_dozwolony(folder):
+    """Czy telefon może dotknąć projektu w tym folderze (folder w katalogu projektów albo na liście ostatnich)."""
+    if not folder:
+        return False
+    p = os.path.realpath(os.path.abspath(os.path.expanduser(folder)))
+    for k in [PROJEKTY] + ustawienia()["ostatnie"]:
+        rk = os.path.realpath(k)
+        if p == rk or (p.startswith(rk + os.sep) and rk not in (os.path.realpath(APP), os.path.realpath(ANIM))):
+            return True
+    return False
 
 
 def ffprobe_dlugosc(sciezka):
@@ -805,7 +837,7 @@ def linki_z_opisu(z, folder, p, uwagi=""):
 # W projekcie wpisuje plik, link (Dysk Google, YouTube, TikTok…) albo opis („film z piłkarzem Lecha z siłowni”).
 # Aplikacja znajduje ten film (komputer, Dysk Google, internet), rozkłada go na klatki, cięcia i tekst, a jeśli
 # to był film z Montażysty, daje Claude'owi jego plan i przebitki. Montaż ma odtworzyć format 1:1.
-KORZENIE_PROJEKTOW = [os.path.join(ANIM, "timeforfootball"), os.path.join(ANIM, "timeformarkting.tv")]
+KORZENIE_PROJEKTOW = [PROJEKTY, os.path.join(ANIM, "timeforfootball"), os.path.join(ANIM, "timeformarkting.tv")]
 WIDEO_WZORU = (".mp4", ".mov", ".m4v", ".webm", ".mkv")
 
 
@@ -3412,11 +3444,53 @@ class Obsluga(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(tresc)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in getattr(self, "_naglowki", ()):
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(tresc)
 
     def blad(self, tekst, kod=400):
         self.json({"blad": tekst}, kod)
+
+    # ------------------------------------------------------------ telefon: kto pyta i czy może
+
+    def jest_zdalne(self):
+        """Czy żądanie przyszło z telefonu (sieć lokalna albo tunel Cloudflare)?
+        Tunel cloudflared wchodzi z 127.0.0.1, dlatego sam adres nie wystarcza — patrzymy na
+        nagłówki Cloudflare i Host. Z komputera: 127.0.0.1/localhost bez tych nagłówków."""
+        h = self.headers
+        if h.get("Cf-Connecting-Ip") or h.get("X-Forwarded-For") or h.get("Cf-Ray") or h.get("X-Forwarded-Host"):
+            return True
+        if self.client_address[0] not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            return True
+        host = (h.get("Host") or "").strip().lower().split(":")[0].strip("[]")
+        return bool(host) and host not in ("127.0.0.1", "localhost", "::1")
+
+    def token_telefonu(self, q=None):
+        t = self.headers.get("X-Montazysta-Token")
+        if not t:
+            m = re.search(r"(?:^|;\s*)mtoken=([A-Za-z0-9_\-]+)", self.headers.get("Cookie") or "")
+            if m:
+                t = m.group(1)
+        if not t and q:
+            t = q.get("t")
+        return t or ""
+
+    def zdalne_dopuszczone(self, u, q):
+        """Strona parowania i pliki interfejsu są jawne; reszta z telefonu wymaga tokenu i jest z allowlisty."""
+        if u.path in ("/m", "/telefon", "/favicon.ico") or u.path.startswith("/web/"):
+            return True
+        if u.path == "/api/telefon/paruj" and self.command == "POST":
+            return True
+        if not TELEFON.wazny_token(self.token_telefonu(q)):
+            return False
+        if self.command == "GET":
+            return u.path in ("/api/stan", "/api/projekt", "/api/zadania", "/api/materialy",
+                              "/plik", "/api/telefon/ja")
+        if self.command == "POST":
+            trasa = u.path[len("/api/"):].replace("/", "_").replace("-", "_") if u.path.startswith("/api/") else ""
+            return trasa in ZDALNE_TRASY
+        return False
 
     def plik(self, sciezka):
         """Plik z obsługą Range: bez niej odtwarzacz wideo nie przewija."""
@@ -3458,31 +3532,58 @@ class Obsluga(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        self.zdalne = self.jest_zdalne()
         try:
+            if self.zdalne and not self.zdalne_dopuszczone(u, q):
+                return self.blad("Potrzebne sparowanie telefonu z komputerem", 401)
             if u.path == "/":
-                return self.plik(os.path.join(WEB, "index.html"))
+                return self.plik(os.path.join(WEB, "m.html" if self.zdalne else "index.html"))
+            if u.path in ("/m", "/telefon"):
+                return self.plik(os.path.join(WEB, "m.html"))
             if u.path.startswith("/web/"):
                 sc = os.path.normpath(os.path.join(APP, urllib.parse.unquote(u.path).lstrip("/")))
                 return self.plik(sc) if sc.startswith(WEB + os.sep) else self.blad("zabronione", 403)
             if u.path == "/plik":
                 sc = q.get("p", "")
-                return self.plik(sc) if dozwolona(sc) else self.blad("zabronione", 403)
+                ok = dozwolona_zdalnie(sc) if self.zdalne else dozwolona(sc)
+                return self.plik(sc) if ok else self.blad("zabronione", 403)
             if u.path == "/api/stan":
                 ust = ustawienia()
                 ostatnie = [{"folder": f, "nazwa": (wczytaj(f) or {}).get("nazwa", os.path.basename(f))}
                             for f in ust["ostatnie"] if os.path.exists(sciezka_projektu(f))]
+                if self.zdalne:
+                    # telefon nie potrzebuje adresu e-mail ani ciasteczek yt-dlp
+                    return self.json({"ustawienia": {"model": ust.get("model")}, "ostatnie": ostatnie,
+                                      "presety": lista_presetow(), "animations": PROJEKTY,
+                                      "wersja_strony": wersja_strony(), "zdalne": True})
                 return self.json({"ustawienia": ust, "ostatnie": ostatnie, "presety": lista_presetow(),
-                                  "animations": ANIM, "wersja_strony": wersja_strony()})
+                                  "animations": PROJEKTY, "wersja_strony": wersja_strony()})
+            if u.path == "/api/telefon":
+                if self.zdalne:
+                    return self.blad("zabronione", 403)
+                return self.json(TELEFON.stan())
+            if u.path == "/api/telefon/ja":
+                if not self.zdalne:
+                    return self.json({"id": "komputer", "nazwa": "Komputer"})
+                return self.json(TELEFON.urzadzenie(self.token_telefonu(q)) or {})
             if u.path == "/api/projekt":
+                if self.zdalne and not folder_dozwolony(q.get("folder")):
+                    return self.blad("zabronione", 403)
                 p = projekt_dla_przegladarki(q["folder"])
                 return self.json(p) if p else self.blad("nie ma projektu w tym folderze", 404)
             if u.path == "/api/scenariusze":
+                if self.zdalne:
+                    return self.blad("zabronione", 403)
                 return self.json(lista_skryptow())
             if u.path == "/api/scenariusz":
+                if self.zdalne:
+                    return self.blad("zabronione", 403)
                 return self.json(skrypt_dla_przegladarki(q.get("id")))
             if u.path == "/api/zadania":
+                if self.zdalne and (not q.get("folder") or not folder_dozwolony(q.get("folder"))):
+                    return self.blad("zabronione", 403)
                 return self.json([z.jako_dict() for z in sorted(ZADANIA.values(), key=lambda z: z.start)
-                                  if z.folder == q.get("folder") or not z.folder])
+                                  if z.folder == q.get("folder") or (not z.folder and not self.zdalne)])
             return self.blad("nieznany adres", 404)
         except Exception as e:
             return self.blad(str(e), 500)
@@ -3490,14 +3591,32 @@ class Obsluga(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        self.zdalne = self.jest_zdalne()
+        self._naglowki = []
         try:
+            if self.zdalne and not self.zdalne_dopuszczone(u, q):
+                return self.blad("Potrzebne sparowanie telefonu z komputerem", 401)
             if u.path == "/api/upload":
+                if self.zdalne and (q.get("gdzie") not in ("klip", "media", "feedback")
+                                    or not folder_dozwolony(q.get("folder", ""))):
+                    return self.blad("zabronione", 403)
                 return self.upload(q)
             trasa = getattr(self, "api_" + u.path[len("/api/"):].replace("/", "_").replace("-", "_"), None)
             if not u.path.startswith("/api/") or trasa is None:
                 return self.blad("nieznany adres", 404)
             n = int(self.headers.get("Content-Length") or 0)
-            return self.json(trasa(json.loads(self.rfile.read(n) or b"{}") if n else {}))
+            dane = json.loads(self.rfile.read(n) or b"{}") if n else {}
+            if self.zdalne and isinstance(dane, dict):
+                # telefon może działać tylko na projektach (nowy projekt powstaje po stronie serwera)
+                if u.path not in ("/api/telefon/paruj", "/api/telefon/projekt"):
+                    folder = dane.get("folder")
+                    if folder and not folder_dozwolony(folder):
+                        return self.blad("zabronione", 403)
+                    if u.path == "/api/projekt/otworz" and not folder_dozwolony(folder):
+                        return self.blad("zabronione", 403)
+            return self.json(trasa(dane))
+        except PermissionError as e:
+            return self.blad(str(e) or "zabronione", 403)
         except (RuntimeError, FileNotFoundError, KeyError, ValueError, StopIteration) as e:
             return self.blad(str(e) or type(e).__name__)
         except Exception as e:
@@ -3823,7 +3942,7 @@ class Obsluga(BaseHTTPRequestHandler):
         """Systemowe okno wyboru folderu macOS."""
         tytul = d.get("tytul", "Wybierz folder").replace('"', "")
         r = subprocess.run(["osascript", "-e", f'POSIX path of (choose folder with prompt "{tytul}" '
-                            f'default location POSIX file "{ANIM}")'], capture_output=True, text=True)
+                            f'default location POSIX file "{PROJEKTY}")'], capture_output=True, text=True)
         folder = r.stdout.strip().rstrip("/") or None
         return {"folder": folder, "klipy": len(pliki_klipow(folder)) if folder else 0,
                 "projekt": bool(folder) and os.path.exists(sciezka_projektu(folder))}
@@ -3832,6 +3951,52 @@ class Obsluga(BaseHTTPRequestHandler):
         if dozwolona(d["sciezka"]):
             subprocess.run(["open", "-R", d["sciezka"]])
         return {"ok": True}
+
+    # -- telefon: trasy dla okna na komputerze (tylko loopback) i dla telefonu (po tokenie)
+    def api_telefon_kod(self, d):
+        if self.zdalne:
+            raise PermissionError("tylko z komputera")
+        return TELEFON.nowy_kod()
+
+    def api_telefon_tunel(self, d):
+        if self.zdalne:
+            raise PermissionError("tylko z komputera")
+        return TELEFON.tunel_wlacz() if d.get("wlacz") else TELEFON.tunel_wylacz()
+
+    def api_telefon_urzadzenie_usun(self, d):
+        if self.zdalne:
+            raise PermissionError("tylko z komputera")
+        return TELEFON.usun_urzadzenie(d.get("id", ""))
+
+    def api_telefon_staly(self, d):
+        if self.zdalne:
+            raise PermissionError("tylko z komputera")
+        zapisz_ustawienia({"tunel_token": (d.get("token") or "").strip(),
+                           "tunel_url": (d.get("url") or "").strip()})
+        if TELEFON.tunel.get("wlaczony"):
+            TELEFON.tunel_wylacz()
+            TELEFON.tunel_wlacz()
+        return TELEFON.stan()
+
+    def api_telefon_paruj(self, d):
+        wynik = TELEFON.paruj(d.get("kod", ""), d.get("nazwa", ""))
+        https = (self.headers.get("X-Forwarded-Proto") or "").lower() == "https"
+        ciasteczko = f"mtoken={wynik['token']}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"
+        if https:
+            ciasteczko += "; Secure"
+        self._naglowki = [("Set-Cookie", ciasteczko)]
+        return wynik
+
+    def api_telefon_projekt(self, d):
+        nazwa = (d.get("nazwa") or "").strip()
+        if not nazwa:
+            raise ValueError("Podaj nazwę filmu")
+        os.makedirs(PROJEKTY, exist_ok=True)
+        folder = wolna_sciezka(PROJEKTY, bezpieczna_nazwa(nazwa))
+        os.makedirs(folder, exist_ok=True)
+        zapisz_json(sciezka_projektu(folder), nowy_projekt(nazwa, folder, (d.get("notatka") or "").strip()))
+        zapamietaj_projekt(folder)
+        return {"folder": folder, "nazwa": nazwa}
 
 
 def samoczynny_restart():
@@ -3850,18 +4015,26 @@ def samoczynny_restart():
         except (OSError, subprocess.CalledProcessError):
             continue   # plik w trakcie zapisu albo z błędem: zostaje stary kod do następnej zmiany
         print("Nowa wersja aplikacji, uruchamiam serwer od nowa…", flush=True)
+        TELEFON.sprzataj()
         os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), *sys.argv[1:], "--bez-przegladarki"])
 
 
 def main():
+    global PORT_SERWERA
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("MONTAZYSTA_PORT", 8765)))
+    ap.add_argument("--host", default=os.environ.get("MONTAZYSTA_HOST", "0.0.0.0"))
     ap.add_argument("--bez-przegladarki", action="store_true")
     a = ap.parse_args()
+    PORT_SERWERA = a.port
     os.makedirs(PRESETY, exist_ok=True)
-    serwer = ThreadingHTTPServer(("127.0.0.1", a.port), Obsluga)
+    os.makedirs(PROJEKTY, exist_ok=True)
+    serwer = ThreadingHTTPServer((a.host, a.port), Obsluga)
     adres = f"http://127.0.0.1:{a.port}"
     print(f"Aplikacja do montażu działa: {adres}  (Ctrl+C kończy)")
+    for ip in telefon.adresy_lan():
+        print(f"  Telefon w tej samej sieci Wi-Fi: http://{ip}:{a.port}/m")
+    TELEFON.przy_starcie()
     if not a.bez_przegladarki:
         threading.Timer(0.6, lambda: webbrowser.open(adres)).start()
     threading.Thread(target=samoczynny_restart, daemon=True).start()
@@ -3869,6 +4042,8 @@ def main():
         serwer.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        TELEFON.sprzataj()
 
 
 if __name__ == "__main__":

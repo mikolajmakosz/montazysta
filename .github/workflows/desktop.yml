@@ -1,0 +1,47 @@
+name: Aplikacja desktop (DMG)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wyznacz wersję
+        id: wersja
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "wersja=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "wersja=1.1.0-dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Zbuduj Montazysta.app i DMG
+        run: DESKTOP/build.sh "${{ steps.wersja.outputs.wersja }}"
+
+      - name: Opublikuj wydanie z DMG (dla tagów v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PLIK="DESKTOP/build/Montazysta-${{ steps.wersja.outputs.wersja }}.dmg"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$PLIK" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$PLIK" \
+              --title "Montażysta ${GITHUB_REF_NAME}" \
+              --notes "Aplikacja na macOS (Apple Silicon) z dostępem z telefonu. Pobierz DMG, przeciągnij Montazysta.app do Aplikacji. Pierwsze uruchomienie: prawy przycisk → Otwórz (aplikacja nie jest podpisana certyfikatem Apple Developer). Szczegóły: DESKTOP/README.md"
+          fi
+
+      - name: Załącz DMG do przebiegu
+        uses: actions/upload-artifact@v4
+        with:
+          name: Montazysta-dmg
+          path: DESKTOP/build/*.dmg

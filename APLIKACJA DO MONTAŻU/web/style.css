@@ -369,3 +369,28 @@ details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: v
 .wzor-info .przyp { margin: 0; }
 .wzor-kandydaci { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .wzor-kandydat { text-align: left; white-space: normal; }
+
+/* ---------- telefon (parowanie QR, tunel) ---------- */
+.tel-info { display: grid; gap: 6px; font-size: 12.5px; color: var(--tekst2); }
+.tel-info:empty { display: none; }
+.tel-info .adres { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--tlo3); border-radius: 14px; padding: 8px 12px; font-weight: 600; }
+.tel-info .adres code { font: 600 12px ui-monospace, Menlo, monospace; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; min-width: 0; flex: 1; text-align: left; }
+.tel-info .zle { color: var(--wytnij); }
+.tel-qr { display: flex; gap: 14px; align-items: center; background: var(--tlo3); border-radius: 18px; padding: 14px; }
+.tel-qr-ramka { background: #fff; border-radius: 16px; padding: 8px; flex: none; box-shadow: var(--cien); }
+.tel-qr canvas { display: block; width: 180px; height: 180px; }
+.tel-qr-opis { display: grid; gap: 6px; min-width: 0; align-content: center; }
+.tel-kod { font: 800 24px ui-monospace, Menlo, monospace; letter-spacing: .18em; }
+.tel-adresy { display: flex; flex-wrap: wrap; gap: 6px; }
+.tel-adresy:empty { display: none; }
+.tel-adresy button { padding: 5px 11px; font-size: 12px; background: #fff; }
+.tel-adresy button.aktywny { background: var(--czarny); color: #fff; }
+.tel-urzadzenia { display: grid; gap: 4px; }
+.tel-urzadzenia:empty { display: none; }
+.tel-urzadzenie { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px;
+  color: var(--tekst2); background: var(--tlo3); border-radius: 12px; padding: 6px 8px 6px 12px; font-weight: 600; }
+.tel-staly { display: grid; gap: 8px; }
+.tel-staly[open] { padding-top: 4px; }
+.tel-staly label { display: grid; gap: 5px; }

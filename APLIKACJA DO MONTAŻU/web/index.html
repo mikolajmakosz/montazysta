@@ -62,6 +62,41 @@
         </div>
         <ul id="ostatnie" class="lista-proj"></ul>
       </section>
+
+      <section class="blok" id="telefon-blok">
+        <div class="wiersz miedzy">
+          <h2>Telefon</h2>
+          <span id="tel-stan" class="pigulka">…</span>
+        </div>
+        <p class="przyp maly-opis">Montuj z telefonu: wrzucaj klipy z galerii, zaznaczaj tekst, zlecaj poprawki i oglądaj podgląd.
+          Cały montaż robi ten komputer, telefon jest pilotem.</p>
+        <label class="przelacznik" title="Tunel Cloudflare pozwala łączyć się z telefonem z każdej sieci, nie tylko z domowej Wi-Fi">
+          <input type="checkbox" id="tel-tunel"> Dostęp z internetu (Cloudflare Tunnel)
+        </label>
+        <div id="tel-info" class="tel-info"></div>
+        <div class="wiersz">
+          <button id="tel-kod" class="glowny">Pokaż kod QR</button>
+          <button id="tel-zamknij-kod" class="drugi" hidden>Ukryj kod</button>
+        </div>
+        <div id="tel-qr" class="tel-qr" hidden>
+          <div class="tel-qr-ramka"><canvas id="tel-qr-plotno" width="220" height="220"></canvas></div>
+          <div class="tel-qr-opis">
+            <strong id="tel-kod-tekst" class="tel-kod"></strong>
+            <span id="tel-kod-waznosc" class="przyp"></span>
+            <div id="tel-adresy" class="tel-adresy"></div>
+            <span class="przyp">Zeskanuj aparatem iPhone'a. Kod jest jednorazowy i działa 10 minut.</span>
+          </div>
+        </div>
+        <div id="tel-urzadzenia" class="tel-urzadzenia"></div>
+        <details class="tel-staly">
+          <summary>Stały adres z internetu (zaawansowane)</summary>
+          <p class="przyp maly-opis">Bez tego tunel Cloudflare ma losowy adres, który zmienia się po restarcie (wtedy trzeba zeskanować nowy kod QR).
+            Z nazwanym tunelem (cloudflared tunnel create + przypisana domena) adres jest stały.</p>
+          <label>Token tunelu <input id="tel-staly-token" autocomplete="off" placeholder="eyJhIjoi…"></label>
+          <label>Stały adres (https://…) <input id="tel-staly-url" autocomplete="off" placeholder="https://montaz.mojadomena.pl"></label>
+          <button id="tel-staly-zapisz" class="drugi maly">Zapisz stały adres</button>
+        </details>
+      </section>
     </div>
   </main>
 
@@ -335,6 +370,7 @@
   </dialog>
 
   <div id="komunikat" class="komunikat" hidden></div>
+  <script src="/web/qrcode.js"></script>
   <script src="/web/app.js"></script>
 </body>
 </html>

@@ -113,6 +113,7 @@ async function ekranStartowy() {
     : [el("li", { class: "pusto" }, "Jeszcze nie ma projektów.")]));
   await listaScenariuszy();
   $("#sc-temat").focus();
+  uruchomTelefon();
 }
 
 // ---------------------------------------------------------------- scenariusz z tematu (przed nagraniem)
@@ -257,6 +258,7 @@ async function otworzProjekt(folder) {
   history.replaceState(null, "", "/?projekt=" + encodeURIComponent(folder));
   $("#start").hidden = true;
   $("#edytor").hidden = false;
+  zatrzymajTelefon();
   $("#p-nazwa").value = st.p.nazwa;
   $("#p-folder").textContent = folder;
   $("#p-notatka").value = st.p.notatka || "";
@@ -1945,4 +1947,152 @@ $("#wzor-usun").addEventListener("click", proba(async () => {
   st.p.wzor = null;
   $("#wzor-pole").value = "";
   renderWzor();
+}));
+
+// ---------------------------------------------------------------- telefon (parowanie QR, tunel Cloudflare)
+
+const tel = { stan: null, adresIdx: 0, timer: null, tick: null, qrUkryty: false, mialInternet: false };
+
+function dataGodzina(ts) {
+  const d = new Date(ts * 1000), teraz = new Date(), z = (n) => String(n).padStart(2, "0");
+  const godz = `${z(d.getHours())}:${z(d.getMinutes())}`;
+  return d.toDateString() === teraz.toDateString() ? `dziś ${godz}` : `${z(d.getDate())}.${z(d.getMonth() + 1)} ${godz}`;
+}
+
+function kopiuj(tekst) {
+  return el("button", { class: "drugi maly", onclick: async () => {
+    try { await navigator.clipboard.writeText(tekst); komunikat("Skopiowane do schowka"); }
+    catch { komunikat("Nie udało się skopiować", true); }
+  } }, "Kopiuj");
+}
+
+function uruchomTelefon() {
+  zatrzymajTelefon();
+  odswiezTelefon();
+  tel.timer = setInterval(() => { if (!$("#start").hidden) odswiezTelefon(); }, 2500);
+  tel.tick = setInterval(aktualizujWaznoscKodu, 1000);
+}
+function zatrzymajTelefon() {
+  clearInterval(tel.timer); clearInterval(tel.tick);
+  tel.timer = tel.tick = null;
+}
+
+async function odswiezTelefon() {
+  try {
+    const nowy = await api("/api/telefon");
+    const stary = tel.stan;
+    const adresy = nowy.kod?.adresy || [];
+    const maInternet = adresy.some((a) => /Internet/i.test(a.etykieta));
+    const sekarangy = !stary?.kod || stary.kod.kod !== nowy.kod?.kod;
+    if (sekarangy) {
+      tel.qrUkryty = false;
+      tel.adresIdx = Math.max(0, adresy.findIndex((a) => /Internet/i.test(a.etykieta)));
+    } else if (maInternet && !tel.mialInternet) {
+      tel.adresIdx = adresy.findIndex((a) => /Internet/i.test(a.etykieta));
+    }
+    tel.mialInternet = maInternet;
+    tel.stan = nowy;
+    renderTelefon();
+  } catch (e) { /* telefon nie może zepsuć ekranu startowego */ }
+}
+
+function aktualizujWaznoscKodu() {
+  const kod = tel.stan?.kod, elW = $("#tel-kod-waznosc");
+  if (!kod || !elW) return;
+  const zostalo = Math.max(0, Math.round(kod.wygasa - Date.now() / 1000));
+  elW.textContent = zostalo <= 0 ? "Kod wygasł — wygeneruj nowy"
+    : `Ważny jeszcze ${Math.floor(zostalo / 60)}:${String(zostalo % 60).padStart(2, "0")}`;
+}
+
+function rysujQr(tekst) {
+  const plotno = $("#tel-qr-plotno"), ctx = plotno.getContext("2d");
+  const qr = qrcode(0, "M");
+  qr.addData(tekst);
+  qr.make();
+  const n = qr.getModuleCount(), bok = plotno.width;
+  const skala = Math.max(1, Math.floor(bok / (n + 4))), off = Math.floor((bok - n * skala) / 2);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, bok, bok);
+  ctx.fillStyle = "#111114";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+    if (qr.isDark(r, c)) ctx.fillRect(off + c * skala, off + r * skala, skala, skala);
+}
+
+function renderTelefon() {
+  const s = tel.stan; if (!s) return;
+  const tun = s.tunel || {};
+  const stanEl = $("#tel-stan");
+  stanEl.textContent = tun.stan === "dziala" ? "internet działa" : tun.stan === "laczy" ? "łączę tunel…"
+    : tun.stan === "blad" ? "błąd tunelu" : "tylko Wi-Fi";
+  stanEl.className = "pigulka" + (tun.stan === "dziala" ? " akcent" : "");
+  const cb = $("#tel-tunel");
+  cb.checked = !!s.tunel_wlaczony;
+  cb.disabled = !s.cloudflared && !s.tunel_wlaczony;
+
+  const w = [];
+  if (!s.cloudflared) w.push(el("div", { class: "zle" }, "Brak cloudflared — zainstaluj w Terminalu: brew install cloudflared"));
+  for (const adres of s.adresy_lan || [])
+    w.push(el("div", { class: "adres" }, el("span", {}, "Wi-Fi"), el("code", {}, adres + "/m"), kopiuj(adres + "/m")));
+  if (tun.stan === "dziala" && tun.url)
+    w.push(el("div", { class: "adres" }, el("span", {}, "Internet"), el("code", {}, tun.url + "/m"), kopiuj(tun.url + "/m")));
+  if (tun.stan === "laczy") w.push(el("div", { class: "przyp" }, "Łączę tunel Cloudflare… (kilka sekund)"));
+  if (tun.blad) w.push(el("div", { class: "zle" }, tun.blad));
+  if (!(s.adresy_lan || []).length) w.push(el("div", { class: "przyp" }, "Komputer nie jest podłączony do sieci lokalnej."));
+  $("#tel-info").replaceChildren(...w);
+
+  $("#tel-urzadzenia").replaceChildren(...(s.urzadzenia || []).map((u) => el("div", { class: "tel-urzadzenie" },
+    el("span", {}, "📱 " + u.nazwa),
+    el("span", { class: "wiersz" },
+      el("span", { class: "przyp" }, u.ostatnio ? "widziany " + dataGodzina(u.ostatnio) : ""),
+      el("button", { class: "drugi maly", onclick: proba(async () => {
+        await api("/api/telefon/urzadzenie/usun", { id: u.id });
+        komunikat("Telefon odłączony");
+        odswiezTelefon();
+      }) }, "Usuń")))));
+
+  const kod = s.kod, qr = $("#tel-qr");
+  $("#tel-zamknij-kod").hidden = !kod || tel.qrUkryty;
+  const pokazany = kod && !tel.qrUkryty;
+  $("#tel-kod").textContent = kod && !tel.qrUkryty ? "Nowy kod QR" : "Pokaż kod QR";
+  if (!pokazany) { qr.hidden = true; return; }
+  const adr = kod.adresy || [];
+  if (tel.adresIdx >= adr.length) tel.adresIdx = 0;
+  const wybrany = adr[tel.adresIdx];
+  if (!wybrany) {
+    qr.hidden = false;
+    $("#tel-kod-tekst").textContent = kod.kod;
+    $("#tel-kod-waznosc").textContent = "Komputer nie ma adresu, pod którym telefon może się połączyć";
+    $("#tel-adresy").replaceChildren();
+    return;
+  }
+  rysujQr(wybrany.url);
+  $("#tel-kod-tekst").textContent = kod.kod;
+  aktualizujWaznoscKodu();
+  $("#tel-adresy").replaceChildren(...adr.map((a, i) =>
+    el("button", { class: i === tel.adresIdx ? "aktywny" : "", onclick: () => { tel.adresIdx = i; renderTelefon(); } }, a.etykieta)));
+  qr.hidden = false;
+}
+
+$("#tel-kod").addEventListener("click", proba(async () => {
+  if (tel.stan?.kod && tel.qrUkryty) { tel.qrUkryty = false; renderTelefon(); return; }
+  await api("/api/telefon/kod", {});
+  await odswiezTelefon();
+  komunikat("Kod gotowy — zeskanuj go telefonem");
+}));
+$("#tel-zamknij-kod").addEventListener("click", () => { tel.qrUkryty = true; renderTelefon(); });
+$("#tel-tunel").addEventListener("change", proba(async (e) => {
+  const wlacz = e.target.checked;
+  e.target.disabled = true;
+  try {
+    await api("/api/telefon/tunel", { wlacz });
+    komunikat(wlacz ? "Włączam tunel Cloudflare…" : "Tunel wyłączony");
+    await odswiezTelefon();
+  } finally { e.target.disabled = false; renderTelefon(); }
+}));
+$("#tel-staly-zapisz").addEventListener("click", proba(async () => {
+  const token = $("#tel-staly-token").value.trim(), url = $("#tel-staly-url").value.trim();
+  if (token && !/^https:\/\//i.test(url)) throw new Error("Stały adres musi zaczynać się od https://");
+  await api("/api/telefon/staly", { token, url });
+  $("#tel-staly-token").value = "";
+  await odswiezTelefon();
+  komunikat(token && url ? "Zapisano stały adres" : "Wyczyszczono stały adres");
 }));
