@@ -269,14 +269,13 @@ async function otworzProjekt(folder) {
   $("#p-notatka").value = st.p.notatka || "";
   $("#p-opis").value = st.p.opis_montazu || "";
   $("#m-opis").value = st.p.opis_miniaturki || "";
-  st.mai = { draft: st.p.miniaturka_ai?.draft || null, upload: null, ref: null };
+  st.mai = { draft: st.p.miniaturka_prompt?.draft || st.p.miniaturka_ai?.draft || null, upload: null, ref: null };
   ostatniaMai = null;
   st.szkicUwag = "";
   st.feedbackZrzuty = [];
   $("#p-feedback").value = "";
   st.materialy = null;
   renderWszystko();
-  wczytajRefMiniaturkiAi();
   ustawWideo();
   odpytuj();
   wczytajMaterialy().catch((e) => komunikat(e.message, true));
@@ -2107,30 +2106,20 @@ $("#tel-staly-zapisz").addEventListener("click", proba(async () => {
   komunikat(token && url ? "Zapisano stały adres" : "Wyczyszczono stały adres");
 }));
 
-// ---------------------------------------------------------------- miniaturka AI (szkic z Canvy -> Nano Banana Pro)
+// ---------------------------------------------------------------- miniaturka: szkic z Canvy -> prompt dla Higgsfielda
 
 let ostatniaMai = null;
 
-async function wczytajRefMiniaturkiAi() {
-  try {
-    const r = await api("/api/miniaturka-ai-referencje", {});
-    st.mai.ref = r;
-    const info = $("#mai-ref-info");
-    if (info) info.textContent = `Referencje stylu: ${(r.pliki || []).length} zdjęć · ${r.model} (${r.rozmiar})`;
-  } catch (e) { /* nie blokuje pracy */ }
-}
-
 function renderMiniaturkaAi() {
-  const z = ostatnie(["miniaturka_ai"]);
-  const w = st.p?.miniaturka_ai;
-  const trwaA = !!zadanieTrwa("miniaturka_ai");
+  const w = st.p?.miniaturka_prompt;
   const draft = st.mai?.draft || (w && w.draft) || null;
-  $("#mai-generuj").disabled = trwaA || !draft;
-  $("#mai-popraw").hidden = !w || trwaA;
+  const busy = !!st.mai?.busy;
+  $("#mai-generuj").disabled = busy || !draft;
+  $("#mai-popraw").hidden = !w || busy;
   $("#mai-etykieta").textContent = draft
     ? "Zmień szkic z Canvy (kliknij albo upuść nowy plik)"
     : "Wrzuć szkic miniaturki z Canvy (PNG/JPG) albo kliknij";
-  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.postep, z.etap], w, draft, st.mai?.upload]);
+  const klucz = JSON.stringify([draft, w && [w.prompt, w.czas], st.mai?.upload, st.mai?.busy]);
   if (klucz === ostatniaMai) return;
   ostatniaMai = klucz;
 
@@ -2138,26 +2127,25 @@ function renderMiniaturkaAi() {
   const czesci = [];
   if (draft) czesci.push(el("figure", {}, el("img", { src: url(draft), alt: "Szkic z Canvy" }),
     el("figcaption", {}, "Twój szkic z Canvy")));
-  if (w) czesci.push(el("figure", { class: draft ? "" : "pelny" },
-    el("img", { src: url(w.plik) + "&v=" + encodeURIComponent(w.czas || Date.now()), alt: "Miniaturka AI" }),
-    el("figcaption", {}, `Miniaturka AI · ${w.rozmiar}${w.koszt ? " · $" + Number(w.koszt).toFixed(2) : ""}`)));
   if (st.mai?.upload) czesci.push(el("figure", { class: czesci.length ? "" : "pelny" },
     el("div", { class: "przyp", style: "padding:18px;text-align:center;background:var(--tlo3);border-radius:14px" }, st.mai.upload)));
   podglad.replaceChildren(...czesci);
   podglad.hidden = !czesci.length;
 
-  const ostatniaLinia = z ? [...(z.log || [])].reverse().find((l) => l.startsWith("✓") || l.startsWith("✗") || l.startsWith("— Prompt")) : null;
-  $("#mai-stan").replaceChildren(...plaskie([
-    pasekPostepu(z),
-    z && z.status !== "gotowe" ? el("div", { class: "status" }, el("span", { class: "kropka " + z.status }),
-      `${OPIS_STATUSU[z.status]}${ostatniaLinia ? ": " + ostatniaLinia.replace(/^✓ /, "") : ""}`) : null,
-    z && trwaA ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null,
-    w ? el("div", { class: "wiersz miedzy" },
-      el("span", { class: "info" }, w.czas + (w.koszt ? ` · $${Number(w.koszt).toFixed(2)}` : "")),
-      el("button", { class: "drugi maly", onclick: () => api("/api/pokaz-w-finderze", { sciezka: w.plik_w_projekcie || w.plik }) }, "Pokaż w Finderze")) : null,
-    w && w.prompt ? el("details", { class: "mai-prompt-blok" },
-      el("summary", {}, "Prompt wysłany do AI"), el("pre", { class: "mai-prompt" }, w.prompt)) : null,
-  ]));
+  const stan = [];
+  if (busy) stan.push(el("div", { class: "status" }, el("span", { class: "kropka trwa" }),
+    st.mai.busy === "popraw" ? "Poprawiam prompt… (kilka sekund)" : "Czytam szkic i piszę prompt… (kilka sekund)"));
+  $("#mai-stan").replaceChildren(...plaskie(stan));
+
+  const box = $("#mai-prompt-box"), pole = $("#mai-prompt"), info = $("#mai-prompt-info");
+  if (w && w.prompt) {
+    box.hidden = false;
+    if (pole.value !== w.prompt) pole.value = w.prompt;
+    info.textContent = `${(w.prompt || "").length} znaków · ${w.czas || ""}${w.koszt ? " · $" + Number(w.koszt).toFixed(4) : ""} · wklej do Higgsfielda razem z referencjami (JAKI KRAJ, Curaçao, Japonia…)`;
+  } else {
+    box.hidden = true;
+    pole.value = "";
+  }
 }
 
 async function wyslijSzkicAi(file) {
@@ -2173,13 +2161,35 @@ async function wyslijSzkicAi(file) {
     });
     st.mai.draft = r.plik;
     st.mai.upload = null;
-    komunikat("Szkic wrzucony — kliknij „Zrób miniaturkę AI”");
+    st.p.miniaturka_prompt = null;
+    komunikat("Szkic wrzucony — kliknij „Zrób prompt”");
   } catch (e) {
     st.mai.upload = null;
     komunikat(e.message, true);
   }
   ostatniaMai = null;
   renderMiniaturkaAi();
+}
+
+async function zrobPrompt(poprawki) {
+  const draft = st.mai?.draft || st.p?.miniaturka_prompt?.draft;
+  if (!draft) return komunikat("Najpierw wrzuć szkic miniaturki z Canvy", true);
+  const uwagi = $("#mai-uwagi").value.trim();
+  if (poprawki && !uwagi) return komunikat("Napisz w polu „Uwagi do promptu”, co poprawić", true);
+  st.mai.busy = poprawki ? "popraw" : "nowy";
+  ostatniaMai = null;
+  renderMiniaturkaAi();
+  try {
+    const r = await api(poprawki ? "/api/miniaturka-prompt-poprawki" : "/api/miniaturka-prompt",
+      { folder: st.folder, uwagi });
+    st.p.miniaturka_prompt = r;
+    $("#mai-uwagi").value = "";
+    komunikat(poprawki ? "Prompt poprawiony" : "Prompt gotowy — skopiuj i wklej do Higgsfielda");
+  } catch (e) { komunikat(e.message, true); }
+  st.mai.busy = null;
+  ostatniaMai = null;
+  renderMiniaturkaAi();
+  $("#mai-prompt")?.scrollTo(0, 0);
 }
 
 $("#mai-plik").addEventListener("change", () => {
@@ -2198,24 +2208,16 @@ $("#mai-plik").addEventListener("change", () => {
     wyslijSzkicAi(e.dataTransfer.files[0]);
   });
 })();
-$("#mai-generuj").addEventListener("click", proba(async () => {
-  const draft = st.mai?.draft || st.p?.miniaturka_ai?.draft;
-  if (!draft) throw new Error("Najpierw wrzuć szkic miniaturki z Canvy");
-  const uwagi = $("#mai-uwagi").value.trim();
-  await api("/api/miniaturka-ai", { folder: st.folder, uwagi });
-  komunikat("Miniaturka AI się robi (ok. 30–60 s)…");
-  $("#mai-uwagi").value = "";
-  odpytuj();
-}));
-$("#mai-popraw").addEventListener("click", proba(async () => {
-  const uwagi = $("#mai-uwagi").value.trim();
-  if (!uwagi) throw new Error("Napisz w polu „Uwagi do AI”, co poprawić");
-  await api("/api/miniaturka-ai-poprawki", { folder: st.folder, uwagi });
-  komunikat("Poprawiam miniaturkę według uwag…");
-  $("#mai-uwagi").value = "";
-  odpytuj();
-}));
-$("#mai-ref-folder").addEventListener("click", proba(async () => {
-  const r = st.mai?.ref || await api("/api/miniaturka-ai-referencje", {});
-  await api("/api/pokaz-w-finderze", { sciezka: r.folder });
-}));
+$("#mai-generuj").addEventListener("click", () => zrobPrompt(false));
+$("#mai-popraw").addEventListener("click", () => zrobPrompt(true));
+$("#mai-kopiuj").addEventListener("click", async () => {
+  const pole = $("#mai-prompt");
+  const tekst = pole.value || "";
+  if (!tekst) return;
+  try { await navigator.clipboard.writeText(tekst); komunikat("Prompt skopiowany do schowka"); }
+  catch (e) {
+    pole.focus(); pole.select();
+    try { document.execCommand("copy"); komunikat("Prompt skopiowany do schowka"); }
+    catch (e2) { komunikat("Zaznacz tekst i skopiuj Cmd+C", true); }
+  }
+});

@@ -257,3 +257,50 @@ def zrob(folder, key, uwagi="", poprawki=None, model=DOMYSLNY_MODEL, model_promp
     _zapisz(os.path.join(rob, "wynik.json"), wynik)
     pisz(f"✓ Miniaturka gotowa: {im.width}x{im.height}, ${(koszt or 0):.4f}, {wynik['czas_s']} s")
     return wynik
+
+
+def popraw_prompt(draft_path, key, poprzedni, uwagi, model_prompt=DOMYSLNY_MODEL_PROMPTU):
+    """Pisze poprawioną wersję promptu według uwag Mikołaja (widzi szkic i poprzedni prompt)."""
+    instrukcja = open(INSTRUKCJA, encoding="utf-8").read() if os.path.exists(INSTRUKCJA) else ""
+    user = [{"type": "text", "text": "Poniżej masz swój poprzedni prompt do edycji tego szkicu z Canvy. Popraw go według "
+                                     "uwag Mikołaja i zwróć PEŁNY poprawiony prompt po angielsku (tylko prompt — bez "
+                                     "komentarza i bez markdown). Zachowaj strukturę i wszystkie elementy, zmień tylko to, "
+                                     "o co prosi.\n\nPOPRZEDNI PROMPT:\n" + poprzedni + "\n\nUWAGI MIKOŁAJA:\n" + uwagi.strip()},
+            {"type": "image_url", "image_url": {"url": _jpeg_uri(draft_path, 1400)}}]
+    resp = _post(key, {"model": model_prompt, "messages": [{"role": "system", "content": instrukcja},
+                                                            {"role": "user", "content": user}],
+                       "max_tokens": 3000}, timeout=180)
+    txt = ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    txt = re.sub(r"^```[a-zA-Z]*\s*", "", txt.strip())
+    txt = re.sub(r"\s*```$", "", txt).strip()
+    if not txt:
+        raise RuntimeError("Model nie napisał poprawionego promptu")
+    return txt, (resp.get("usage") or {}).get("cost")
+
+
+def zrob_prompt(folder, key, uwagi="", poprawki=None, model_prompt=DOMYSLNY_MODEL_PROMPTU, pisz=print):
+    """Prompt maker: szkic z Canvy -> gotowy prompt do Higgsfielda (bez generowania obrazu)."""
+    rob = os.path.join(folder, ".montaz", "miniaturka_ai")
+    os.makedirs(rob, exist_ok=True)
+    drafty = sorted([f for f in os.listdir(rob) if f.startswith("draft.") and not f.endswith(".json")],
+                    key=lambda f: os.path.getmtime(os.path.join(rob, f)), reverse=True)
+    if not drafty:
+        raise RuntimeError("Najpierw wrzuć szkic miniaturki z Canvy")
+    draft = os.path.join(rob, drafty[0])
+    prompt_path = os.path.join(rob, "prompt.txt")
+    poprzedni = open(prompt_path, encoding="utf-8").read().strip() if os.path.exists(prompt_path) else ""
+    t0 = time.time()
+    if poprawki and poprzedni:
+        prompt, koszt = popraw_prompt(draft, key, poprzedni, poprawki, model_prompt)
+    else:
+        prompt, koszt = zbuduj_prompt(draft, key, model_prompt, uwagi)
+    with open(prompt_path, "w", encoding="utf-8") as f:
+        f.write(prompt)
+    p = _czytaj(os.path.join(folder, ".montaz", "projekt.json"), {}) or {}
+    wynik = {"prompt": prompt, "draft": draft, "koszt": koszt, "model_prompt": model_prompt,
+             "czas": time.strftime("%Y-%m-%d %H:%M"), "czas_s": round(time.time() - t0, 1),
+             "nazwa": p.get("nazwa") or os.path.basename(folder)}
+    _zapisz(os.path.join(rob, "prompt_wynik.json"), wynik)
+    if pisz:
+        pisz(f"Prompt gotowy ({len(prompt)} znaków, ${(koszt or 0):.4f}, {wynik['czas_s']} s)")
+    return wynik

@@ -155,26 +155,31 @@
       </section>
 
       <section id="sekcja-miniaturka">
-        <h3>Miniaturka <span class="przyp">(z Canvy → AI)</span></h3>
+        <h3>Miniaturka <span class="przyp">(z Canvy → prompt)</span></h3>
         <p class="przyp maly-opis">Zrób szkic w Canvie (układ, napisy, postać, herb, wstążka — jak chcesz), wrzuć go tutaj,
-          a AI przerobi go na dopracowaną miniaturkę w stylu Twoich najlepszych filmów (Nano Banana Pro).
-          Poprawia światło twarzy, tło, ostrość, usuwa mikrofon, nie zmienia układu ani treści.</p>
+          a aplikacja przeczyta, co na nim jest (napisy z polskimi znakami, kolory, postać, elementy, tło) i napisze gotowy
+          prompt po angielsku w Twoim stylu — taki jak wcześniej Claude do Higgsfielda. Skopiuj go i wklej do Higgsfielda
+          / Nano Banana Pro razem ze swoimi referencjami.</p>
         <label class="upuść maly-upusc" id="upusc-miniaturka-ai">
           <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/avif" id="mai-plik" hidden>
           <span id="mai-etykieta">Wrzuć szkic miniaturki z Canvy (PNG/JPG) albo kliknij</span>
         </label>
         <div id="mai-podglad" class="mai-podglad" hidden></div>
-        <label>Uwagi do AI <span class="przyp">(opcjonalnie)</span>
-          <input id="mai-uwagi" autocomplete="off" placeholder="np. uśmiechnij bardziej, usuń tło, mocniejszy cień pod napisem">
+        <label>Uwagi do promptu <span class="przyp">(opcjonalnie)</span>
+          <input id="mai-uwagi" autocomplete="off" placeholder="np. mocniej podkreśl usunięcie mikrofonu, dodaj opis herbu">
         </label>
         <div class="wiersz">
-          <button id="mai-generuj" class="glowny">Zrób miniaturkę AI</button>
-          <button id="mai-popraw" class="drugi" hidden>Popraw wg uwag</button>
+          <button id="mai-generuj" class="glowny">Zrób prompt</button>
+          <button id="mai-popraw" class="drugi" hidden>Popraw prompt wg uwag</button>
         </div>
         <div id="mai-stan" class="m-stan"></div>
-        <div class="wiersz miedzy mai-ref">
-          <span id="mai-ref-info" class="przyp">Referencje stylu: …</span>
-          <button id="mai-ref-folder" class="drugi maly" title="Dodaj albo usuń zdjęcia referencyjne (styl kanału) — AI używa wszystkich obrazów z tego folderu">Folder referencji</button>
+        <div id="mai-prompt-box" class="mai-prompt-box" hidden>
+          <div class="wiersz miedzy">
+            <h3>Prompt dla Higgsfielda <span class="przyp">(po angielsku)</span></h3>
+            <button id="mai-kopiuj" class="glowny maly">Kopiuj prompt</button>
+          </div>
+          <textarea id="mai-prompt" class="mai-prompt" readonly rows="12" aria-label="Wygenerowany prompt"></textarea>
+          <span id="mai-prompt-info" class="przyp"></span>
         </div>
         <details class="mai-stare" id="m-stare">
           <summary>Stara miniaturka (składacz bez AI)</summary>

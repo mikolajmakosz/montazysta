@@ -31,9 +31,9 @@ Repozytorium jest publiczne. Autor: Mikołaj Makosz.
   importowany sam; szczegóły i przełącznik na Claude w
   [`APLIKACJA DO MONTAŻU/README.md`](APLIKACJA%20DO%20MONTA%C5%BBU/README.md), sekcja
   „Bezpieczeństwo i koszty”).
-- **Miniaturka z Canvy przez AI:** wrzucasz szkic z Canvy w panelu **Miniaturka (z Canvy → AI)**, a aplikacja
-  (Nano Banana Pro przez OpenRouter, z Twoimi referencjami stylu) robi gotową miniaturkę 1536×2752 PNG
-  z promptem, poprawkami „wg uwag” i podglądem szkic ↔ wynik.
+- **Miniaturka z Canvy → prompt:** wrzucasz szkic z Canvy w panelu **Miniaturka (z Canvy → prompt)**, a aplikacja
+  czyta szkic i pisze gotowy prompt po angielsku w stylu Twoich promptów do Higgsfielda — kopiujesz jednym
+  kliknięciem; „Popraw prompt wg uwag” dopracowuje go bez zmiany układu i treści.
 
 ## Dokumentacja
 

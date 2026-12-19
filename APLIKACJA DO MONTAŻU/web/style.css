@@ -289,8 +289,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--czarny); outlin
 .mai-ref { margin-top: 6px; gap: 8px; align-items: flex-start; }
 .mai-ref .przyp { font-size: 11px; line-height: 1.35; }
 .mai-prompt-blok { min-width: 0; }
-.mai-prompt { margin: 6px 0 0; max-height: 180px; overflow: auto; font: 11px/1.5 ui-monospace, Menlo, monospace;
-  background: var(--tlo3); border-radius: 12px; padding: 9px 11px; white-space: pre-wrap; word-break: break-word; color: var(--tekst2); }
+.mai-prompt-box { display: grid; gap: 8px; margin-top: 6px; padding: 12px; background: var(--tlo3); border-radius: 16px; }
+.mai-prompt-box h3 { margin: 0; }
+.mai-prompt { margin: 0; height: 240px; min-height: 200px; overflow: auto; font: 11.5px/1.5 ui-monospace, Menlo, monospace;
+  background: #fff; border-radius: 12px; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; color: var(--tekst);
+  border: 1px solid var(--linia); width: 100%; resize: vertical; cursor: text; }
+.mai-prompt:focus { outline: none; border-color: var(--czarny); }
+.mai-prompt-box .przyp { font-size: 11px; line-height: 1.35; }
 
 /* budowa stylu z filmu */
 .budowa { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: var(--tlo3); }

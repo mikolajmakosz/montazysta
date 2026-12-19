@@ -117,31 +117,24 @@ ujęcia do ~0,07 s (mierzy dźwięk, nie transkrypcję). W logu: „✂ pauza 0,
 sama czeka 30 s, 90 s, 180 s i wznawia tę samą rozmowę Claude'a od miejsca przerwania. W logu widać
 „⚠ Zerwane połączenie z API…”. Dopiero po trzech nieudanych próbach zadanie kończy się błędem.
 
-## Miniaturka z Canvy (AI)
+## Miniaturka z Canvy → prompt (dla Higgsfielda)
 
-W panelu **Miniaturka (z Canvy → AI)** wrzucasz szkic zrobiony w Canvie (PNG/JPG) i klikasz **Zrób miniaturkę AI**.
-Aplikacja robi to samo, co wcześniej Claude + Higgsfield:
+W panelu **Miniaturka (z Canvy → prompt)** wrzucasz szkic zrobiony w Canvie (PNG/JPG) i klikasz **Zrób prompt**.
+Aplikacja robi to, co wcześniej Claude przed wrzuceniem do Higgsfielda:
 
 1. model wizyjny (`google/gemini-3.1-flash-lite` przez OpenRouter) czyta szkic — napisy z polskimi znakami,
-   kolory, postać, herb, wstążkę, tło — i pisze prompt w stylu Twoich promptów z `THUMBNAIL DESIGN/PROMOTS .md`
-   (według `miniaturki_ai/INSTRUKCJA_PROMPTU.md`),
-2. Nano Banana Pro (`google/gemini-3-pro-image` przez OpenRouter) dostaje ten prompt + szkic + referencje stylu
-   i zwraca miniaturkę **1536×2752 (9:16, 2K)** PNG — w stylu kanału, z równym światłem twarzy, czystym tłem,
-   bez mikrofonu, z ostrym wycięciem, poprawionymi napisami i gradientem,
-3. plik ląduje w folderze projektu jako `miniaturka_<data>_<nazwa>_ai.png` (oraz kopia w `.montaz/miniaturka_ai/`;
-   w wersji terminalowej także w `THUMBNAIL DESIGN/Short format thumbnails/AI/`). W panelu widać szkic obok wyniku,
-   koszt, czas i **prompt wysłany do AI**.
+   kolory, postać, herb, wstążkę, tło — i pisze **gotowy prompt po angielsku** w Twoim stylu
+   (według `miniaturki_ai/INSTRUKCJA_PROMPTU.md`, z Twoim promptem „JAKI CHCESZ ZAWÓD” jako wzorem),
+2. prompt pokazuje się w polu **Prompt dla Higgsfielda** z przyciskiem **Kopiuj prompt** — kopiujesz go i wklejasz
+   do Higgsfielda / Nano Banana Pro razem ze swoimi referencjami („JAKI KRAJ”, Curaçao, Japonia, ulubione),
+3. **Popraw prompt wg uwag**: wpisz w „Uwagi do promptu” np. „mocniej podkreśl usunięcie mikrofonu, dodaj opis herbu”
+   i kliknij **Popraw prompt wg uwag** — model dostaje Twój szkic, poprzedni prompt i uwagi, i zwraca poprawioną wersję.
 
-- **Popraw wg uwag**: wpisz w „Uwagi do AI” np. „uśmiechnij bardziej, mocniejszy cień pod napisem, usuń mikrofon”
-  i kliknij **Popraw wg uwag** — AI generuje nową wersję z tego samego szkicu (stara zostaje w historii projektu).
-- **Referencje stylu** leżą w `miniaturki_ai/referencje/` (obok `serwer.py`): 4 wzory z `EXAMPLES PRIME`
-  (JAKI KRAJ, Trener Curaçao, Maja Szansa Japonia, To nie koniec Ronaldo) + Twoje ulubione miniaturki
-  (Jaki chcesz zawód, Spłakany Ronaldo, Komu serio kibicujesz, Siłownia w Getafe, Korki jako auta, Legia czy Getafe).
-  Przycisk **Folder referencji** otwiera ten katalog — możesz dorzucić/usuwać zdjęcia, AI użyje wszystkich obrazów z folderu.
-- Koszt: ok. **$0,14–0,15 za miniaturkę** (2K) + ok. $0,002 za wygenerowanie promptu — z kredytu OpenRouter.
-  Model i rozmiar można zmienić w `dane/ustawienia.json`: `miniaturka_ai_model`, `miniaturka_ai_model_prompt`,
-  `miniaturka_ai_rozmiar` (`2K` / `4K`).
-- Stara miniaturka (składacz lokalny bez AI) została w zwijanym **Stara miniaturka (składacz bez AI)**.
+Prompt zapisuje się w `.montaz/miniaturka_ai/prompt.txt` i `prompt_wynik.json`. Koszt: ok. **$0,002–0,003 za prompt**
+(kredyt OpenRouter). Model piszący prompt można zmienić w `dane/ustawienia.json`: `"miniaturka_ai_model_prompt"`.
+Bezpośrednie generowanie obrazu (Nano Banana Pro, `miniaturka_ai.py` → `zrob`, ok. $0,14 za miniaturkę 2K) zostaje
+w kodzie jako opcja dla później, ale panel w aplikacji służy teraz do pisania promptu. Stara miniaturka
+(składacz lokalny bez AI) została w zwijanym **Stara miniaturka (składacz bez AI)**.
 
 ## Co gdzie leży
 

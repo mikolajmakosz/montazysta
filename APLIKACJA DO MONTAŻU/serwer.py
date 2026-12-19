@@ -297,6 +297,7 @@ def projekt_dla_przegladarki(folder):
     p["podglad_w_toku"] = trwa(folder, "podglad")
     p["miniaturka"] = wynik_miniaturki(folder)
     p["miniaturka_ai"] = wynik_miniaturki_ai(folder)
+    p["miniaturka_prompt"] = czytaj_json(os.path.join(folder, ".montaz", "miniaturka_ai", "prompt_wynik.json"))
     p["jasnosc_planu"] = jasnosc_planu(sciezka_planu(folder))
     # instrukcja dla Claude'a zmieniona od ostatniej tury: „Zaktualizuj film” liczy to jako zmianę
     ostatnia = next((g for g in reversed(p["generacje"]) if g.get("sesja")), None)
@@ -3772,7 +3773,14 @@ class Obsluga(BaseHTTPRequestHandler):
                 os.remove(cel + ".czesc")
                 return self.blad("przesyłanie przerwane")
             os.replace(cel + ".czesc", cel)
-            # nowy szkic = poprzedni prompt nie pasuje już do niego; wynik zostaje w historii, ale go nie kasujemy
+            # nowy szkic = poprzedni prompt nie pasuje już do niego — czyścimy prompt, żeby nie pokazać starego
+            for f in ("prompt.txt", "prompt_wynik.json"):
+                fp = os.path.join(katalog, f)
+                if os.path.exists(fp):
+                    try:
+                        os.remove(fp)
+                    except OSError:
+                        pass
             return self.json({"plik": cel, "id": None})
         n = int(self.headers["Content-Length"])
         istniejacy = os.path.join(katalog, nazwa)
@@ -4055,6 +4063,25 @@ class Obsluga(BaseHTTPRequestHandler):
         if not uwagi:
             raise ValueError("Napisz w polu „Uwagi do AI”, co poprawić")
         return self.api_miniaturka_ai({**d, "poprawki": uwagi})
+
+    # -- miniaturka z Canvy: sam PROMPT dla Higgsfielda (bez generowania obrazu) --
+    def api_miniaturka_prompt(self, d):
+        folder = d["folder"]
+        klucz = klucz_openrouter()
+        if not klucz:
+            raise RuntimeError("Brak klucza OpenRouter — prompt miniaturki potrzebuje klucza OpenRouter w ustawieniach "
+                               "albo zalogowanego OpenCode")
+        ust = ustawienia()
+        model_prompt = (ust.get("miniaturka_ai_model_prompt") or miniaturka_ai.DOMYSLNY_MODEL_PROMPTU).strip()
+        return miniaturka_ai.zrob_prompt(folder, klucz, uwagi=(d.get("uwagi") or "").strip(),
+                                         poprawki=(d.get("poprawki") or "").strip() or None,
+                                         model_prompt=model_prompt, pisz=None)
+
+    def api_miniaturka_prompt_poprawki(self, d):
+        uwagi = (d.get("uwagi") or "").strip()
+        if not uwagi:
+            raise ValueError("Napisz w polu „Uwagi do promptu”, co poprawić")
+        return self.api_miniaturka_prompt({**d, "poprawki": uwagi})
 
     def api_miniaturka_ai_referencje(self, d):
         ust = ustawienia()
