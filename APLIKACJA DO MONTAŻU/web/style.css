@@ -278,6 +278,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--czarny); outlin
 .m-stan .status { color: var(--tekst2); line-height: 1.4; }
 .m-obraz img { display: block; width: 100%; border-radius: 18px; }
 
+/* miniaturka AI (szkic z Canvy -> Nano Banana Pro) */
+.mai-podglad { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.mai-podglad figure { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.mai-podglad figure.pelny { grid-column: 1 / -1; }
+.mai-podglad img { display: block; width: 100%; border-radius: 14px; box-shadow: var(--cien); background: var(--tlo3); }
+.mai-podglad figcaption { font-size: 11px; color: var(--tekst3); font-weight: 600; text-align: center; }
+.mai-stare { margin-top: 4px; }
+.mai-stare[open] { display: grid; gap: 10px; padding-top: 8px; }
+.mai-ref { margin-top: 6px; gap: 8px; align-items: flex-start; }
+.mai-ref .przyp { font-size: 11px; line-height: 1.35; }
+.mai-prompt-blok { min-width: 0; }
+.mai-prompt { margin: 6px 0 0; max-height: 180px; overflow: auto; font: 11px/1.5 ui-monospace, Menlo, monospace;
+  background: var(--tlo3); border-radius: 12px; padding: 9px 11px; white-space: pre-wrap; word-break: break-word; color: var(--tekst2); }
+
 /* budowa stylu z filmu */
 .budowa { display: grid; gap: 10px; padding: 14px; border-radius: 20px; background: var(--tlo3); }
 .budowa video.porownanie { width: 100%; max-height: 52vh; background: #0c0c0e; border-radius: 16px; }

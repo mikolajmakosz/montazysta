@@ -44,6 +44,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import autociecie   # obok serwer.py: wcześniejsze podejścia → „Wytnij” zaraz po transkrypcji
 import telefon      # dostęp z telefonu: parowanie, tokeny urządzeń, tunel Cloudflare
+import miniaturka_ai   # miniaturka z Canvy przez AI (OpenRouter: Nano Banana Pro)
 
 APP = os.path.dirname(os.path.abspath(__file__))
 ANIM = os.path.dirname(APP)
@@ -295,6 +296,7 @@ def projekt_dla_przegladarki(folder):
     p["montaz"] = montaz_projektu(folder, p)
     p["podglad_w_toku"] = trwa(folder, "podglad")
     p["miniaturka"] = wynik_miniaturki(folder)
+    p["miniaturka_ai"] = wynik_miniaturki_ai(folder)
     p["jasnosc_planu"] = jasnosc_planu(sciezka_planu(folder))
     # instrukcja dla Claude'a zmieniona od ostatniej tury: „Zaktualizuj film” liczy to jako zmianę
     ostatnia = next((g for g in reversed(p["generacje"]) if g.get("sesja")), None)
@@ -471,7 +473,7 @@ def uruchom_zadanie(z, funkcja):
                 z.pisz(f"✗ {e}")
         z.koniec = time.time()
         # 18.11: Mikołaj chce wiadomość także o gotowej miniaturce (nowej i po poprawkach)
-        if z.rodzaj in ("claude", "render", "styl", "scenariusz", "miniaturka") and z.status in ("gotowe", "blad"):
+        if z.rodzaj in ("claude", "render", "styl", "scenariusz", "miniaturka", "miniaturka_ai") and z.status in ("gotowe", "blad"):
             powiadom_o_koncu(z)
     threading.Thread(target=bieg, daemon=True).start()
     return z
@@ -499,8 +501,8 @@ def wyslij_imessage(tekst):
 def powiadom_o_koncu(z):
     projekt = ((wczytaj(z.folder) or {}).get("nazwa") or os.path.basename(z.folder)) if z.folder else z.opis
     co = {"claude": "montaż Claude'a", "render": "render finalny", "styl": "budowa stylu",
-          "scenariusz": "scenariusz", "miniaturka": "miniaturka"}[z.rodzaj]
-    zenski = z.rodzaj in ("miniaturka", "styl")   # „miniaturka gotowa”, „budowa stylu gotowa”
+          "scenariusz": "scenariusz", "miniaturka": "miniaturka", "miniaturka_ai": "miniaturka AI"}[z.rodzaj]
+    zenski = z.rodzaj in ("miniaturka", "miniaturka_ai", "styl")   # „miniaturka gotowa”, „budowa stylu gotowa”
     if z.status == "blad":
         tekst = f"Montażysta · {projekt}: {co} {'przerwana' if zenski else 'przerwany'} błędem. {(z.log[-1] if z.log else '')[:200]}"
     else:
@@ -2139,6 +2141,10 @@ def wynik_miniaturki(folder):
     return czytaj_json(os.path.join(folder, ".montaz", "miniaturka", "wynik.json"))
 
 
+def wynik_miniaturki_ai(folder):
+    return czytaj_json(os.path.join(folder, ".montaz", "miniaturka_ai", "wynik.json"))
+
+
 def miniaturka(folder, tytul, ja, opis=""):
     tytul = " ".join((tytul or "").split())
     if not tytul:
@@ -3736,11 +3742,38 @@ class Obsluga(BaseHTTPRequestHandler):
         katalogi = {"klip": folder, "media": os.path.join(folder or "", "MATERIAŁY"),
                     "referencja": os.path.join(folder or "", ".montaz", "referencje"),
                     # 5.11: zrzuty do planszy „Feedback do filmu” (Claude czyta je z tej ścieżki)
-                    "feedback": os.path.join(folder or "", ".montaz", "feedback")}
+                    "feedback": os.path.join(folder or "", ".montaz", "feedback"),
+                    # szkic miniaturki z Canvy do przerobienia przez AI (miniaturka_ai.py)
+                    "miniaturka_ai": os.path.join(folder or "", ".montaz", "miniaturka_ai")}
         katalog = os.path.dirname(plik_presetu(q["preset"])) if gdzie == "preset" else katalogi.get(gdzie)
         if not katalog:
             return self.blad("nieznany cel")
         os.makedirs(katalog, exist_ok=True)
+        if gdzie == "miniaturka_ai":
+            ext = os.path.splitext(nazwa)[1].lower() or ".png"
+            if ext not in OBRAZY:
+                raise ValueError("Wgraj obraz szkicu (PNG, JPG albo WEBP)")
+            for f in os.listdir(katalog):
+                if f.startswith("draft.") and not f.endswith(".json"):
+                    try:
+                        os.remove(os.path.join(katalog, f))
+                    except OSError:
+                        pass
+            cel = os.path.join(katalog, "draft" + ext)
+            n = int(self.headers["Content-Length"])
+            with open(cel + ".czesc", "wb") as f:
+                while n > 0:
+                    kawalek = self.rfile.read(min(1 << 22, n))
+                    if not kawalek:
+                        break
+                    f.write(kawalek)
+                    n -= len(kawalek)
+            if n > 0:
+                os.remove(cel + ".czesc")
+                return self.blad("przesyłanie przerwane")
+            os.replace(cel + ".czesc", cel)
+            # nowy szkic = poprzedni prompt nie pasuje już do niego; wynik zostaje w historii, ale go nie kasujemy
+            return self.json({"plik": cel, "id": None})
         n = int(self.headers["Content-Length"])
         istniejacy = os.path.join(katalog, nazwa)
         if os.path.exists(istniejacy) and os.path.getsize(istniejacy) == n:
@@ -3992,6 +4025,45 @@ class Obsluga(BaseHTTPRequestHandler):
     def api_miniaturka_poprawki(self, d):
         return miniaturka_poprawki(d["folder"], d.get("uwagi", []), d.get("tekst", "")).jako_dict()
 
+    # -- miniaturka z Canvy przez AI (OpenRouter: Nano Banana Pro) --
+    def api_miniaturka_ai(self, d):
+        folder = d["folder"]
+        if trwa(folder, "miniaturka_ai"):
+            raise RuntimeError("Miniaturka AI już się robi")
+        klucz = klucz_openrouter()
+        if not klucz:
+            raise RuntimeError("Miniaturka AI potrzebuje klucza OpenRouter — dodaj „openrouter_klucz” w dane/ustawienia.json "
+                               "albo zaloguj OpenRouter w OpenCode")
+        ust = ustawienia()
+        model = (ust.get("miniaturka_ai_model") or miniaturka_ai.DOMYSLNY_MODEL).strip()
+        model_prompt = (ust.get("miniaturka_ai_model_prompt") or miniaturka_ai.DOMYSLNY_MODEL_PROMPTU).strip()
+        rozmiar = (ust.get("miniaturka_ai_rozmiar") or "2K").strip()
+        poprawki = (d.get("poprawki") or "").strip() or None
+        uwagi = (d.get("uwagi") or "").strip()
+        p = wczytaj(folder) or {}
+        z = Zadanie(folder, "miniaturka_ai", "Miniaturka AI: " + (p.get("nazwa") or ""))
+        def praca(z):
+            wynik = miniaturka_ai.zrob(folder, klucz, uwagi=uwagi, poprawki=poprawki,
+                                       model=model, model_prompt=model_prompt, rozmiar=rozmiar,
+                                       pisz=z.pisz, postep=z.ustaw_postep)
+            z.podsumowanie = f"Miniaturka AI gotowa ({wynik['rozmiar']}): {os.path.basename(wynik['plik_w_projekcie'])}"
+            z.ustaw_postep(100, "Gotowe")
+        return uruchom_zadanie(z, praca).jako_dict()
+
+    def api_miniaturka_ai_poprawki(self, d):
+        uwagi = (d.get("uwagi") or "").strip()
+        if not uwagi:
+            raise ValueError("Napisz w polu „Uwagi do AI”, co poprawić")
+        return self.api_miniaturka_ai({**d, "poprawki": uwagi})
+
+    def api_miniaturka_ai_referencje(self, d):
+        ust = ustawienia()
+        return {"folder": miniaturka_ai.REFERENCJE,
+                "pliki": [os.path.basename(f) for f in miniaturka_ai.referencje_pliki()],
+                "model": (ust.get("miniaturka_ai_model") or miniaturka_ai.DOMYSLNY_MODEL),
+                "model_prompt": (ust.get("miniaturka_ai_model_prompt") or miniaturka_ai.DOMYSLNY_MODEL_PROMPTU),
+                "rozmiar": (ust.get("miniaturka_ai_rozmiar") or "2K")}
+
     def api_wytnij(self, d):
         return {"montaz": wytnij_recznie(d["folder"], d["zakresy"], d.get("render", True))}
 
@@ -4045,7 +4117,8 @@ class Obsluga(BaseHTTPRequestHandler):
 
     def api_ustawienia(self, d):
         return zapisz_ustawienia({k: d[k] for k in ("model", "imessage", "silnik", "openrouter_model",
-                                                    "openrouter_klucz") if k in d})
+                                                    "openrouter_klucz", "miniaturka_ai_model",
+                                                    "miniaturka_ai_model_prompt", "miniaturka_ai_rozmiar") if k in d})
 
     def api_wybierz_folder(self, d):
         """Systemowe okno wyboru folderu macOS."""

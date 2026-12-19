@@ -117,12 +117,39 @@ ujęcia do ~0,07 s (mierzy dźwięk, nie transkrypcję). W logu: „✂ pauza 0,
 sama czeka 30 s, 90 s, 180 s i wznawia tę samą rozmowę Claude'a od miejsca przerwania. W logu widać
 „⚠ Zerwane połączenie z API…”. Dopiero po trzech nieudanych próbach zadanie kończy się błędem.
 
+## Miniaturka z Canvy (AI)
+
+W panelu **Miniaturka (z Canvy → AI)** wrzucasz szkic zrobiony w Canvie (PNG/JPG) i klikasz **Zrób miniaturkę AI**.
+Aplikacja robi to samo, co wcześniej Claude + Higgsfield:
+
+1. model wizyjny (`google/gemini-3.1-flash-lite` przez OpenRouter) czyta szkic — napisy z polskimi znakami,
+   kolory, postać, herb, wstążkę, tło — i pisze prompt w stylu Twoich promptów z `THUMBNAIL DESIGN/PROMOTS .md`
+   (według `miniaturki_ai/INSTRUKCJA_PROMPTU.md`),
+2. Nano Banana Pro (`google/gemini-3-pro-image` przez OpenRouter) dostaje ten prompt + szkic + referencje stylu
+   i zwraca miniaturkę **1536×2752 (9:16, 2K)** PNG — w stylu kanału, z równym światłem twarzy, czystym tłem,
+   bez mikrofonu, z ostrym wycięciem, poprawionymi napisami i gradientem,
+3. plik ląduje w folderze projektu jako `miniaturka_<data>_<nazwa>_ai.png` (oraz kopia w `.montaz/miniaturka_ai/`;
+   w wersji terminalowej także w `THUMBNAIL DESIGN/Short format thumbnails/AI/`). W panelu widać szkic obok wyniku,
+   koszt, czas i **prompt wysłany do AI**.
+
+- **Popraw wg uwag**: wpisz w „Uwagi do AI” np. „uśmiechnij bardziej, mocniejszy cień pod napisem, usuń mikrofon”
+  i kliknij **Popraw wg uwag** — AI generuje nową wersję z tego samego szkicu (stara zostaje w historii projektu).
+- **Referencje stylu** leżą w `miniaturki_ai/referencje/` (obok `serwer.py`): 4 wzory z `EXAMPLES PRIME`
+  (JAKI KRAJ, Trener Curaçao, Maja Szansa Japonia, To nie koniec Ronaldo) + Twoje ulubione miniaturki
+  (Jaki chcesz zawód, Spłakany Ronaldo, Komu serio kibicujesz, Siłownia w Getafe, Korki jako auta, Legia czy Getafe).
+  Przycisk **Folder referencji** otwiera ten katalog — możesz dorzucić/usuwać zdjęcia, AI użyje wszystkich obrazów z folderu.
+- Koszt: ok. **$0,14–0,15 za miniaturkę** (2K) + ok. $0,002 za wygenerowanie promptu — z kredytu OpenRouter.
+  Model i rozmiar można zmienić w `dane/ustawienia.json`: `miniaturka_ai_model`, `miniaturka_ai_model_prompt`,
+  `miniaturka_ai_rozmiar` (`2K` / `4K`).
+- Stara miniaturka (składacz lokalny bez AI) została w zwijanym **Stara miniaturka (składacz bez AI)**.
+
 ## Co gdzie leży
 
 | Ścieżka | Co |
 | --- | --- |
 | `serwer.py` | serwer aplikacji (Python, bez dodatkowych bibliotek) |
 | `telefon.py` | dostęp z telefonu: parowanie QR, tokeny urządzeń, tunel Cloudflare (`TELEFON.md`) |
+| `miniaturka_ai.py` + `miniaturki_ai/` | miniaturka z Canvy przez AI (OpenRouter/Nano Banana Pro): instrukcja promptu, referencje stylu, referencje zdjęć |
 | `web/` | interfejs na komputer (`index.html`, `app.js`, `style.css`) i na telefon (`m.html`, `m.js`, `m.css`, `manifest.webmanifest`, `qrcode.js`) |
 | `../DESKTOP/` | natywna aplikacja macOS (`Montazysta.app`), budowa DMG, aktualizacje, instalator narzędzi |
 | `INSTRUKCJA_DLA_CLAUDE.md` | jak Claude zamienia Twoje zaznaczenia na montaż. Popraw ją, gdy chcesz zmienić jego zachowanie |

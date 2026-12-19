@@ -20,6 +20,7 @@ const st = {
   zywy: 0,             // segment montażu odtwarzany na żywo
   stylEdytowany: null,
   folderRecznie: false,
+  mai: { draft: null, upload: null, ref: null },   // miniaturka AI: szkic z Canvy, postęp wysyłania, referencje
 };
 
 // ---------------------------------------------------------------- narzędzia
@@ -268,11 +269,14 @@ async function otworzProjekt(folder) {
   $("#p-notatka").value = st.p.notatka || "";
   $("#p-opis").value = st.p.opis_montazu || "";
   $("#m-opis").value = st.p.opis_miniaturki || "";
+  st.mai = { draft: st.p.miniaturka_ai?.draft || null, upload: null, ref: null };
+  ostatniaMai = null;
   st.szkicUwag = "";
   st.feedbackZrzuty = [];
   $("#p-feedback").value = "";
   st.materialy = null;
   renderWszystko();
+  wczytajRefMiniaturkiAi();
   ustawWideo();
   odpytuj();
   wczytajMaterialy().catch((e) => komunikat(e.message, true));
@@ -286,6 +290,7 @@ function renderWszystko() {
   renderInspektor();
   renderGenerowanie();
   renderMiniaturka();
+  renderMiniaturkaAi();
   renderKomentarze();
   renderWzor();
 }
@@ -312,7 +317,7 @@ async function odswiezZSerwera() {
   const s = await api("/api/projekt?folder=" + encodeURIComponent(st.folder));
   const stareKlipy = JSON.stringify(st.p.klipy.map((k) => [k.id, k.stan, k.slowa.length]));
   const staryMontaz = kluczMontazu();
-  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka", "jasnosc", "jasnosc_planu", "wzor"]) st.p[k] = s[k];
+  for (const k of ["klipy", "referencje", "media", "generacje", "claude_sesja", "podglad", "podglad_w_toku", "raport", "film", "montaz", "zastosowane", "nowe_zasady", "miniaturka", "miniaturka_ai", "jasnosc", "jasnosc_planu", "wzor"]) st.p[k] = s[k];
   if (!staryMontaz && st.p.montaz) st.transkrypcja = "montaz";   // pierwszy montaż: od razu tekst po cięciach
   if (!st.klip && st.p.klipy[0]) { st.klip = st.p.klipy[0].id; ustawWideo(); }
   renderKlipy();
@@ -1723,6 +1728,7 @@ async function odpytuj() {
     }
     renderGenerowanie();
     renderMiniaturka();
+    renderMiniaturkaAi();
     renderWzor();
     if ($("#style").open) { await renderStyle(true); renderBudowa(); }
   } catch (e) { /* serwer chwilowo zajęty, spróbuj za chwilę */ }
@@ -2099,4 +2105,117 @@ $("#tel-staly-zapisz").addEventListener("click", proba(async () => {
   $("#tel-staly-token").value = "";
   await odswiezTelefon();
   komunikat(token && url ? "Zapisano stały adres" : "Wyczyszczono stały adres");
+}));
+
+// ---------------------------------------------------------------- miniaturka AI (szkic z Canvy -> Nano Banana Pro)
+
+let ostatniaMai = null;
+
+async function wczytajRefMiniaturkiAi() {
+  try {
+    const r = await api("/api/miniaturka-ai-referencje", {});
+    st.mai.ref = r;
+    const info = $("#mai-ref-info");
+    if (info) info.textContent = `Referencje stylu: ${(r.pliki || []).length} zdjęć · ${r.model} (${r.rozmiar})`;
+  } catch (e) { /* nie blokuje pracy */ }
+}
+
+function renderMiniaturkaAi() {
+  const z = ostatnie(["miniaturka_ai"]);
+  const w = st.p?.miniaturka_ai;
+  const trwaA = !!zadanieTrwa("miniaturka_ai");
+  const draft = st.mai?.draft || (w && w.draft) || null;
+  $("#mai-generuj").disabled = trwaA || !draft;
+  $("#mai-popraw").hidden = !w || trwaA;
+  $("#mai-etykieta").textContent = draft
+    ? "Zmień szkic z Canvy (kliknij albo upuść nowy plik)"
+    : "Wrzuć szkic miniaturki z Canvy (PNG/JPG) albo kliknij";
+  const klucz = JSON.stringify([z && [z.id, z.status, z.log.length, z.postep, z.etap], w, draft, st.mai?.upload]);
+  if (klucz === ostatniaMai) return;
+  ostatniaMai = klucz;
+
+  const podglad = $("#mai-podglad");
+  const czesci = [];
+  if (draft) czesci.push(el("figure", {}, el("img", { src: url(draft), alt: "Szkic z Canvy" }),
+    el("figcaption", {}, "Twój szkic z Canvy")));
+  if (w) czesci.push(el("figure", { class: draft ? "" : "pelny" },
+    el("img", { src: url(w.plik) + "&v=" + encodeURIComponent(w.czas || Date.now()), alt: "Miniaturka AI" }),
+    el("figcaption", {}, `Miniaturka AI · ${w.rozmiar}${w.koszt ? " · $" + Number(w.koszt).toFixed(2) : ""}`)));
+  if (st.mai?.upload) czesci.push(el("figure", { class: czesci.length ? "" : "pelny" },
+    el("div", { class: "przyp", style: "padding:18px;text-align:center;background:var(--tlo3);border-radius:14px" }, st.mai.upload)));
+  podglad.replaceChildren(...czesci);
+  podglad.hidden = !czesci.length;
+
+  const ostatniaLinia = z ? [...(z.log || [])].reverse().find((l) => l.startsWith("✓") || l.startsWith("✗") || l.startsWith("— Prompt")) : null;
+  $("#mai-stan").replaceChildren(...plaskie([
+    pasekPostepu(z),
+    z && z.status !== "gotowe" ? el("div", { class: "status" }, el("span", { class: "kropka " + z.status }),
+      `${OPIS_STATUSU[z.status]}${ostatniaLinia ? ": " + ostatniaLinia.replace(/^✓ /, "") : ""}`) : null,
+    z && trwaA ? el("button", { class: "niebezp maly", onclick: proba(async () => { await api("/api/zatrzymaj", { id: z.id }); odpytuj(); }) }, "Zatrzymaj") : null,
+    w ? el("div", { class: "wiersz miedzy" },
+      el("span", { class: "info" }, w.czas + (w.koszt ? ` · $${Number(w.koszt).toFixed(2)}` : "")),
+      el("button", { class: "drugi maly", onclick: () => api("/api/pokaz-w-finderze", { sciezka: w.plik_w_projekcie || w.plik }) }, "Pokaż w Finderze")) : null,
+    w && w.prompt ? el("details", { class: "mai-prompt-blok" },
+      el("summary", {}, "Prompt wysłany do AI"), el("pre", { class: "mai-prompt" }, w.prompt)) : null,
+  ]));
+}
+
+async function wyslijSzkicAi(file) {
+  if (!file) return;
+  st.mai.upload = "Wysyłam szkic z Canvy…";
+  ostatniaMai = null;
+  renderMiniaturkaAi();
+  try {
+    const r = await wyslij(file, { gdzie: "miniaturka_ai", folder: st.folder }, (fr) => {
+      st.mai.upload = `Wysyłam szkic z Canvy… ${Math.round(fr * 100)}%`;
+      ostatniaMai = null;
+      renderMiniaturkaAi();
+    });
+    st.mai.draft = r.plik;
+    st.mai.upload = null;
+    komunikat("Szkic wrzucony — kliknij „Zrób miniaturkę AI”");
+  } catch (e) {
+    st.mai.upload = null;
+    komunikat(e.message, true);
+  }
+  ostatniaMai = null;
+  renderMiniaturkaAi();
+}
+
+$("#mai-plik").addEventListener("change", () => {
+  const input = $("#mai-plik");
+  const f = input.files[0];
+  input.value = "";
+  wyslijSzkicAi(f);
+});
+(() => {
+  const strefa = $("#upusc-miniaturka-ai");
+  strefa.addEventListener("dragover", (e) => { e.preventDefault(); strefa.classList.add("nad"); });
+  strefa.addEventListener("dragleave", () => strefa.classList.remove("nad"));
+  strefa.addEventListener("drop", (e) => {
+    e.preventDefault();
+    strefa.classList.remove("nad");
+    wyslijSzkicAi(e.dataTransfer.files[0]);
+  });
+})();
+$("#mai-generuj").addEventListener("click", proba(async () => {
+  const draft = st.mai?.draft || st.p?.miniaturka_ai?.draft;
+  if (!draft) throw new Error("Najpierw wrzuć szkic miniaturki z Canvy");
+  const uwagi = $("#mai-uwagi").value.trim();
+  await api("/api/miniaturka-ai", { folder: st.folder, uwagi });
+  komunikat("Miniaturka AI się robi (ok. 30–60 s)…");
+  $("#mai-uwagi").value = "";
+  odpytuj();
+}));
+$("#mai-popraw").addEventListener("click", proba(async () => {
+  const uwagi = $("#mai-uwagi").value.trim();
+  if (!uwagi) throw new Error("Napisz w polu „Uwagi do AI”, co poprawić");
+  await api("/api/miniaturka-ai-poprawki", { folder: st.folder, uwagi });
+  komunikat("Poprawiam miniaturkę według uwag…");
+  $("#mai-uwagi").value = "";
+  odpytuj();
+}));
+$("#mai-ref-folder").addEventListener("click", proba(async () => {
+  const r = st.mai?.ref || await api("/api/miniaturka-ai-referencje", {});
+  await api("/api/pokaz-w-finderze", { sciezka: r.folder });
 }));
