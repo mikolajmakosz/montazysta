@@ -62,7 +62,7 @@ WIDEO = {".mov", ".mp4", ".m4v", ".mkv", ".webm", ".avi"}
 AUDIO = {".m4a", ".mp3", ".wav", ".aac"}
 OBRAZY = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic"}
 TYPY = {"ja", "division", "broll", "wytnij"}
-DOMYSLNE = {"model": "opus", "ostatnie": [], "silnik": "", "openrouter_model": "deepseek/deepseek-v4.1-flash-1214"}
+DOMYSLNE = {"model": "auto", "ostatnie": [], "silnik": "claude", "openrouter_model": "deepseek/deepseek-v4.1-flash-1214"}
 
 # Co Claude może robić w tle. Bez ogólnego dostępu do terminala: tylko narzędzia
 # montażu, a polecenia spoza listy Claude Code odrzuca (tryb -p nie pyta).
@@ -540,6 +540,16 @@ DOKONCZ = ("Twoja poprzednia odpowiedź zakończyła sesję, a polecenia, które
            "odpowiedź dopiero, gdy cała praca jest zrobiona.")
 
 
+BLAD_LOGOWANIA = re.compile(r"Failed to authenticate|OAuth|Please run /login|Not logged in", re.I)
+
+
+def czytelny_blad(blad):
+    if BLAD_LOGOWANIA.search(blad or ""):
+        return ("Claude Code jest wylogowany z subskrypcji. Otwórz Terminal, wpisz: claude auth login, "
+                f"zaloguj się i puść zlecenie jeszcze raz. ({blad})")
+    return blad
+
+
 def z_ponowieniem(z, uruchom, sesja):
     """uruchom(wznow) odpala Claude'a (wznow = id sesji albo None) i zwraca tekst błędu albo None.
     sesja() daje id rozmowy. Przy błędzie sieci czeka i wznawia tę samą rozmowę, najwyżej 3 razy.
@@ -562,7 +572,8 @@ def z_ponowieniem(z, uruchom, sesja):
             return
         siec = BLAD_SIECI.search(blad) or BLAD_SIECI.search(z.podsumowanie or "")
         if not proby_sieci or not siec or not sesja() or z.status == "zatrzymane" or blad == "zatrzymane":
-            raise RuntimeError(blad)
+            raise RuntimeError(czytelny_blad(z.podsumowanie)
+                               if BLAD_LOGOWANIA.search(z.podsumowanie or "") else blad)
         przerwa = proby_sieci.pop(0)
         z.pisz(f"⚠ Zerwane połączenie z API. Za {przerwa} s wznawiam tę samą rozmowę Claude'a od miejsca przerwania…")
         for _ in range(przerwa):
@@ -1068,7 +1079,7 @@ def szukaj_wzoru(folder, zapytanie, wybor=None):
                          uprawnienia=["Read", "Glob", "Grep", "WebSearch", "mcp__claude_ai_Google_Drive",
                                       "Bash(mdfind:*)", "Bash(ls:*)", "Bash(find:*)", "Bash(ffmpeg:*)",
                                       "Bash(ffprobe:*)", "Bash(python3:*)", "Bash(curl:*)"],
-                         effort="medium")
+                         effort="medium", poziom="srednie")
             w = wynik_szukania(wytnij_blok(odpowiedz_claude(z, "WYNIK"), "WYNIK") or "")
             if w is None:
                 raise RuntimeError("Claude nie oddał wyniku szukania. Spróbuj dopisać więcej szczegółów albo wklej ścieżkę.")
@@ -1529,11 +1540,91 @@ def tryb_silnika():
     return "openrouter" if klucz_openrouter() else "claude"
 
 
-def model_silnika():
+# 23.12, Mikołaj: „przełączaj na tani model, gdy robi trywialne zadania, i zwiększaj do maksymalnie Opusa 5.6,
+# gdy jest coś trudniejszego”. Pełne nazwy, bo skrót „opus” w starszym Claude Code oznaczał Opusa 4.8.
+MODELE = {"latwe": "claude-haiku-5-5", "srednie": "claude-sonnet-5-6", "trudne": "claude-opus-5-6"}
+NAZWY_MODELI = {"claude-haiku-5-5": "Haiku 5.5", "claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-6": "Opus 5.6"}
+NAZWY_POZIOMOW = {"latwe": "łatwe", "srednie": "średnie", "trudne": "trudne"}
+MAKS_KONTEKST_TANIEGO = 150_000   # dłuższej rozmowy tańszy model nie wznawia, tylko zaczyna nową z plików
+
+
+def model_silnika(poziom="trudne"):
+    """Model do zadania o danej trudności. "model": "auto" = dobór z MODELE, inna wartość = zawsze ten model."""
     ust = ustawienia()
     if tryb_silnika() == "openrouter":
         return (ust.get("openrouter_model") or "deepseek/deepseek-v4.1-flash-1214").strip()
-    return ust.get("model", "opus")
+    staly = (ust.get("model") or "auto").strip()
+    return MODELE[poziom] if staly == "auto" else staly
+
+
+def opis_modelu(poziom):
+    m = model_silnika(poziom)
+    return f"— Model: {NAZWY_MODELI.get(m, m)} (zadanie {NAZWY_POZIOMOW[poziom]})"
+
+
+def dobor_modelu():
+    """Czy aplikacja sama dobiera model (subskrypcja i "model": "auto")."""
+    return tryb_silnika() == "claude" and (ustawienia().get("model") or "auto").strip() == "auto"
+
+
+def ocen_poprawki(uwagi, zmienione=0, nowa_instrukcja=False):
+    """Trudność poprawek ocenia najtańszy model jednym krótkim pytaniem. Gdy nie odpowie jasno: „trudne”,
+    żeby słabszy model nie psuł filmu. Nowe zasady albo dużo zmienionych fragmentów = co najmniej „średnie”."""
+    if not dobor_modelu():
+        return "trudne"
+    pytanie = (
+        "Oceń trudność poprawek do zmontowanej rolki wideo. Nie wykonuj ich. Odpowiedz jednym słowem.\n"
+        "LATWE: drobna, dokładnie wskazana zmiana (słowo w napisie, kolor, rozmiar, głośność, przesunięcie, "
+        "usunięcie elementu, skrócenie ujęcia).\n"
+        "SREDNIE: kilka drobnych zmian naraz, wymiana zdjęcia albo nagrania, zmiana tekstu w istniejącej grafice.\n"
+        "TRUDNE: nowa animacja albo grafika, zmiana stylu, rytmu lub układu, przebudowa sceny, uwaga ogólna "
+        "(„nudne”, „zrób lepiej”), cokolwiek niejasnego.\n"
+        f"Fragmenty ze zmienionym oznaczeniem: {zmienione}.\n<<<UWAGI>>>\n{_sam_feedback(uwagi)[:6000]}\n<<<KONIEC>>>")
+    env = env_subskrypcji()
+    try:
+        w = subprocess.run([shutil.which("claude", path=env["PATH"]), "-p", pytanie, "--output-format", "json",
+                            "--model", MODELE["latwe"], "--tools", ""],
+                           cwd=DANE, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        d = json.loads(w.stdout)
+        slowa = set() if d.get("is_error") else set(re.findall(r"LATWE|SREDNIE|TRUDNE", d.get("result") or ""))
+    except (OSError, TypeError, ValueError, AttributeError, subprocess.SubprocessError):
+        slowa = set()
+    if len(slowa) != 1:
+        return "trudne"
+    poziom = slowa.pop().lower()
+    return "srednie" if poziom == "latwe" and (nowa_instrukcja or zmienione > 2) else poziom
+
+
+def stan_sesji(folder, sesja):
+    """(silnik, rozmiar rozmowy w tokenach) ostatniej rozmowy montażu, z logów projektu. (None, 0) = nieznane."""
+    katalog = os.path.join(folder, ".montaz", "logi")
+    for n in sorted(os.listdir(katalog) if os.path.isdir(katalog) else [], reverse=True):
+        if not n.startswith("claude_") or not n.endswith(".jsonl"):
+            continue
+        model, kontekst, ta = None, 0, False
+        with open(os.path.join(katalog, n), encoding="utf-8", errors="replace") as f:
+            for l in f:
+                if '"init"' not in l and '"usage"' not in l:
+                    continue
+                try:
+                    d = json.loads(l)
+                except json.JSONDecodeError:
+                    continue
+                if d.get("subtype") == "init":
+                    ta = ta or d.get("session_id") == sesja
+                    model = d.get("model") or model
+                elif d.get("type") == "assistant":
+                    u = (d.get("message") or {}).get("usage") or {}
+                    kontekst = max(kontekst, sum(u.get(k) or 0 for k in (
+                        "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")))
+        if ta:
+            return ("openrouter" if "/" in (model or "") else "claude"), kontekst
+    return None, 0
+
+
+NOWA_ROZMOWA = ("To nowa rozmowa: nie pamiętasz wcześniejszych tur. Stan filmu jest w plikach projektu "
+                "(MONTAZ_HF/plan.json, MONTAZ_HF/przebitki/, .montaz/zlecenie.json, .montaz/raport.md). "
+                "Najpierw je przeczytaj i zmieniaj tylko to, o co prosi polecenie.\n\n")
 
 
 def etykieta_silnika():
@@ -1541,7 +1632,8 @@ def etykieta_silnika():
         m = model_silnika().split("/")[-1]
         znane = {"deepseek-v4.1-flash-1214": "DeepSeek V4.1 Flash"}
         return f"{znane.get(m, m)} (OpenRouter)"
-    return "Claude Code (subskrypcja claude.ai)"
+    return ("Claude (Haiku 5.5, Sonnet 5.6 albo Opus 5.6, zależnie od trudności)" if dobor_modelu()
+            else f"Claude ({NAZWY_MODELI.get(model_silnika(), model_silnika())})") + ", Twoja subskrypcja"
 
 
 def etykieta_asystenta():
@@ -1859,6 +1951,7 @@ def _generuj(folder, tryb, uwagi):
         opis = ("\n\nOpis montażu (cały film) jest bez zmian i już go wprowadziłeś. Nie przerabiaj go, "
                 "chyba że uwagi niżej o to proszą.")
     instrukcja = odcisk_instrukcji()   # wersja zasad, którą dostał Claude w tej turze
+    poziom, wznow_sesje = "trudne", None   # pierwszy montaż zawsze na najmocniejszym modelu
     if tryb == "podglad":
         tekst = (f"Przeczytaj {os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i wykonaj ją dla zlecenia "
                  f"{sciezka_zl}. INSTRUCTIONS = {INSTR}. Projekt = {folder}. Tryb: podglad.{opis}{tekst_wzoru}{nakaz_szablonow}"
@@ -1871,7 +1964,17 @@ def _generuj(folder, tryb, uwagi):
                            f"w CAŁYM filmie, także we fragmentach, których zlecenie nie zmienia. Sprawdź każdy "
                            f"segment planu i każdą przebitkę i popraw to, co jest niezgodne. W raporcie wypisz, "
                            f"co zmieniłeś z tego powodu.") if poprzednia != odcisk_instrukcji() else ""
-        tekst = (f"Poprawki do podglądu. Najpierw użyj narzędzia Read na CAŁEJ instrukcji "
+        stare = {s["id"]: s for s in (p.get("zastosowane") or {}).get("segmenty", [])}
+        zmienione = sum(1 for s in p["segmenty"] if stare.get(s["id"]) != s) + len(set(stare) - {s["id"] for s in p["segmenty"]})
+        nowy_opis = (p.get("zastosowane") or {}).get("opis_montazu", "") != zastosowane["opis_montazu"]
+        nowy_wzor = (p.get("zastosowane") or {}).get("wzor") != zastosowane["wzor"]
+        poziom = "trudne" if nowy_opis or nowy_wzor else ocen_poprawki(uwagi, zmienione, bool(nowa_instrukcja))
+        # rozmowy z innego silnika (DeepSeek) Claude nie wznawia; bardzo długiej nie wznawia tańszy model
+        silnik_s, kontekst = stan_sesji(folder, p["claude_sesja"])
+        if silnik_s in (None, tryb_silnika()) and not (
+                dobor_modelu() and poziom != "trudne" and kontekst > MAKS_KONTEKST_TANIEGO):
+            wznow_sesje = p["claude_sesja"]
+        tekst = ("" if wznow_sesje else NOWA_ROZMOWA) + (f"Poprawki do podglądu. Najpierw użyj narzędzia Read na CAŁEJ instrukcji "
                  f"{os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')} i na zleceniu {sciezka_zl}, także jeśli "
                  f"wydaje Ci się, że je znasz: wersja w Twojej pamięci z poprzednich tur może być nieaktualna."
                  f"{nowa_instrukcja}{opis}{tekst_wzoru}{nakaz_szablonow}\n\n"
@@ -1880,16 +1983,26 @@ def _generuj(folder, tryb, uwagi):
     # foldery materiałów spoza projektu (np. folder wyżej): bez tego Claude nie przeczyta ich plików
     dodatkowe = [a for f in foldery_materialow(folder, p) + katalogi_wzoru if f != folder for a in ("--add-dir", f)]
     polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
-                 "--model", model_silnika(),
+                 "--model", model_silnika(poziom),
                  "--allowedTools", *UPRAWNIENIA, "--add-dir", INSTR, "--add-dir", APP, *dodatkowe]
-    if tryb == "poprawki":
-        polecenie += ["--resume", p["claude_sesja"]]
+    if wznow_sesje:
+        polecenie += ["--resume", wznow_sesje]
+    # kontrole po montażu: pierwsza próba tańszym modelem w nowej, krótkiej rozmowie (wznowienie kazałoby mu
+    # czytać całą rozmowę montażu, nawet 600 tys. tokenów), druga najmocniejszym w rozmowie montażu
+    def wstep_kontroli(runda):
+        return (NOWA_ROZMOWA + f"Zasady: {os.path.join(APP, 'INSTRUKCJA_DLA_CLAUDE.md')}. Projekt = {folder}. "
+                f"INSTRUCTIONS = {INSTR}.\n\n") if runda == 1 and dobor_modelu() else ""
+
+    def sesja_kontroli(runda, sid):
+        return None if runda == 1 and dobor_modelu() else sid
+
     z = Zadanie(folder, "claude", etykieta_asystenta() + ": " + ("pierwszy podgląd" if tryb == "podglad" else "poprawki"))
     log_plik = os.path.join(folder, ".montaz", "logi", time.strftime("claude_%Y%m%d_%H%M%S.jsonl"))
     os.makedirs(os.path.dirname(log_plik), exist_ok=True)
 
     def praca(z):
         sesja = {"id": None, "blad": None}
+        z.pisz(opis_modelu(poziom))
         # linki z opisu/uwag pobrane przed Claude'em; brak wideo = stop z instrukcją dla Mikołaja (6.11)
         polecenie[2] += linki_z_opisu(z, folder, p, uwagi)
         wyczysc_historie_ciec(folder)
@@ -1960,14 +2073,15 @@ def _generuj(folder, tryb, uwagi):
             if not os.path.exists(os.path.join(folder, "MONTAZ_HF", "plan.json")):
                 z.pisz("  (brak planu montażu: nie ma czego poprawiać, kontrola pominięta)")
                 break
-            claude_w_tle(z, "Automatyczna kontrola zdjęć w przebitkach znalazła błędy (twarde zasady Mikołaja, "
+            claude_w_tle(z, wstep_kontroli(runda) + "Automatyczna kontrola zdjęć w przebitkach znalazła błędy (twarde zasady Mikołaja, "
                             f"INSTRUKCJA §„Zdjęcia w przebitkach”):\n{wynik_k}\n\nPopraw WSZYSTKIE: znajdź nowe, prawdziwe "
                             "zdjęcia w internecie (inne dla każdej przebitki), wymień ucięte wycinanki, usuń przebitkę spod "
                             "animacji obserwowania. Potem sam uruchom: python3 "
                             f"\"{os.path.join(APP, 'kontrola_przebitek.py')}\" \"{folder}\" i powtarzaj, aż wypisze OK. "
                             "Zaktualizuj raport. Na koniec 1–2 zdania, co wymieniłeś.",
                          cwd=folder, katalogi=(INSTR, APP, *[f for f in foldery_materialow(folder, p) if f != folder]),
-                         wznow=sesja["id"])
+                         wznow=sesja_kontroli(runda, sesja["id"]),
+                         poziom="srednie" if runda == 1 else "trudne")
         if k.returncode:
             z.podsumowanie = (podsumowanie or "") + "\n\n⚠ Kontrola zdjęć nadal ma błędy:\n" + wynik_k
         else:
@@ -1985,7 +2099,7 @@ def _generuj(folder, tryb, uwagi):
                 break
             if not os.path.exists(os.path.join(folder, "MONTAZ_HF", "plan.json")):
                 break
-            claude_w_tle(z, "Automatyczna kontrola prawdziwych mediów znalazła błędy:\n"
+            claude_w_tle(z, wstep_kontroli(runda) + "Automatyczna kontrola prawdziwych mediów znalazła błędy:\n"
                             f"{wynik_r}\n\nMikołaj prosił o PRAWDZIWE screeny, artykuły, zdjęcia i nagrania z internetu, "
                             "a schemat albo makieta w stylu Apple się nie liczy (8.11: „nie użyłeś prawdziwych zdjęć z "
                             "artykułów, tylko animacji”). Dla każdej prośby z listy: znajdź stronę (WebSearch), zrób zrzut "
@@ -1996,7 +2110,8 @@ def _generuj(folder, tryb, uwagi):
                             f"uruchom python3 \"{os.path.join(APP, 'kontrola_zrodel.py')}\" \"{folder}\" i powtarzaj do OK. "
                             "Zaktualizuj raport (źródła z adresami). Na koniec 1–2 zdania, co wstawiłeś.",
                          cwd=folder, katalogi=(INSTR, APP, *[f for f in foldery_materialow(folder, p) if f != folder]),
-                         wznow=sesja["id"])
+                         wznow=sesja_kontroli(runda, sesja["id"]),
+                         poziom="srednie" if runda == 1 else "trudne")
         if kz.returncode:
             z.podsumowanie = (z.podsumowanie or "") + "\n\n⚠ Kontrola prawdziwych mediów nadal ma błędy:\n" + wynik_r
 
@@ -2011,13 +2126,14 @@ def _generuj(folder, tryb, uwagi):
                 z.pisz("  " + l)
             if n.returncode == 0 or runda == 3 or not sesja["id"]:
                 break
-            claude_w_tle(z, "Automatyczna kontrola napisów (porównanie planu z transkrypcją nagrania) znalazła błędy:\n"
+            claude_w_tle(z, wstep_kontroli(runda) + "Automatyczna kontrola napisów (porównanie planu z transkrypcją nagrania) znalazła błędy:\n"
                             f"{wynik_n}\n\nNapisy mają pokazywać DOKŁADNIE słowa, które Mikołaj mówi w tym miejscu, po polsku, "
                             "z polskimi znakami, z czasami z transkrypcji (mapy w .montaz/mapy). Popraw plan.json narzędziem "
                             "Edit (nie przez powłokę), potem sam uruchom: python3 "
                             f"\"{os.path.join(APP, 'kontrola_napisow.py')}\" \"{folder}\" --napraw i powtarzaj, aż wypisze OK. "
                             "Na koniec 1–2 zdania, co poprawiłeś.",
-                         cwd=folder, katalogi=(INSTR, APP), wznow=sesja["id"])
+                         cwd=folder, katalogi=(INSTR, APP), wznow=sesja_kontroli(runda, sesja["id"]),
+                         poziom="latwe" if runda == 1 else "trudne")
         if n.returncode:
             z.podsumowanie = (z.podsumowanie or "") + "\n\n⚠ Kontrola napisów nadal ma błędy:\n" + wynik_n
 
@@ -2079,7 +2195,8 @@ def nauka_z_feedbacku(folder, rodzaj, uwagi, co_zrobil):
         "Jeśli nic z tego nie uczy na przyszłość, oddaj pusty blok.")
 
     def praca(z):
-        claude_w_tle(z, prosba, cwd=folder, katalogi=(os.path.dirname(plik),), uprawnienia=["Read"], effort="low")
+        claude_w_tle(z, prosba, cwd=folder, katalogi=(os.path.dirname(plik),), uprawnienia=["Read"], effort="low",
+                     poziom="latwe")
         wnioski = wytnij_blok(odpowiedz_claude(z, "WNIOSKI"), "WNIOSKI")
         if not wnioski:
             z.podsumowanie = "Feedback jednorazowy, bez nowych lekcji na przyszłość."
@@ -2305,12 +2422,13 @@ def _uruchom_claude_miniaturki(z, folder, tekst, poprzedni):
                 if d.get("is_error"):
                     blad["tekst"] = d.get("result") or f"{etykieta_asystenta()} zakończył się błędem"
         polecenie = [claude, "-p", tekst, "--output-format", "stream-json", "--verbose", *ZAKAZANE,
-                     "--model", model_silnika(),
+                     "--model", model_silnika("srednie"),
                      "--allowedTools", *UPRAWNIENIA, "WebFetch",
                      "--add-dir", APP, "--add-dir", THUMB]
+        z.pisz(opis_modelu("srednie"))
         proces(z, polecenie, cwd=folder, env=env_subskrypcji(), linia_cb=linia)
         if blad["tekst"]:
-            raise RuntimeError(blad["tekst"])
+            raise RuntimeError(czytelny_blad(blad["tekst"]))
         w = wynik_miniaturki(folder)
         if not w or (w.get("czas"), w.get("plik")) == poprzedni:
             raise RuntimeError("Claude skończył, ale miniaturka nie została złożona. Zobacz log.")
@@ -2327,12 +2445,14 @@ def _uruchom_claude_miniaturki(z, folder, tekst, poprzedni):
 BUDOWA = os.path.join(APP, "budowa_stylu")
 
 
-def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnienia=None, effort=None):
+def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnienia=None, effort=None,
+                 poziom="trudne"):
     """Claude Code na subskrypcji, wyjście do logu zadania. Zwraca id sesji (do poprawek)."""
     claude = shutil.which("claude", path=env_subskrypcji()["PATH"])
     if not claude:
         raise RuntimeError("Nie znalazłem polecenia 'claude' (Claude Code)")
     wynik = {"sesja": None, "blad": None}
+    z.pisz(opis_modelu(poziom))
     z.teksty = []   # wszystkie wiadomości Claude'a z tego uruchomienia; bloki <<<…>>> mogą nie być w ostatniej
 
     def linia(l):
@@ -2358,7 +2478,7 @@ def claude_w_tle(z, tekst, cwd, katalogi=(), narzedzia=(), wznow=None, uprawnien
     def uruchom(po_bledzie):
         wynik["blad"] = z.podsumowanie = None
         polecenie = [claude, "-p", getattr(z, "tekst_wznowienia", KONTYNUUJ) if po_bledzie else tekst, "--output-format", "stream-json", "--verbose",
-                     *ZAKAZANE, "--model", model_silnika(),
+                     *ZAKAZANE, "--model", model_silnika(poziom),
                      "--allowedTools", *(UPRAWNIENIA if uprawnienia is None else uprawnienia), *narzedzia]
         if effort:
             polecenie += ["--effort", effort]
@@ -2888,7 +3008,7 @@ def wnioski_z_poprawek(s, przed, po, uwagi=None, reczne=None):
 
     def praca(z):
         claude_w_tle(z, prosba, cwd=os.path.dirname(szkic_skryptu(s["id"])), katalogi=(BAZA_SKRYPTOW,),
-                     uprawnienia=["Read"])
+                     uprawnienia=["Read"], poziom="latwe")
         wnioski = wytnij_blok(odpowiedz_claude(z, "WNIOSKI"), "WNIOSKI")
         if not wnioski and not uwagi:
             z.podsumowanie = "Poprawki kosmetyczne, bez nowych wniosków."

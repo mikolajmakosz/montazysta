@@ -27,10 +27,9 @@ Repozytorium jest publiczne. Autor: Mikołaj Makosz.
   ogląda podgląd i gotowy film. Działa w domowej Wi-Fi od razu, a przez internet tunelem
   Cloudflare (szybki tunel albo stały adres z nazwanego tunelu). Architektura, bezpieczeństwo
   i ograniczenia: [`APLIKACJA DO MONTAŻU/TELEFON.md`](APLIKACJA%20DO%20MONTA%C5%BBU/TELEFON.md).
-- **Model montażu:** domyślnie **DeepSeek V4.1 Flash przez OpenRouter** (klucz z OpenCode jest
-  importowany sam; szczegóły i przełącznik na Claude w
-  [`APLIKACJA DO MONTAŻU/README.md`](APLIKACJA%20DO%20MONTA%C5%BBU/README.md), sekcja
-  „Bezpieczeństwo i koszty”).
+- **Model montażu:** Claude na Twojej subskrypcji claude.ai, dobierany do trudności zadania: Haiku 5.5 do drobiazgów,
+  Sonnet 5.6 do średnich zadań, Opus 5.6 do montażu i trudnych poprawek (tabela i przełącznik na DeepSeeka w
+  [`APLIKACJA DO MONTAŻU/README.md`](APLIKACJA%20DO%20MONTA%C5%BBU/README.md), sekcja „Bezpieczeństwo i koszty”).
 - **Miniaturka z Canvy → prompt:** wrzucasz szkic z Canvy w panelu **Miniaturka (z Canvy → prompt)**, a aplikacja
   czyta szkic i pisze gotowy prompt po angielsku w stylu Twoich promptów do Higgsfielda — kopiujesz jednym
   kliknięciem; „Popraw prompt wg uwag” dopracowuje go bez zmiany układu i treści.

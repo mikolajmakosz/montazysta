@@ -106,9 +106,7 @@ async function ekranStartowy() {
   history.replaceState(null, "", "/");
   st.stan = await api("/api/stan");
   const pod = $(".start .pod");
-  if (pod && st.stan.silnik) pod.textContent = st.stan.silnik.tryb === "openrouter"
-    ? `Wrzucasz klipy, zaznaczasz tekst — montuje ${st.stan.silnik.etykieta}.`
-    : "Wrzucasz klipy, zaznaczasz tekst, Claude montuje. Na Twojej subskrypcji.";
+  if (pod && st.stan.silnik) pod.textContent = `Wrzucasz klipy, zaznaczasz tekst, montuje ${st.stan.silnik.etykieta}.`;
   $("#edytor").hidden = true;
   $("#start").hidden = false;
   if (!st.folderRecznie) $("#np-folder").value = st.stan.animations + "/";

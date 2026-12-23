@@ -153,18 +153,22 @@ w kodzie jako opcja dla później, ale panel w aplikacji służy teraz do pisani
 
 ## Bezpieczeństwo i koszty
 
-- Montaż w tle prowadzi Claude Code (`claude -p`) jako silnik narzędzi, ale **domyślnie łączy się
-  z OpenRouterem** i używa modelu **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1214`).
-  Klucz OpenRouter jest brany z `dane/ustawienia.json` (`"openrouter_klucz"`), ze zmiennej
-  `OPENROUTER_API_KEY` albo — gdy ich nie ma — importowany automatycznie z OpenCode
-  (`~/.local/share/opencode/opencode.db`, wpis `openrouter`). Płatność idzie z kredytu OpenRouter
-  (cennik DeepSeek V4.1 Flash: $0,034/1M wejścia, $0,55/1M wyjścia, cache $0,0135/1M — jedna
-  sesja montażu to zwykle $0,15–0,40).
-- Powrót do Claude'a z subskrypcji claude.ai: `"silnik": "claude"` w `dane/ustawienia.json`
-  (albo `POST /api/ustawienia {"silnik": "claude"}`). Wtedy aplikacja znowu usuwa klucze API
-  ze środowiska i działa przez zalogowany Claude Code (`"model": "opus"` albo `"sonnet"`).
-  Inny model OpenRouter: `"openrouter_model": "…"` (np. inny model DeepSeek z OpenRoutera).
+- Montaż w tle prowadzi Claude Code (`claude -p`) **na Twojej subskrypcji claude.ai**. Aplikacja usuwa klucze API
+  ze środowiska, więc nic nie idzie z płatnego API. Gdy Claude Code jest wylogowany: `claude auth login` w Terminalu.
+- Model dobiera się sam do trudności zadania (`"model": "auto"`):
+
+  | Model | Zadania |
+  | --- | --- |
+  | Haiku 5.5 | ocena trudności poprawek, drobne poprawki, pierwsza próba naprawy napisów, lekcje z feedbacku |
+  | Sonnet 5.6 | średnie poprawki, miniaturka, szukanie filmu-wzoru, pierwsza próba naprawy zdjęć i mediów |
+  | Opus 5.6 | pierwszy montaż, trudne poprawki, style, scenariusze, naprawy, które tańszemu modelowi nie wyszły |
+
+  Przy niejasnej ocenie wybierany jest Opus. Tańszy model nie wznawia bardzo długiej rozmowy (ponad 150 tys.
+  tokenów), tylko zaczyna nową od plików projektu. Tabela modeli: `MODELE` w `serwer.py`. Zawsze jeden model:
+  `"model": "claude-opus-5-6"` w `dane/ustawienia.json`.
+- Powrót do DeepSeeka (płatny kredyt OpenRouter): `"silnik": "openrouter"` w `dane/ustawienia.json`, klucz w
+  `"openrouter_klucz"`, model w `"openrouter_model"`. Rozmowy zaczętej na jednym silniku drugi nie wznawia.
 - Silnik w tle ma tylko listę poleceń potrzebnych do montażu (`python3`, `ffmpeg`,
   `ffprobe`, `npx hyperframes`, `curl`, `mkdir`, `ls`, `cp`, czytanie i zapis plików,
   wyszukiwarka). Innych poleceń nie wykona. Lista: `UPRAWNIENIA` w `serwer.py`.
-- W logu zadania przy każdym przebiegu widać model i tokeny (`— tokeny: wejście …, wyjście …`).
+- W logu zadania przy każdym przebiegu widać model (`— Model: Sonnet 5.6 (zadanie średnie)`) i tokeny (`— tokeny: wejście …, wyjście …`).
